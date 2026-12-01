@@ -62,12 +62,15 @@ venv.bak/
 # (Note: .spec configuration files are tracked in version control)
 build/
 dist/
-!kbo-2026-cheer/dist/
-!kbo-2026-cheer/dist/kbo_cheer.exe
-!win-search-tool/dist/
-!win-search-tool/dist/local_search_tray.exe
-!discord-auto-mute/dist/
-!discord-auto-mute/dist/discord_mute.exe
+
+# Allow standalone desktop executables at each project root
+!kamueumgok/KaMuEumGok.exe
+!discord-auto-mute/DiscordAutoMute.exe
+!kbo-2026-cheer/KBO_Cheer.exe
+!win-search-tool/WinSearchTool.exe
+!idol-manager/IDOL_Manager.exe
+!24h-auto-broadcaster/AutoBroadcaster24h.exe
+!virtual-monitor-tools/VirtualMonitorTools.exe
 
 # Python execution logs
 *.log

@@ -30,12 +30,20 @@ except ImportError as e:
 # ====================================================
 # [설정 및 전역 변수]
 # ====================================================
+def get_exe_dir():
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        if os.path.basename(exe_dir).lower() == "dist":
+            return os.path.dirname(exe_dir)
+        return exe_dir
+    return os.path.abspath(os.path.dirname(__file__))
+
 C_DIR = r"C:\정승찬\노래 월드컵"
 if os.path.isdir(C_DIR):
     TARGET_DIR = C_DIR
 else:
-    # C:\정승찬\노래 월드컵 폴더가 없는 환경(타 노트북 등)에서는 현재 폴더 자동 감시
-    TARGET_DIR = os.path.abspath(os.path.dirname(__file__))
+    # C:\정승찬\노래 월드컵 폴더가 없는 환경(타 노트북 등)에서는 실행 파일이 있는 폴더 자동 감시
+    TARGET_DIR = get_exe_dir()
 os.makedirs(TARGET_DIR, exist_ok=True)
 
 # 스레드 간 안전한 통신을 위한 FIFO 큐

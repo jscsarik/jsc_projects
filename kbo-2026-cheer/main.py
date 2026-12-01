@@ -31,7 +31,15 @@ import win32api
 # ====================================================================
 # [기본 설정 및 상수]
 # ====================================================================
-SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+def get_app_dir() -> str:
+    if getattr(sys, "frozen", False):
+        exe_dir = os.path.dirname(os.path.abspath(sys.executable))
+        if os.path.basename(exe_dir).lower() == "dist" and os.path.isdir(os.path.join(os.path.dirname(exe_dir), "assets")):
+            return os.path.dirname(exe_dir)
+        return exe_dir
+    return os.path.dirname(os.path.abspath(__file__))
+
+SCRIPT_DIR = get_app_dir()
 DEFAULT_AUDIO_DIR = os.path.join(SCRIPT_DIR, "audio") if os.path.isdir(os.path.join(SCRIPT_DIR, "audio")) else SCRIPT_DIR
 TARGET_PROCESS_NAME = "supermegabaseball.exe"  # 감지할 게임 실행 파일명
 CONFIG_FILE = os.path.join(SCRIPT_DIR, "lineup.json")  # 타순 저장 파일명
@@ -151,7 +159,7 @@ def extract_id3_album_art(mp3_path: str):
 
 def get_pitcher_photo(folder: str, name: str, target_size=(72, 72)) -> Image.Image:
     """선발투수 카드용 사진 (72x72)"""
-    script_dir = os.path.dirname(os.path.abspath(__file__))
+    script_dir = SCRIPT_DIR
     profiles_dir = os.path.join(script_dir, "profiles")
     meta = get_player_meta(name)
     candidates = []
@@ -190,7 +198,7 @@ def get_pitcher_photo(folder: str, name: str, target_size=(72, 72)) -> Image.Ima
 
 def get_player_spotlight_image(folder: str, name: str, is_pitcher: bool = False, target_size=(240, 320)) -> Image.Image:
     """중앙 전광판 스포트라이트용 3:4 세로 비율 이미지 (240x320)"""
-    script_dir = os.path.dirname(os.path.abspath(__file__))
+    script_dir = SCRIPT_DIR
     profiles_dir = os.path.join(script_dir, "profiles")
     meta = get_player_meta(name)
     candidates = []

@@ -60,8 +60,11 @@ except ImportError:
 # ======================================================================================
 # 0. 시스템 환경 설정 (CONFIGURATION)
 # ======================================================================================
-# 어디서 실행하든(USB, 다른 PC 등) 스크립트 위치를 기준으로 작동하는 기준 경로(상대 경로 기준점)
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# 어디서 실행하든(USB, 다른 PC 등) 실행 파일/스크립트 위치를 기준으로 작동하는 기준 경로
+if getattr(sys, "frozen", False):
+    BASE_DIR = os.path.dirname(os.path.abspath(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # 영상 에셋 폴더 경로 매핑 (상대 경로로 자동 결합 -> 완벽한 이식성 보장)
 FOLDER_CONFIG = {
@@ -591,5 +594,16 @@ class AutomaticProgramController:
 # 메인 진입점 (Entry Point)
 # ======================================================================================
 if __name__ == "__main__":
-    apc = AutomaticProgramController()
-    apc.run()
+    try:
+        apc = AutomaticProgramController()
+        apc.run()
+    except Exception as e:
+        print(f"\n[치명적 오류 발생] {e}")
+        import traceback
+        traceback.print_exc()
+    finally:
+        if getattr(sys, "frozen", False):
+            try:
+                input("\n창을 닫으려면 엔터(Enter) 키를 누르세요...")
+            except EOFError:
+                pass

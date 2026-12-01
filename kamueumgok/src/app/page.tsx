@@ -87,7 +87,8 @@ export default function App() {
       audio.onended = handleNext;
  
       const encodedPath = encodeURIComponent(currentSong.path.replace(/\\/g, '/'));
-      audio.src = `music-app://local/${encodedPath}`;
+      const api = (window as any).electronAPI;
+      audio.src = api?.getMediaUrl ? api.getMediaUrl(currentSong.path) : `music-app://local/${encodedPath}`;
 
       audio.load();
 

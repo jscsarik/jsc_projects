@@ -7,7 +7,10 @@ import json,os,sqlite3,sys,tempfile,shutil
 class StorageError(ValueError):pass
 
 def resource_root():
-    if getattr(sys,'frozen',False):return Path(getattr(sys,'_MEIPASS',Path(sys.executable).parent)).resolve()
+    if getattr(sys,'frozen',False):
+        exe_dir=Path(sys.executable).resolve().parent
+        if (exe_dir/'config').is_dir() and (exe_dir/'assets').is_dir():return exe_dir
+        return Path(getattr(sys,'_MEIPASS',exe_dir)).resolve()
     return Path(__file__).resolve().parents[1]
 
 def install_root():
