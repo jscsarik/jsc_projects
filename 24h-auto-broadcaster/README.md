@@ -16,6 +16,11 @@
 
 ---
 
+## 🧹 2. 제거 및 캐시 초기화
+* 폴더 안의 **[`제거하기.exe`](./제거하기.exe)**를 실행하면 관제 로그와 캐시를 초기화하거나 실행파일까지 완전 제거할 수 있습니다. *(본영상/광고/로고 비디오 파일은 보존됩니다.)*
+
+---
+
 ## 👨‍💻 제작자 정보
 * **개발자:** 정승찬 (동아방송예술대학교 방송기술과 캡스톤디자인)
 * **저장소:** [https://github.com/jscsarik/jsc_projects/tree/main/24h-auto-broadcaster](https://github.com/jscsarik/jsc_projects/tree/main/24h-auto-broadcaster)

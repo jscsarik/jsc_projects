@@ -63,7 +63,7 @@ venv.bak/
 build/
 dist/
 
-# Allow standalone desktop executables at each project root
+# Allow standalone desktop executables & uninstallers at each project root
 !kamueumgok/KaMuEumGok.exe
 !discord-auto-mute/DiscordAutoMute.exe
 !kbo-2026-cheer/KBO_Cheer.exe
@@ -71,6 +71,7 @@ dist/
 !idol-manager/IDOL_Manager.exe
 !24h-auto-broadcaster/AutoBroadcaster24h.exe
 !virtual-monitor-tools/VirtualMonitorTools.exe
+!**/제거하기.exe
 
 # Python execution logs
 *.log

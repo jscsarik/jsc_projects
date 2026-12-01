@@ -27,6 +27,11 @@
 
 ---
 
+## 🧹 3. 설정 초기화 및 완전 제거
+* 폴더 안의 **[`제거하기.exe`](./제거하기.exe)**를 실행하면 저장된 타순 설정(`lineup.json`)과 로그·캐시를 깔끔하게 초기화하거나 실행파일까지 완전 제거할 수 있습니다.
+
+---
+
 ## 👨‍💻 제작자 정보
 * **개발자:** 정승찬 (jscsarik)
 * **저장소:** [https://github.com/jscsarik/jsc_projects/tree/main/kbo-2026-cheer](https://github.com/jscsarik/jsc_projects/tree/main/kbo-2026-cheer)

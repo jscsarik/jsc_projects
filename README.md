@@ -24,15 +24,17 @@
 
 모든 프로그램은 **아무것도 사전 설치하지 않은 새 노트북**에서도 `.exe` 파일만 누르면 바로 작동합니다.
 
-| 프로그램 | 무엇을 하는 프로그램인가요? | 마우스로 더블클릭할 파일 | 상세 매뉴얼 |
-| :--- | :--- | :--- | :---: |
-| 🎵 **가무음곡** | 내 PC 음악 파일을 예쁜 화면으로 재생하는 감성 오디오 플레이어 | [`kamueumgok/KaMuEumGok.exe`](./kamueumgok/) | [📖 매뉴얼](./kamueumgok/README.md) |
-| 🎙️ **DiscordAutoMute** | **최초 1회만 실행해 두면** 디코 켜질 때 자동 실행, 디코 끄면 자동 종료! | [`discord-auto-mute/DiscordAutoMute.exe`](./discord-auto-mute/) | [📖 매뉴얼](./discord-auto-mute/README.md) |
-| ⚾ **KBO 2026 응원가** | 단축키(`F1`~`F9`)로 야구 등장곡·응원가를 켜고 전광판을 보는 매니저 | [`kbo-2026-cheer/KBO_Cheer.exe`](./kbo-2026-cheer/) | [📖 매뉴얼](./kbo-2026-cheer/README.md) |
-| 🔍 **win-search-tool** | 수많은 텍스트/가사 파일의 본문까지 0.1초 만에 찾아주는 초고속 검색기 | [`win-search-tool/WinSearchTool.exe`](./win-search-tool/) | [📖 매뉴얼](./win-search-tool/README.md) |
-| 👑 **IDOL Manager** | K-POP 아이돌 연습생을 키우고 리그전을 치르는 기획사 경영 게임 | [`idol-manager/IDOL_Manager.exe`](./idol-manager/) | [📖 매뉴얼](./idol-manager/README.md) |
-| 📡 **24h-auto-broadcaster** | OBS를 연동해 24시간 영상을 끊김 없이 무인 자동 송출하는 관제 엔진 | [`24h-auto-broadcaster/AutoBroadcaster24h.exe`](./24h-auto-broadcaster/) | [📖 매뉴얼](./24h-auto-broadcaster/README.md) |
-| 🖥️ **virtual-monitor-tools** | 가상 디스플레이가 꺼지거나 꼬였을 때 원클릭으로 되살리는 복구 도구 | [`virtual-monitor-tools/VirtualMonitorTools.exe`](./virtual-monitor-tools/) | [📖 매뉴얼](./virtual-monitor-tools/README.md) |
+| 프로그램 | 무엇을 하는 프로그램인가요? | 실행 파일 | 제거 / 초기화 도구 | 상세 매뉴얼 |
+| :--- | :--- | :--- | :--- | :---: |
+| 🎵 **가무음곡** | 내 PC 음악 파일을 예쁜 화면으로 재생하는 감성 오디오 플레이어 | [`KaMuEumGok.exe`](./kamueumgok/) | [`제거하기.exe`](./kamueumgok/) | [📖 매뉴얼](./kamueumgok/README.md) |
+| 🎙️ **DiscordAutoMute** | **최초 1회만 실행해 두면** 디코 켜질 때 자동 실행, 디코 끄면 자동 종료! | [`DiscordAutoMute.exe`](./discord-auto-mute/) | [`제거하기.exe`](./discord-auto-mute/) | [📖 매뉴얼](./discord-auto-mute/README.md) |
+| ⚾ **KBO 2026 응원가** | 단축키(`F1`~`F9`)로 야구 등장곡·응원가를 켜고 전광판을 보는 매니저 | [`KBO_Cheer.exe`](./kbo-2026-cheer/) | [`제거하기.exe`](./kbo-2026-cheer/) | [📖 매뉴얼](./kbo-2026-cheer/README.md) |
+| 🔍 **win-search-tool** | 수많은 텍스트/가사 파일의 본문까지 0.1초 만에 찾아주는 초고속 검색기 | [`WinSearchTool.exe`](./win-search-tool/) | [`제거하기.exe`](./win-search-tool/) | [📖 매뉴얼](./win-search-tool/README.md) |
+| 👑 **IDOL Manager** | K-POP 아이돌 연습생을 키우고 리그전을 치르는 기획사 경영 게임 | [`IDOL_Manager.exe`](./idol-manager/) | [`제거하기.exe`](./idol-manager/) | [📖 매뉴얼](./idol-manager/README.md) |
+| 📡 **24h-auto-broadcaster** | OBS를 연동해 24시간 영상을 끊김 없이 무인 자동 송출하는 관제 엔진 | [`AutoBroadcaster24h.exe`](./24h-auto-broadcaster/) | [`제거하기.exe`](./24h-auto-broadcaster/) | [📖 매뉴얼](./24h-auto-broadcaster/README.md) |
+| 🖥️ **virtual-monitor-tools** | 가상 디스플레이가 꺼지거나 꼬였을 때 원클릭으로 되살리는 복구 도구 | [`VirtualMonitorTools.exe`](./virtual-monitor-tools/) | [`제거하기.exe`](./virtual-monitor-tools/) | [📖 매뉴얼](./virtual-monitor-tools/README.md) |
+
+> 🧹 **완전 제거 / 초기화 안내:** 각 폴더의 **`제거하기.exe`**를 실행하면 해당 프로그램의 백그라운드 프로세스, Windows 시작프로그램 레지스트리, SQLite 세이브 DB, 캐시·로그를 한눈에 확인하고 클릭 한 번으로 깔끔하게 초기화하거나 실행파일까지 완전 삭제할 수 있습니다.
 
 ---
 

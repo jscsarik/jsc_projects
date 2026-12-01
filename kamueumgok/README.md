@@ -23,6 +23,11 @@
 
 ---
 
+## 🧹 3. 제거 및 데이터 초기화
+* 폴더 안의 **[`제거하기.exe`](./제거하기.exe)**를 실행하면 저장된 음악 라이브러리 목록(`library.json`), 앨범 커버 캐시, WebView2 캐시를 한 번에 초기화하거나 실행파일까지 완전 제거할 수 있습니다. *(원본 음원 파일은 안전하게 보존됩니다.)*
+
+---
+
 ## 👨‍💻 제작자 정보
 * **개발자:** 정승찬 (jscsarik)
 * **저장소:** [https://github.com/jscsarik/jsc_projects/tree/main/kamueumgok](https://github.com/jscsarik/jsc_projects/tree/main/kamueumgok)

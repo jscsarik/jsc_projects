@@ -22,6 +22,11 @@
 
 ---
 
+## 🧹 3. 제거 및 초기화
+* 폴더 안의 **[`제거하기.exe`](./제거하기.exe)**를 실행하면 실행 중인 검색기를 종료하고 관련 캐시·로그를 정리하거나 실행파일까지 완전 제거할 수 있습니다. *(사용자 문서는 삭제되지 않습니다.)*
+
+---
+
 ## 👨‍💻 제작자 정보
 * **개발자:** 정승찬 (jscsarik)
 * **저장소:** [https://github.com/jscsarik/jsc_projects/tree/main/win-search-tool](https://github.com/jscsarik/jsc_projects/tree/main/win-search-tool)
