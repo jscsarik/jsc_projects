@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Persisted coach notices projected from committed game facts only."""
 from contextlib import closing
@@ -10,6 +11,9 @@ def tasks(c,day,agency):
     draft=c.execute('SELECT status FROM draft_state WHERE id=1').fetchone()
     if not draft or draft[0]!='completed':
         add('창단 드래프트를 완료해 주세요.','draft');return out
+    from .postseason_operations import training_status
+    postseason=training_status(c,agency,day.absolute_day)
+    alive=bool(postseason and postseason['status']=='alive')
     if day.is_founding:
         from .founding import stage_hint
         add(stage_hint(day),'draft' if day.weekday()==0 else 'market:1' if day.weekday()==1 else 'market:5' if day.weekday() in (2,4) else 'schedule' if day.weekday()==6 else 'market:0',day.weekday()==0)
@@ -19,10 +23,12 @@ def tasks(c,day,agency):
         first=c.execute("SELECT COUNT(*) FROM roster_memberships WHERE agency_id=? AND career_status='first_team'",(agency,)).fetchone()[0]
         leaders=c.execute('SELECT COUNT(*) FROM squad_leaders WHERE agency_id=?',(agency,)).fetchone()[0]
         formed=c.execute('SELECT 1 FROM squad_formations WHERE agency_id=?',(agency,)).fetchone()
-        add('1군·2군 편성과 두 리더를 확인해 주세요.','squads',formed and first==5 and leaders==2)
+        if alive:add('포스트시즌 통합 프로 명단과 연속 출전 제한을 확인해 주세요.','finals')
+        else:add('1군·2군 편성과 두 리더를 확인해 주세요.','squads',formed and first==5 and leaders==2)
     if not day.is_founding and day.weekday()==1 and (day.is_regular or day.is_postseason):
         sheet=c.execute('SELECT confirmed FROM training_sheets WHERE week_start=? AND agency_id=?',(day.absolute_day-1,agency)).fetchone()
-        add('2군 집중 훈련을 설정·확정해 주세요.','training',sheet and sheet[0])
+        if alive:add('포스트시즌 생존 중에는 프로 2군 훈련이 중단됩니다. 다음 경기 출전자를 준비해 주세요.','finals')
+        else:add('2군 집중 훈련을 설정·확정해 주세요.','training',sheet and sheet[0])
     regular=c.execute("SELECT COUNT(*),SUM(status='completed') FROM scheduled_matches WHERE season=? AND week=? AND weekday=?",(day.season,day.week,day.weekday())).fetchone() if day.is_regular else (0,0)
     if regular[0]:add('오늘 정규 경기의 출전 선수를 확인하고 경기를 진행해 주세요.','matches',regular[0]==regular[1])
     special=c.execute("SELECT COUNT(*),SUM(status='completed') FROM special_events WHERE season=? AND week=?",(day.season,day.week)).fetchone() if day.is_regular and day.weekday()==6 else (0,0)
@@ -34,7 +40,7 @@ def tasks(c,day,agency):
     if day.absolute_day==info['application_day']:
         current=sheet(c,agency)
         add('연습생 신청을 선택해 주세요. 신청 없이 마감할 수도 있습니다.','market:5',current['submitted'] or current['closed'])
-    if day.is_offseason and day.week==2:
+    if day.draft_open:
         annual=c.execute('SELECT status FROM annual_sessions WHERE season=?',(day.season,)).fetchone()
         add('연간 통합 드래프트를 진행해 주세요.','annual',annual and annual[0]=='completed')
     from .market_service import _entry_day
@@ -78,9 +84,9 @@ class CoachService:
                     report(key,kind,body,[dict(text='결과 확인',target=target,done=True)],date)
                     c.execute('UPDATE coach_reports SET is_read=0 WHERE game_id=1 AND report_key=?',(key,))
             for r in c.execute("SELECT r.match_id,s.season,s.week,s.weekday FROM match_results r JOIN scheduled_matches s ON s.id=r.match_id WHERE regular_day(s.season,s.week,s.weekday) BETWEEN ? AND ?",(rollout,day.absolute_day)).fetchall():
-                event('match:'+r[0],'match',regular_day(r[1],r[2],r[3]),'정규 경기 결과가 확정되었습니다.','matches')
+                event('match:'+r[0],'match',regular_day_for(c,r[1],r[2],r[3]),'정규 경기 결과가 확정되었습니다.','matches')
             for r in c.execute("SELECT id,season,week FROM special_events WHERE status='completed' AND regular_day(season,week,6) BETWEEN ? AND ?",(rollout,day.absolute_day)).fetchall():
-                event('special:'+r[0],'special',regular_day(r[1],r[2],6),'특별전 결과가 확정되었습니다.','specials')
+                event('special:'+r[0],'special',regular_day_for(c,r[1],r[2],6),'특별전 결과가 확정되었습니다.','specials')
             for r in c.execute("SELECT id,absolute_day FROM final_contests WHERE status='completed' AND absolute_day BETWEEN ? AND ?",(rollout,day.absolute_day)).fetchall():
                 event('final:'+r[0],'final',r[1],'동률 결정전·포스트시즌 결과가 확정되었습니다.','finals')
             for r in c.execute("SELECT id,status,COALESCE((SELECT MAX(absolute_day) FROM market_offers WHERE negotiation_id=n.id),started_day) AS result_day FROM market_negotiations n WHERE agency_id=? AND status IN ('accepted','failed')",(agency,)).fetchall():

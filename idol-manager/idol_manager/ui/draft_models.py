@@ -25,8 +25,10 @@ class BlindCandidateModel(QAbstractTableModel):
         thumbnails.changed.connect(self._photos_changed)
 
     def replace(self, rows):
+        rows=list(rows)
+        if self.rows==rows:return
         self.beginResetModel()
-        self.rows = list(rows)
+        self.rows = rows
         self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):
@@ -75,8 +77,10 @@ class DraftHistoryModel(QAbstractTableModel):
         self.names = {}
 
     def replace(self, rows, names):
+        rows=list(rows)
+        if self.rows==rows and self.names==names:return
         self.beginResetModel()
-        self.rows, self.names = list(rows), names
+        self.rows, self.names = rows, dict(names)
         self.endResetModel()
 
     def rowCount(self, parent=QModelIndex()):

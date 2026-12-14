@@ -15,6 +15,9 @@ TITLES={'season_history_table':'시즌별 · 통산 경기 기록','league_table
     'skill_total_table':'능력치별 일반 합계','growth_table':'성장·노화 이력','forecast_table':'4주 예산 전망','ledger_table':'거래 장부','contract_table':'선수 계약','payroll_table':'급여 명세','debt_table':'채무 기록','sale_table':'강제 매각 검토','fa_table':'FA 선수 시장','negotiation_table':'계약 협상','trade_table':'트레이드 제안','renew_table':'재계약','release_table':'방출 대상','trainee_table':'연습생 영입·데뷔'}
 
 
+TITLES['confirmed_table']='다음 시즌 확정 명단'
+
+
 def replace_widget(old,new):
     parent=old.parentWidget()
     if isinstance(parent,QSplitter):
@@ -102,6 +105,10 @@ def install_main_docks(window,path):
     draft_workspace(manager,window.draft_page)
     for page,key in ((window.match_page,'match/workspace'),(window.finals_page,'finals/progress-workspace')):
         paired_workspace(manager,page,page.fixture_table,page.tabs,key,'경기 목록','경기 상세·진행',list_height=130 if page is window.finals_page else 230)
+        if hasattr(page,'festival') and page.festival.battle is page.battle:
+            # The postseason stage owns its arena; its detail table is wrapped
+            # independently below, without moving the live stage into a dock.
+            continue
         paired_content(manager,page,page.battle,page.live_table,key+'/replay','사진 대결 무대','상세 판정 기록',wanted_second=False)
         # The arena is a single scene, not a draggable photo window.
         stage=page.live_table.dock_panel.workspace.panels[0]

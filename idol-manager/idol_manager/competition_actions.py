@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 """Explicit day-button automation for today's non-player tournaments only."""
 from contextlib import closing
 import json
@@ -15,7 +16,7 @@ def pending_ai(service):
             tasks.extend(('finals',r['id']) for r in rows if player[0] not in json.loads(r['agencies_json']))
         if day.is_regular:
             rows=c.execute("SELECT r.id,r.agencies_json,e.season,e.week FROM special_rounds r JOIN special_events e ON e.id=r.event_id WHERE e.season=? AND e.week=? AND r.status IN ('scheduled','prepared') ORDER BY CASE r.stage WHEN 'upper' THEN 0 WHEN 'lower' THEN 1 ELSE 2 END",(day.season,day.week))
-            tasks.extend(('specials',r['id']) for r in rows if regular_day(r['season'],r['week'],6)==day.absolute_day and player[0] not in json.loads(r['agencies_json']))
+            tasks.extend(('specials',r['id']) for r in rows if regular_day_for(c,r['season'],r['week'],6)==day.absolute_day and player[0] not in json.loads(r['agencies_json']))
         return tuple(tasks)
 
 def play_pending_ai(service):

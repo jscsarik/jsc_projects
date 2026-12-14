@@ -8,7 +8,7 @@ def initial_sunday(c):
 def vacant_leader_allowed(c,agency,squad):
     d=current_game_date(c)
     if not d or squad not in ('first_team','second_team'):return False
-    if not (initial_sunday(c) or d.is_maintenance or (d.is_preparation and not d.is_founding)):return False
+    if not (initial_sunday(c) or d.debut_open):return False
     if not c.execute('SELECT 1 FROM squad_formations WHERE agency_id=?',(agency,)).fetchone():return False
     if c.execute('SELECT 1 FROM squad_leaders WHERE agency_id=? AND squad=?',(agency,squad)).fetchone():return False
     if c.execute("SELECT 1 FROM match_runs WHERE status!='completed' UNION ALL SELECT 1 FROM special_rounds WHERE status='prepared' UNION ALL SELECT 1 FROM final_contests WHERE status='prepared' OR (kind='tie' AND status!='completed') LIMIT 1").fetchone():return False

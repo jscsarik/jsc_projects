@@ -1,0 +1,82 @@
+{
+  "skin01": {
+    "hex": "#FFE2CF",
+    "category": "skin"
+  },
+  "skin02": {
+    "hex": "#F3CDB5",
+    "category": "skin"
+  },
+  "skin03": {
+    "hex": "#ECC4AA",
+    "category": "skin"
+  },
+  "skin04": {
+    "hex": "#E6BC9E",
+    "category": "skin"
+  },
+  "skin05": {
+    "hex": "#DFB393",
+    "category": "skin"
+  },
+  "hair01": {
+    "hex": "#262737",
+    "category": "hair"
+  },
+  "hair02": {
+    "hex": "#43313A",
+    "category": "hair"
+  },
+  "hair03": {
+    "hex": "#6B4540",
+    "category": "hair"
+  },
+  "hair04": {
+    "hex": "#8D5551",
+    "category": "hair"
+  },
+  "hair05": {
+    "hex": "#63485F",
+    "category": "hair"
+  },
+  "hair06": {
+    "hex": "#82747B",
+    "category": "hair"
+  },
+  "hair07": {
+    "hex": "#C6BCC1",
+    "category": "hair"
+  },
+  "eye01": {
+    "hex": "#302534",
+    "category": "eye"
+  },
+  "eye02": {
+    "hex": "#61433F",
+    "category": "eye"
+  },
+  "eye03": {
+    "hex": "#716152",
+    "category": "eye"
+  },
+  "eye04": {
+    "hex": "#616575",
+    "category": "eye"
+  },
+  "lip01": {
+    "hex": "#B96A77",
+    "category": "lip"
+  },
+  "lip02": {
+    "hex": "#CF8590",
+    "category": "lip"
+  },
+  "lip03": {
+    "hex": "#AD5869",
+    "category": "lip"
+  },
+  "lip04": {
+    "hex": "#D69794",
+    "category": "lip"
+  }
+}

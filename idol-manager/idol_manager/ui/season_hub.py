@@ -1,3 +1,4 @@
+from ..game_clock import game_date,regular_day_for,season_start,season_end
 """Read-only seasonal hubs. Opening a page never settles or creates game data."""
 from contextlib import closing
 import json
@@ -46,7 +47,7 @@ def read_summary(database,wrapup=False):
             FROM finance_contracts f JOIN market_terms t ON t.contract_id=f.id JOIN people p ON p.id=f.person_id
             WHERE f.agency_id=? AND (f.end_day IS NULL OR f.end_day>?)
             ORDER BY t.end_season IS NULL,t.end_season,p.name'''.replace('만료 예정','만료 예정').replace('계약 유지','계약 유지'),(season,agency,day.absolute_day))]
-        negotiations=[tuple(r) for r in c.execute("SELECT p.name,n.status,COUNT(o.id) FROM market_negotiations n JOIN people p ON p.id=n.person_id LEFT JOIN market_offers o ON o.negotiation_id=n.id WHERE n.agency_id=? AND n.purpose='renew' AND n.started_day>=? GROUP BY n.id",(agency,(season-1)*224))] if wrapup else []
+        negotiations=[tuple(r) for r in c.execute("SELECT p.name,n.status,COUNT(o.id) FROM market_negotiations n JOIN people p ON p.id=n.person_id LEFT JOIN market_offers o ON o.negotiation_id=n.id WHERE n.agency_id=? AND n.purpose='renew' AND n.started_day>=? GROUP BY n.id",(agency,season_start(c,season)))] if wrapup else []
         annual=c.execute('SELECT status FROM annual_sessions WHERE season=?',(season,)).fetchone()
         series=[tuple(r) for r in c.execute('SELECT round_number,agency_a,agency_b,winner_id FROM final_series WHERE season=? ORDER BY round_number',(season,))]
         return dict(day=day,names=names,agency=agency,ranks=ranks,counts=counts,leaders=leaders,players=players,contracts=contracts,
@@ -103,14 +104,19 @@ class SeasonHub(QWidget):
             reasons={p:self.service.market.action_reason(agency,p) if agency else '플레이어 기획사를 선택해 주세요.' for p in purposes}
             labels={'renew':'재계약','draft':'연간 드래프트 계약','fa':'FA 영입','debut':'프로 데뷔','trainee':'연습생 신청'}
             self.tasks.setText('현재 업무\n선수단 변경: '+(squad or '가능')+'\n'+'\n'.join(f'{labels[p]}: {reasons[p] or "가능"}' for p in purposes))
-            self.actions['draft'].setEnabled(not reasons['draft']);self.actions['draft'].setToolTip(reasons['draft'] or '기존 연간 드래프트 화면으로 이동')
+            self.actions['draft'].setEnabled(d.intake_open or d.draft_open or not reasons['draft']);self.actions['draft'].setToolTip('후보·지명 결과 조회 및 현재 단계에 허용된 업무만 진행합니다.')
             self.actions['market'].setToolTip('화면에서 업무별 기존 허용 조건을 적용합니다.')
             if self.wrapup:
                 f=data['final'];champion=names.get(f['champion_id'],'기록 없음') if f else '기록 없음'
                 self.notice.setText(f"우승: {champion} · 포스트시즌: {f['status'] if f else '기록 없음'} · 연간 드래프트: {data['annual']}\n다음 시즌 확인: 만료 계약·선수단 결원·양군 리더·드래프트·FA 업무를 확인하세요. 시상식은 기존 별도 메뉴에서 확인합니다.")
+                if d.compressed:
+                    from ..offseason_policy import description
+                    from contextlib import closing
+                    with closing(self.service.database.connect()) as c:self.notice.setText(self.notice.text()+'\n'+description(c,d))
+                    if d.weekday()==6:self.notice.setText(self.notice.text()+'\n오늘은 비시즌 마지막 날입니다. 미완료 협상은 다음 시즌 진입 시 계약 없이 종료하며, 2일 대기 미충족 입찰은 무계약으로 마감합니다.')
                 fill_table(self.post,('라운드','기획사 A','기획사 B','승자'),[(r,names.get(a,a),names.get(b,b),names.get(w,'기록 없음')) for r,a,b,w in data['series']])
                 states={'open':'협상 중','accepted':'완료','failed':'실패','abandoned':'포기'}
                 fill_table(self.renewals,('이름','상태','제안 횟수'),[(n,states.get(s,s),k) for n,s,k in data['negotiations']])
-            else:self.notice.setText('전반기 정규 경기 기록 기준 · 승점은 기존 리그 집계(특별전·재정 조정 포함)입니다.\n하반기 시작 전: 1군 5명·프로 최대 16명 및 양군 리더를 확인하세요. 성장·훈련 기록 확인은 정산을 재실행하지 않습니다.')
+            else:self.notice.setText('전반기 정규 경기 기록 기준 · 승점은 기존 리그 집계(특별전·재정 조정 포함)입니다.\nFA 영입: 중간 정비 금~토요일 협상·계약·입찰 가능 · 금요일 최종 갱신은 일요일, 토요일 최종 갱신은 후반기 월요일 정산\n하반기 시작 전: 1군 5명·프로 최대 16명 및 양군 리더를 확인하세요. 성장·훈련 기록 확인은 정산을 재실행하지 않습니다.')
             if not data['players']:self.notice.setText(self.notice.text()+'\n선수 경기 기록 없음')
         except (ValueError,sqlite3.Error) as error:self.notice.setText('조회 실패: '+str(error))

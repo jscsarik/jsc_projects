@@ -27,7 +27,7 @@ from .training_service import V22_STATEMENTS
 from .recruitment_philosophy import V23_STATEMENTS
 from .coach_schema import V24_STATEMENTS,initialize_age_policy,initialize_coach
 from .season32_schema import V25_STATEMENTS
-SCHEMA_VERSION = 28
+SCHEMA_VERSION = 37
 
 # Keep the original tables/columns intact: old save values are never regenerated.
 V1_STATEMENTS = (
@@ -305,11 +305,18 @@ def migrate_database(path: Path) -> Path | None:
     backup = None
     with closing(sqlite3.connect(path, timeout=15)) as connection:
         from .game_clock import regular_day
-        connection.create_function('regular_day',3,regular_day,deterministic=True)
+        from .game_clock import LEGACY_CALENDAR
+        connection.create_function('regular_day',3,lambda s,w,d:regular_day(s,w,d,calendar=LEGACY_CALENDAR),deterministic=True)
         connection.execute("PRAGMA foreign_keys = ON")
         version = connection.execute("PRAGMA user_version").fetchone()[0]
         if version > SCHEMA_VERSION:
             raise RuntimeError("이 프로그램보다 최신 버전의 저장 파일입니다. 최신 프로그램으로 열어 주세요.")
+        if version == SCHEMA_VERSION and not connection.execute("SELECT 1 FROM sqlite_master WHERE name='season_calendar'").fetchone():
+            raise RuntimeError('저장 파일의 달력 정보가 없습니다. 복구본을 사용해 주세요. 날짜를 임의로 해석하지 않습니다.')
+        if version == SCHEMA_VERSION and not connection.execute("SELECT 1 FROM sqlite_master WHERE name='offseason_policy'").fetchone():
+            raise RuntimeError('저장 파일의 비시즌 일정 정책이 없습니다. 원본을 보존하고 복구본을 확인해 주세요.')
+        if version == SCHEMA_VERSION and 'schedule_first_season' not in {r[1] for r in connection.execute('PRAGMA table_info(offseason_policy)')}:
+            raise RuntimeError('저장 파일의 요일 일정 정보가 없습니다. 원본을 보존하고 복구본을 확인해 주세요.')
         if version == SCHEMA_VERSION and _has_player_extension(connection):
             if not connection.execute("SELECT 1 FROM sqlite_master WHERE type='index' AND name='development_results_person_period'").fetchone():
                 backup=backup_database(path,label='v17_development_index')
@@ -438,8 +445,49 @@ def migrate_database(path: Path) -> Path | None:
                 from .maintenance_conditions import V28_STATEMENTS,adopt
                 for statement in V28_STATEMENTS:connection.execute(statement)
                 adopt(connection)
+            if version < 29:
+                from .virtual_world import V29_STATEMENTS
+                for statement in V29_STATEMENTS:connection.execute(statement)
+            if version < 30:
+                from .customization import V30_STATEMENTS
+                for statement in V30_STATEMENTS:connection.execute(statement)
+            if version < 31:
+                from .season30_schema import install
+                install(connection)
+            if version < 32:
+                from .postseason_operations import V32_STATEMENTS,adopt
+                for statement in V32_STATEMENTS:connection.execute(statement)
+                adopt(connection)
+            if version < 33:
+                from .maintenance_conditions import V33_STATEMENTS,adopt
+                for statement in V33_STATEMENTS:connection.execute(statement)
+                # Only an exact entry date is eligible. Mid-period legacy saves
+                # keep their state and receive the new reset at the next entry.
+                adopt(connection)
+            if version < 34:
+                from .finance_service import reclassify_release_commitments
+                previous_factory=connection.row_factory
+                try:
+                    connection.row_factory=sqlite3.Row
+                    reclassify_release_commitments(connection)
+                finally:connection.row_factory=previous_factory
+            if version < 35:
+                from .offseason_policy import V35_STATEMENTS,adopt
+                for statement in V35_STATEMENTS:connection.execute(statement)
+                adopt(connection)
             if connection.execute("PRAGMA foreign_key_check").fetchone():
                 raise RuntimeError("마이그레이션 후 DB 참조 무결성 검사에 실패했습니다.")
+            if version < 36:
+                from .offseason_policy import install_week_schedule
+                install_week_schedule(connection)
+            if version < 37:
+                from .retirement_policy import retire_unaffiliated
+                previous_factory=connection.row_factory
+                try:
+                    connection.row_factory=sqlite3.Row
+                    retire_unaffiliated(connection)
+                finally:connection.row_factory=previous_factory
+                if connection.execute('PRAGMA foreign_key_check').fetchone():raise RuntimeError('은퇴 처리 후 데이터 참조 검사에 실패했습니다.')
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             connection.commit()
         except Exception:

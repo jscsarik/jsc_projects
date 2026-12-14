@@ -60,7 +60,7 @@ class CoachPanel(QFrame):
         border_color='#4a4358' if dark else '#DDD8E6'
         background,foreground=('#292c3b','#e9e6f0') if dark else ('#fcf9ff','#262238')
 
-        day_title=escape(str(GameDate(self.rows[0]['absolute_day']))) if self.rows else ''
+        day_title=escape(str(self.owner.service.database.date_at(self.rows[0]['absolute_day']))) if self.rows else ''
         status_badge='새 안내' if unread else '읽음'
 
         parts=[f'<p style="margin:0 0 10px 0; font-size:13px; line-height:1.5;"><b>담당 코치</b> · {day_title}<br><span style="font-size:12px; color:{color};">{status_badge}</span></p>']

@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 """Tuesday focus sheets; saved trial replay is read-only and never exposes PA."""
 from contextlib import closing
 import json
@@ -25,11 +26,14 @@ def focus_choices(c,start):
         USING(game_id,week_start,agency_id) WHERE p.week_start=? AND s.confirmed=1 AND p.skill IS NOT NULL''',(start,)))
 
 def close_tuesday(c,day):
-    d=GameDate(day)
+    d=game_date(c,day)
     if d.is_founding or d.weekday()!=1:return
-    pending=c.execute('''SELECT 1 FROM training_sheets s JOIN training_choices p USING(game_id,week_start,agency_id)
-        WHERE s.week_start=? AND s.confirmed=0 AND p.skill IS NOT NULL LIMIT 1''',(week_start(d),)).fetchone()
-    if pending:raise ValueError('훈련 탭에서 집중 훈련을 확정하거나 선택을 해제한 뒤 하루를 진행해 주세요.')
+    pending=c.execute('''SELECT DISTINCT s.agency_id FROM training_sheets s JOIN training_choices p USING(game_id,week_start,agency_id)
+        WHERE s.week_start=? AND s.confirmed=0 AND p.skill IS NOT NULL''',(week_start(d),)).fetchall()
+    from .postseason_operations import training_status
+    for agency, in pending:
+        status=training_status(c,agency,day)
+        if not status or status['status']!='alive':raise ValueError('훈련 탭에서 집중 훈련을 확정하거나 선택을 해제한 뒤 하루를 진행해 주세요.')
 
 def public_trials(results):
     rows=[];final={}
@@ -70,12 +74,15 @@ def save_sheet(c,agency,choices,*,confirm=False,expected_revision):
     """Shared player/AI writer; caller owns the transaction."""
     d=current_game_date(c)
     if not d or d.is_founding or d.weekday()!=1 or not(d.is_regular or d.is_postseason):raise ValueError('집중 훈련은 정규·포스트시즌 화요일에만 설정할 수 있습니다.')
+    from .postseason_operations import training_status
+    status=training_status(c,agency,d.absolute_day)
     start=week_start(d)
     s=c.execute('SELECT * FROM training_sheets WHERE week_start=? AND agency_id=?',(start,agency)).fetchone()
     if s and s['confirmed']:
         saved=dict(c.execute('SELECT person_id,skill FROM training_choices WHERE week_start=? AND agency_id=? AND skill IS NOT NULL',(start,agency)))
         if saved!={p:v for p,v in choices.items() if v is not None}:raise ValueError('이미 확정한 이번 주 집중 훈련은 변경할 수 없습니다.')
         return
+    if status and status['status']=='alive' and any(s is not None for s in choices.values()):raise ValueError('포스트시즌 생존 기획사는 2군 기본 성장과 집중 훈련을 진행할 수 없습니다.')
     if expected_revision!=(s['revision'] if s else 0):raise ValueError('훈련 설정이 변경되었습니다. 다시 불러와 주세요.')
     for person,skill in choices.items():
         if skill is not None and skill not in SKILLS:raise ValueError('훈련 능력치를 확인해 주세요.')
@@ -111,7 +118,11 @@ class TrainingService:
                 last=c.execute("SELECT MAX(s.absolute_day) FROM development_results r JOIN development_settlements s ON s.id=r.settlement_id WHERE r.person_id=? AND s.kind IN ('growth','aging')",(r['id'],)).fetchone()[0]
                 delta=sum(sum(json.loads(x[0])) for x in c.execute("SELECT r.deltas_json FROM development_results r JOIN development_settlements s ON s.id=r.settlement_id WHERE r.person_id=? AND s.absolute_day=? AND s.kind IN ('growth','aging')",(r['id'],last))) if last is not None else None
                 players.append(dict(r,skills=[skills[s] for s in SKILLS],focus=choices.get(r['id']),last_day=last,last_delta=delta))
-            return dict(day=d,players=players,confirmed=bool(sheet and sheet['confirmed']),revision=sheet['revision'] if sheet else 0)
+            from .postseason_operations import training_status
+            status=training_status(c,agency,d.absolute_day)
+            return dict(day=d,players=players,confirmed=bool(sheet and sheet['confirmed']),revision=sheet['revision'] if sheet else 0,
+                training_block_reason='포스트시즌 생존 기획사 · 2군 성장·집중 훈련 중단, 프로 전원 임시 출전 후보' if status and status['status']=='alive' else '',
+                postseason_training=bool(status and status['status'] in ('nonqualified','eliminated')))
 
     def save(self,agency,choices,*,confirm=False,expected_revision):
         with closing(self.database.connect()) as c,c:

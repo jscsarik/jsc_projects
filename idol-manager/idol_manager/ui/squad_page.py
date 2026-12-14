@@ -1,5 +1,6 @@
 from .table_widgets import QTableView
 from collections import Counter
+from contextlib import closing
 import sqlite3
 
 from PySide6.QtCore import QObject, QRunnable, QSize, QThreadPool, Qt, Signal
@@ -184,18 +185,26 @@ class SquadPage(QWidget):
     def _update_squad_view(self):
         if not hasattr(self,'leaders_group') or self.snapshot is None:return
         trainee=self.squad_tabs.currentIndex()==1
+        unified=getattr(self,'postseason_unified',False)
         for widget in (self.moves_group,self.leaders_group,self.selection_label,self.confirm_button,self.filter_combo):
-            widget.setVisible(not trainee)
+            widget.setVisible(not trainee and not unified)
         required=[0,2] if self.snapshot.ready and not self.snapshot.initialized and not trainee else []
         self.table.setProperty('requiredVisibleColumns',required)
         self.table.setColumnHidden(0,not required)
-        for column in (15,16):self.table.setColumnHidden(column,trainee)
+        for column in (15,16):self.table.setColumnHidden(column,trainee or unified)
         self._controls()
         if trainee:self.notice.setText('확정 영입된 소속 연습생입니다. 프로 16명과 별도로 관리하며, 정식 데뷔 전에는 1군·2군에 편성하지 않습니다.')
 
     def reload(self):
         snapshot = self.squads.snapshot()
         self.snapshot = snapshot
+        from ..postseason_operations import training_status
+        with closing(self.service.database.connect()) as connection:
+            state=training_status(connection,snapshot.agency.id,snapshot.management_date.absolute_day) if snapshot.agency and snapshot.management_date else None
+        self.postseason_unified=bool(state and state['status']=='alive')
+        self.model.postseason_unified=self.postseason_unified
+        if self.postseason_unified and self.filter_combo.currentData() in ('first_team','second_team'):
+            self.filter_combo.setCurrentIndex(self.filter_combo.findData('pro'))
         self.changed_today=self.squads.normal_changes_today()
         conditions=self.squads.condition_summaries([m.id for m in snapshot.members])
         self.model.replace(snapshot.members,snapshot.ready and not snapshot.initialized and not self.is_busy(),conditions)
@@ -250,6 +259,10 @@ class SquadPage(QWidget):
                     combo.addItem(member.name,member.id)
             if with_empty:
                 combo.setCurrentIndex(max(0,combo.findData(leaders.get(squad))))
+        if self.postseason_unified:
+            self.squad_tabs.setTabText(0,f'포스트시즌 통합 프로 ({pro}명)')
+            self.summary.setText(f'포스트시즌 통합 프로 선수단 {pro}명 · 연습생 {counts["trainee"]}명 (별도)\n경기 리더: {names.get(leaders.get("first_team"),"미지정")} · 기존 지정 유지')
+            self.notice.setText('생존 기간에는 1군·2군 구분 없이 모든 프로가 출전 후보입니다. 출전자는 포스트시즌 경기에서 선택하며, 2경기 연속 출전자는 다음 경기를 쉬어야 합니다. 프로 2군 훈련은 중단됩니다.')
         self._controls()
         self._update_squad_view()
 

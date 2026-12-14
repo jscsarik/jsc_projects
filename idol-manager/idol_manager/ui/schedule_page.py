@@ -142,6 +142,10 @@ class SchedulePage(QWidget):
         self.notice.setText(state.reason if not state.schedule_ready else
             f"정규 585경기 · 기획사당 117경기 · 특별전 6회 · 현재까지 미처리 {state.unprocessed_count}건\n"
             "상대와 콘텐츠는 해당 주 월요일에 공개됩니다. 범위형 출전 인원은 경기 당일 양측 동일하게 확정됩니다.")
+        if state.date and state.date.compressed:
+            from ..offseason_policy import description
+            from contextlib import closing
+            with closing(self.service.database.connect()) as c:self.notice.setText(self.notice.text()+'\n30주 시즌 · '+description(c,state.date))
         self.preview_button.setEnabled(state.date is not None)
         self._rows()
 

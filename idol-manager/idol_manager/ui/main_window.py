@@ -65,7 +65,7 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("IDOL Manager")
         self.resize(900, 1560)
         self.setMinimumSize(700, 700)
-        self.thumbnails = ThumbnailCache(service.image_root, service.cache_dir / "thumbnails", self)
+        self.thumbnails = ThumbnailCache(service.image_root, service.cache_dir / "thumbnails", self,database=service.database)
         self.model = RosterModel(self.thumbnails, self)
         self.proxy = QSortFilterProxyModel(self)
         self.proxy.setSourceModel(self.model)
@@ -324,9 +324,10 @@ class MainWindow(QMainWindow):
         self.bgm.song_started.connect(self.music_toast.show_song)
         from .portrait_layout import PortraitLayout
         self.portrait_layout=PortraitLayout(self,sidebar,header_layout)
-        self.reload()
-        self.refresh_calendar()
-        self.show_explorer()
+        # New games need agency selection, not a hidden legacy roster and
+        # a fully populated explorer table before the first button can respond.
+        if self.service.draft.state().status=='not_started':self.show_draft()
+        else:self.show_explorer()
         QTimer.singleShot(0,self.bgm.start)
 
     def _highlight_navigation(self, *_):
@@ -566,7 +567,7 @@ class MainWindow(QMainWindow):
         answer = QMessageBox.question(self,"초기 날짜 복구 확인",
             "초기 선수단 편성을 완료하지 않은 상태로 날짜가 진행되었습니다. "
             "기존 데이터를 백업한 뒤 시즌 1 정규 1주차 월요일로 복구하시겠습니까?\n\n"
-            f"현재: {GameDate(status.absolute_day)}\n"
+            f"현재: {self.service.database.date_at(status.absolute_day)}\n"
             "SQLite 백업을 먼저 생성하고 날짜와 날짜 수정 버전만 변경합니다. "
             "드래프트·선수·능력치·잠재력·자금·585경기 대진·특별전 6회는 유지됩니다.",
             QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)

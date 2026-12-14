@@ -59,3 +59,18 @@ def applications(candidates,own,identity):
         person,_=decide(remaining,own,identity,context='trainee')
         chosen.append(person['id']);own.append(person);remaining=[p for p in remaining if p['id']!=person['id']]
     return tuple(chosen)
+
+
+def rank_recruits(candidates,own):
+    """Rank public FA projections by value plus marginal professional coverage.
+
+    Reserves count toward depth; unpromoted trainees do not disguise a first-
+    team weakness. Existing salary/age/health evaluation remains in the score.
+    """
+    from .market_rules import player_value
+    pros=[p for p in own if p.get('career_status') in ('first_team','second_team','pro_pending')]
+    known=[public_view(p) for p in pros]
+    team=[sum(p['skills'][i] for p in pros)/max(1,len(pros)) for i in range(8)]
+    def score(p):
+        return player_value(p,team)+2*coverage_gain(public_view(p),known)
+    return sorted(candidates,key=lambda p:(-score(p),p['id']))

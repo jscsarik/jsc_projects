@@ -50,6 +50,9 @@ def plan(c,root):
     player=c.execute('SELECT agency_id FROM player_settings WHERE game_id=1').fetchone()
     if not player:return
     for agency, in c.execute('SELECT id FROM agencies WHERE id!=? ORDER BY id',(player[0],)).fetchall():
+        from .postseason_operations import training_status
+        status=training_status(c,agency,day.absolute_day)
+        if status and status['status']=='alive':continue
         sheet=c.execute('SELECT confirmed,revision FROM training_sheets WHERE week_start=? AND agency_id=?',(week_start(day),agency)).fetchone()
         if sheet and sheet['confirmed']:continue
         players=[]

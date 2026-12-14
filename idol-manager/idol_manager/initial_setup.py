@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 """Initial-game prerequisites and explicitly approved, date-only recovery."""
 from contextlib import closing
 from dataclasses import dataclass
@@ -36,6 +37,14 @@ def initial_setup_reason(connection):
         # Expiring contracts can empty squads before the FA week. Do not turn
         # the first-game leader gate into an offseason market deadlock.
         return ''
+    if day and day.is_postseason:
+        from .postseason_operations import training_status
+        postseason=training_status(connection,player[0],day.absolute_day)
+        if postseason and postseason['status']=='alive':
+            # Unified professionals have no separate secondary training leader.
+            # Keep existing leaders, but do not apply the regular-season setup
+            # gate to this temporary roster. Match-specific gates still run.
+            return ''
     leaders = {r[0] for r in connection.execute('''SELECT l.squad FROM squad_leaders l
         JOIN roster_memberships r ON r.person_id=l.person_id AND r.agency_id=l.agency_id AND r.career_status=l.squad
         WHERE l.agency_id=?''',(player[0],))}
@@ -79,6 +88,8 @@ KNOWN_TABLES = frozenset(('ai_trade_checks','ai_trade_windows','ai_trade_message
     'development_runtime','development_days','development_settlements','development_results','development_trials',
     'finance_runtime','finance_contracts','finance_settlements','finance_ledger','finance_payroll','finance_debts','finance_points',
     'market_runtime','market_terms','market_careers','market_days','market_negotiations','market_offers','market_auctions','market_bids','market_trades','market_trade_versions','market_history','market_release_plans','market_installments','market_draft_rights','market_draft_outcomes'))
+KNOWN_TABLES = KNOWN_TABLES | frozenset(('fictional_identities','virtual_world','person_appearances','person_stage_names','person_appearance_revisions'))
+KNOWN_TABLES = KNOWN_TABLES | frozenset(('offseason_policy',))
 RESULT_TABLES = ('match_runs','match_results','match_team_stats','match_player_stats','match_ability_stats','match_events',
                  'special_sessions','special_rounds','special_team_results','special_player_stats','special_ability_stats','special_judgments','special_points',
                  'development_settlements','development_results','development_trials')
@@ -176,4 +187,4 @@ class InitialDateRecovery:
             clock = tuple(connection.execute('SELECT game_id,absolute_day,revision FROM game_clock WHERE game_id=1').fetchone())
             if clock != (1,0,status.revision+1) or _fingerprint(connection,original_clock=(1,status.absolute_day,status.revision)) != status.token:
                 raise InitialRecoveryError('날짜 이외의 데이터 변경이 감지되어 복구 트랜잭션 전체를 취소했습니다. 백업은 보존했습니다.')
-            return InitialRecoveryResult(backup,status.absolute_day,GameDate(7))
+            return InitialRecoveryResult(backup,status.absolute_day,game_date(connection,7))

@@ -54,3 +54,24 @@ def run(c):
         except (ValueError,sqlite3.IntegrityError) as error:
             __import__('logging').getLogger(__name__).debug('%s upkeep rolled back: %s',agency,error)
             c.execute('ROLLBACK TO upkeep');c.execute('RELEASE upkeep')
+
+
+def recruit_fa(c):
+    """Only Friday/Saturday, only existing release vacancies; shared offers and budgets."""
+    from .market_service import MarketService,_vacancies,ai_fa_replacement
+    d=current_game_date(c)
+    if not d or not d.is_maintenance or d.weekday() not in (4,5):return
+    class Bound(MarketService):
+        @contextmanager
+        def write(self):yield c
+    player=c.execute('SELECT agency_id FROM player_settings WHERE game_id=1').fetchone()
+    if not player:return
+    api=Bound(None)
+    for agency, in c.execute('SELECT id FROM agencies WHERE id!=? ORDER BY id',(player[0],)).fetchall():
+        if _vacancies(c,agency)<=0:continue
+        c.execute('SAVEPOINT maintenance_fa')
+        try:
+            ai_fa_replacement(c,api,agency,d.absolute_day)
+            c.execute('RELEASE maintenance_fa')
+        except (ValueError,sqlite3.IntegrityError):
+            c.execute('ROLLBACK TO maintenance_fa');c.execute('RELEASE maintenance_fa')

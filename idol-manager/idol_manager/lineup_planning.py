@@ -1,6 +1,8 @@
 """Small deterministic beam search over this week's public fixtures only."""
 from dataclasses import dataclass
+from functools import lru_cache
 from itertools import combinations
+from math import prod
 from typing import Protocol
 
 from .config import SKILLS
@@ -20,18 +22,44 @@ class WeeklyRosterPlanner(Protocol):
 
 
 def expected_success(player,main_skills,penalty,leader_id):
-    others=tuple(s for s in SKILLS if s not in main_skills)
     base=30*sum(player.value(s) for s in main_skills)/len(main_skills)
-    base+=30*sum(player.value(s) for s in others)/len(others)
+    # Regular and postseason random trials sample all eight skills, including main skills.
+    base+=30*sum(player.value(s) for s in SKILLS)/len(SKILLS)
     if player.id==leader_id:base+=2*player.value('leadership')
     return base/100*(1-penalty)
+
+
+def _expected_teamwork(players,main_skills):
+    """Expected bonus before fatigue, following judgments.basic_trials exactly."""
+    count=sum(p.franchise for p in players)
+    if len(players)<3 or not count:return 0.0
+    main=sum(prod(p.value(s)/100 for p in players) for s in main_skills)/len(main_skills)
+    # Each player draws their own random skill; multiply individual means.
+    support=prod(sum(p.value(s) for s in SKILLS)/(100*len(SKILLS)) for p in players)
+    return 30*(main+support)*min(45,count*15)/100
+
+
+def expected_team_success(players,main_skills,leader_id,penalties=None):
+    players=tuple(players);penalties=penalties or {}
+    base=sum(expected_success(p,main_skills,penalties.get(p.id,0),leader_id) for p in players)
+    bonus=_expected_teamwork(players,main_skills)*prod(1-penalties.get(p.id,0) for p in players)
+    return base+bonus
 
 
 class ScheduleAwareLineup:
     beam_width=32
 
     def select(self,players,required,main_skills,leader_id):
-        return tuple(sorted(players,key=lambda p:(-expected_success(p,main_skills,0,leader_id),-p.health,p.id))[:required])
+        players=tuple(sorted(players,key=lambda p:p.id))
+        count=min(required,len(players))
+        if count<3 or not any(p.franchise for p in players):
+            return tuple(sorted(players,key=lambda p:(-expected_success(p,main_skills,0,leader_id),-p.health,p.id))[:required])
+        def rank(selected):
+            team=tuple(players[i] for i in selected)
+            return (round(expected_team_success(team,main_skills,leader_id),10),
+                    sum(p.health for p in team),tuple(-i for i in selected))
+        selected=max(combinations(range(len(players)),count),key=rank)
+        return tuple(players[i] for i in selected)
 
     def select_for_match(self,players,required,main_skills,leader_id,conditions,day,future):
         players=tuple(sorted(players,key=lambda p:p.id))
@@ -41,16 +69,24 @@ class ScheduleAwareLineup:
         # score,last_days,streaks,first_selection. No RNG, PA or opponent lineup.
         beam=[(0.0,last,streak,())]
         fixtures=(PublicFixture(day,main_skills,required),*future)
+        base_scores=tuple(tuple(expected_success(p,f.main_skills,0,leader_id) for p in players) for f in fixtures)
+        has_teamwork=any(p.franchise for p in players)
+        @lru_cache(maxsize=8192)
+        def synergy(main,selected):
+            return _expected_teamwork(tuple(players[i] for i in selected),main)
         for step,fixture in enumerate(fixtures):
             count=min(fixture.participants,len(players));choices=tuple(combinations(range(len(players)),count))
             candidates={}
             for total,last_days,streaks,first in beam:
                 for selected in choices:
-                    days=list(last_days);runs=list(streaks);score=total
+                    days=list(last_days);runs=list(streaks);score=total;team_factor=1.0
                     for i in selected:
                         run=projected_streak(last_days[i],streaks[i],fixture.absolute_day)
-                        score+=expected_success(players[i],fixture.main_skills,fatigue_penalty(run),leader_id)
+                        factor=1-fatigue_penalty(run)
+                        score+=base_scores[step][i]*factor;team_factor*=factor
                         days[i]=fixture.absolute_day;runs[i]=run
+                    if has_teamwork and len(selected)>=3:
+                        score+=synergy(tuple(fixture.main_skills),selected)*team_factor
                     chosen=selected if step==0 else first
                     item=(score,tuple(days),tuple(runs),chosen)
                     key=(item[1],item[2])

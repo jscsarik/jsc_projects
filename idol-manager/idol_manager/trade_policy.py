@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 """Public roster fit, season limits and durable one-shot trade decisions."""
 import hashlib,json,random,secrets
 from .market_rules import market_salary
@@ -39,7 +40,7 @@ def season_slots(c,agency,excluding=None):
     season=current_game_date(c).season;count=0
     for t in c.execute("SELECT id,status,executed_day FROM market_trades WHERE (agency_a=? OR agency_b=?) AND status IN ('completed','accepted_pending')",(agency,agency)):
         if t['id']==excluding:continue
-        if t['status']=='accepted_pending' or (t['executed_day'] is not None and GameDate(t['executed_day']).season==season):count+=1
+        if t['status']=='accepted_pending' or (t['executed_day'] is not None and game_date(c,t['executed_day']).season==season):count+=1
     return count
 
 def validate_slots(c,a,b,excluding=None):

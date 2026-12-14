@@ -376,7 +376,7 @@ class PortraitLayout(QObject):
                     if widget.isVisible() and widget.window() in self.dialogs and len(widget.text())>600 and widget not in self.text_pages and widget.parentWidget().layout():
                         self.text_pages[widget]=TextPages(widget)
                     if widget in self.text_pages:self.text_pages[widget].refresh()
-                if isinstance(widget,QComboBox) and active and not widget.property('pageFieldSelector'):
+                if isinstance(widget,QComboBox) and active and not widget.property('pageFieldSelector') and not widget.property('keepChoiceLabel'):
                     widget.setMinimumContentsLength(0);widget.setMinimumWidth(0)
                     widget.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
                 if isinstance(widget,QTabWidget):

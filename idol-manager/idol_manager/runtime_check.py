@@ -23,8 +23,7 @@ def attach(window,paths):
             for number,person in enumerate(service.draft.available_candidates()[:160],1):service.draft.pick(service.draft.state().next_turn.agency_id,person.id,expected_pick_number=number)
             for n in service.market.negotiations('ador'):
                 if n['purpose']=='founding' and n['status']=='open':
-                    person=next(p for p in service.market.public_people() if p['id']==n['person_id'])
-                    service.market.offer(n['id'],person['market']*11//10,1,request_id='runtime:'+n['id'])
+                    service.market.offer(n['id'],n['fixed_annual'],1,request_id='runtime:'+n['id'])
             state=service.squads.snapshot();service.squads.confirm_initial(tuple(p.id for p in state.members[:5]))
             for squad in ('first_team','second_team'):
                 state=service.squads.snapshot();service.squads.set_leader(squad,next(p.id for p in state.members if p.squad==squad),expected_revision=state.revision)

@@ -1,3 +1,4 @@
+from ..game_clock import game_date,regular_day_for,season_start,season_end
 """Read-only finance dashboard; opening a screen never pays or settles."""
 from PySide6.QtCore import Qt,QSize,QPointF,QTimer,QEvent
 from PySide6.QtGui import QColor,QPainter,QPen,QIcon
@@ -6,7 +7,7 @@ from ..game_clock import GameDate
 import sqlite3
 from .match_page import make_table,fill_table,PROFILE_ROLE
 
-LABELS={'focus_training':'2군 집중 훈련비','initial_funds':'신규 시작 자금','opening_balance':'도입 기초 잔액','weekly_sponsor':'주간 후원금',
+LABELS={'release_penalty_commitment':'방출 위약금 분납 약정','release_commitment_reclassification':'방출 분납금 약정 재분류','release_due':'방출 위약금 미납','release_installment':'방출 위약금 분납','focus_training':'2군 집중 훈련비','initial_funds':'신규 시작 자금','opening_balance':'도입 기초 잔액','weekly_sponsor':'주간 후원금',
  'season_bonus':'시즌 종료 보너스','debt_repayment':'채무 상환','salary_base':'기본 급여 의무','first_bonus':'1군 활동 보너스',
  'second_reduction':'2군 급여 감액','salary_payment':'급여 실제 지급','unpaid_salary':'미지급 급여','unpaid_operating':'운영비 미지급',
  'second_training':'2군 기본 훈련비','trainee_care':'연습생 관리비','payroll_not_backfilled':'도입 전 급여 소급 제외','partial_contract_review':'기간 중 계약 확인 필요','release_prepayment':'방출 위약금 전액 상환'}
@@ -74,6 +75,7 @@ class FinancePage(QWidget):
         f=self.service.finance;d=f.dashboard(agency);self.data=d
         nextpay=f'시즌 {d["next_pay_season"]} · 정규 {d["next_pay_week"]}주차' if d['next_pay_week'] else '이번 시즌 정기 급여 종료'
         self.summary.setText(f'현금 {money(d["cash"])}  ·  채무 {money(d["debt"])}  ·  순자금 {money(d["net"])}\n'
+            f'방출 위약금 분납 예정 {money(d["release_commitments"])} · 채무와 별도 관리\n'
             f'이번 주 실제 수입 {money(d["week_income"])} / 지출 {money(d["week_expense"])}  ·  시즌 실제 수입 {money(d["season_income"])} / 지출 {money(d["season_expense"])}\n'
             f'다음 급여 {nextpay} · 기본 예상 {money(d["next_payroll"])}  |  주간 운영비 {money(d["weekly_cost"])}  |  시즌 마감 예상 순자금 {money(d["end_projection"])}')
         self.notice.setText('정규 주 마감 자동 정산 · 예상 급여는 활동 보너스·감액 제외 · 표의 금액 단위: 만원')
@@ -87,14 +89,14 @@ class FinancePage(QWidget):
             [(r['date'],manwon(r['income']),manwon(r['operating']),manwon(r['payroll']),manwon(r['net'])) for r in d['forecast']])
         ledger=f.ledger(agency)
         fill_table(self.ledger_table,('게임 날짜','정산 주차','종류','금액/조정','현금 변동','채무 변동','거래 전 현금','거래 후 현금','선수 ID','정산 ID','설명'),
-            [(str(GameDate(r['absolute_day'])),f'S{r["season"]} W{r["week"]}',LABELS.get(r['kind'],r['kind']),manwon(r['amount']),manwon(r['cash_delta']),manwon(r['debt_delta']),manwon(r['cash_before']),manwon(r['cash_after']),r['person_id'] or '—',r['settlement_id'],r['description']) for r in ledger])
+            [(str(self.service.database.date_at(r['absolute_day'])),f'S{r["season"]} W{r["week"]}',LABELS.get(r['kind'],r['kind']),manwon(r['amount']),manwon(r['cash_delta']),manwon(r['debt_delta']),manwon(r['cash_before']),manwon(r['cash_after']),r['person_id'] or '—',r['settlement_id'],r['description']) for r in ledger])
         self.contracts=f.contracts(agency);self.payroll=f.payroll(agency)
         fill_table(self.contract_table,('사진','이름','소속 상태','계약 유형','계약 연봉','회계 적용 시작','만료 기록','급여 기준'),
-            [('',r['name'],ROLES.get(r['career_status'],r['career_status']),{'pro':'프로','draft_trainee':'드래프트 연습생','free_trainee':'자유계약 연습생'}[r['kind']],manwon(r['annual_krw']),f'S{GameDate(r["start_day"]).season} · {GameDate(r["start_day"]).week}주',str(GameDate(r['end_day'])) if r['end_day'] is not None else '만료 미정','기획서 기본 연봉 · 도입 이후 적용') for r in self.contracts],people=[r['person_id'] for r in self.contracts],profile_columns=(1,))
+            [('',r['name'],ROLES.get(r['career_status'],r['career_status']),{'pro':'프로','draft_trainee':'드래프트 연습생','free_trainee':'자유계약 연습생'}[r['kind']],manwon(r['annual_krw']),f'S{self.service.database.date_at(r["start_day"]).season} · {self.service.database.date_at(r["start_day"]).week}주',str(self.service.database.date_at(r['end_day'])) if r['end_day'] is not None else '만료 미정','기획서 기본 연봉 · 도입 이후 적용') for r in self.contracts],people=[r['person_id'] for r in self.contracts],profile_columns=(1,))
         fill_table(self.payroll_table,('사진','이름','신분','시즌','회차','연봉\n(만원)','기본급\n(만원)','1군\n활동 주','2군\n소속 주','보너스\n(만원)','감액\n(만원)','지급 의무\n(만원)','지급 누계\n(만원)','미지급\n(만원)','상태'),
             [('',r['name'],ROLES.get(r['career_status'],r['career_status']),r['season'],r['cycle'],manwon(r['annual_krw']),manwon(r['base_krw']),r['first_weeks'],r['second_weeks'],manwon(r['bonus_krw']),manwon(r['reduction_krw']),manwon(r['due_krw']),manwon(r['paid_krw']),manwon(r['due_krw']-r['paid_krw']),'완료' if r['due_krw']==r['paid_krw'] else '미지급') for r in self.payroll],people=[r['person_id'] for r in self.payroll],profile_columns=(1,))
         with closing(f.database.connect()) as c:
-            debts=[dict(r) for r in c.execute('SELECT * FROM finance_debts WHERE agency_id=? ORDER BY id DESC',(agency,))]
+            debts=[dict(r) for r in c.execute('SELECT * FROM finance_debts WHERE agency_id=? AND kind!="release_scheduled" ORDER BY id DESC',(agency,))]
         fill_table(self.debt_table,('채무 ID','종류','선수 ID','최초 채무','남은 채무','상환 누계','급여 명세 ID'),
             [(r['id'],LABELS.get(r['kind'],r['kind']),r['person_id'] or '—',manwon(r['original_krw']),manwon(r['outstanding_krw']),manwon(r['original_krw']-r['outstanding_krw']),r['payroll_id'] or '—') for r in debts])
         names={a.id:a.name for a in self.service.agencies()};sales=f.sale_candidates(agency)

@@ -1,10 +1,10 @@
-"""224-day seasons: preparation, 12 regular weeks, maintenance, 12, playoffs, offseason."""
+"""Per-save calendar: preserve legacy seasons, then use 210-day seasons."""
 from dataclasses import dataclass
 REGULAR_WEEKS=24
-OFFSEASON_WEEKS=3
+OFFSEASON_WEEKS=1
 POSTSEASON_WEEKS=3
 DAYS_PER_WEEK=7
-DAYS_PER_SEASON=224
+DAYS_PER_SEASON=210
 REGULAR_START=7
 MAINTENANCE_START=91
 SECOND_HALF_START=98
@@ -12,18 +12,68 @@ POSTSEASON_START=182
 OFFSEASON_START=203
 WEEKDAY_NAMES=("월요일","화요일","수요일","목요일","금요일","토요일","일요일")
 
-def regular_day(season,week,weekday=0):
-    return (season-1)*224+7+(week-1)*7+(7 if week>=13 else 0)+weekday
+@dataclass(frozen=True,order=True)
+class SeasonCalendar:
+    legacy_seasons:int=0
+    offseason_schedule_first:int=1
+    def start(self,season):
+        if type(season) is not int or season<1:raise ValueError('시즌 번호를 확인해 주세요.')
+        return min(season-1,self.legacy_seasons)*224+max(0,season-1-self.legacy_seasons)*210
+    def length(self,season):return 224 if season<=self.legacy_seasons else 210
+    def season_at(self,day):
+        boundary=self.legacy_seasons*224
+        return day//224+1 if day<boundary else self.legacy_seasons+(day-boundary)//210+1
+
+LEGACY_CALENDAR=SeasonCalendar(1000000)
+
+def calendar_for(connection):
+    cached=getattr(connection,'season_calendar',None)
+    if cached is not None:return cached
+    if not connection.execute("SELECT 1 FROM sqlite_master WHERE name='season_calendar'").fetchone():return LEGACY_CALENDAR
+    row=connection.execute('SELECT legacy_seasons FROM season_calendar WHERE id=1').fetchone()
+    first=1000000
+    if connection.execute("SELECT 1 FROM sqlite_master WHERE name='offseason_policy'").fetchone():
+        columns={r[1] for r in connection.execute('PRAGMA table_info(offseason_policy)')}
+        if 'schedule_first_season' in columns:
+            policy=connection.execute('SELECT schedule_first_season FROM offseason_policy WHERE game_id=1').fetchone()
+            if policy:first=policy[0]
+    return SeasonCalendar(row[0],first) if row else LEGACY_CALENDAR
+
+def game_date(connection,day):return GameDate(day,calendar_for(connection))
+def season_start(connection,season):return calendar_for(connection).start(season)
+def season_end(connection,season):return season_start(connection,season+1)
+def regular_day(season,week,weekday=0,*,calendar=SeasonCalendar()):
+    return calendar.start(season)+7+(week-1)*7+(7 if week>=13 else 0)+weekday
+def regular_day_for(connection,season,week,weekday=0):return regular_day(season,week,weekday,calendar=calendar_for(connection))
+def contract_expiry(connection,season):
+    return season_start(connection,season)+(208 if calendar_for(connection).length(season)==210 else 210)
 
 @dataclass(frozen=True,order=True)
 class GameDate:
     absolute_day:int=0
+    calendar:SeasonCalendar=SeasonCalendar()
     def __post_init__(self):
         if type(self.absolute_day) is not int or self.absolute_day<0:raise ValueError('게임 일수는 시즌 준비 0일부터 시작합니다.')
     @property
-    def season(self):return self.absolute_day//224+1
+    def season(self):return self.calendar.season_at(self.absolute_day)
     @property
-    def day_in_season(self):return self.absolute_day%224
+    def day_in_season(self):return self.absolute_day-self.calendar.start(self.season)
+    @property
+    def season_days(self):return self.calendar.length(self.season)
+    @property
+    def compressed(self):return self.season_days==210
+    @property
+    def revised_offseason(self):return self.compressed and self.season>=self.calendar.offseason_schedule_first
+    @property
+    def intake_open(self):return self.is_offseason and (self.weekday()<=(2 if self.revised_offseason else 1) if self.compressed else self.week<=2)
+    @property
+    def draft_open(self):return self.is_offseason and (self.weekday()==(2 if self.revised_offseason else 1) if self.compressed else self.week==2)
+    @property
+    def management_open(self):return self.is_offseason and (self.weekday()>=(3 if self.revised_offseason else 2) if self.compressed else self.week==3)
+    @property
+    def renewal_open(self):return self.is_offseason and self.weekday()==1 if self.revised_offseason else self.management_open if self.compressed else self.is_offseason and self.week==1
+    @property
+    def debut_open(self):return self.is_maintenance or (self.is_preparation and not self.is_founding) or (self.compressed and (self.management_open or (self.revised_offseason and self.is_offseason and self.weekday()==1)))
     @property
     def overall_week(self):return self.day_in_season//7+1
     @property
@@ -48,18 +98,18 @@ class GameDate:
     def weekday(self):return self.absolute_day%7
     def after(self,days=1):
         if type(days) is not int or days<0:raise ValueError('진행 일수는 0 이상의 정수여야 합니다.')
-        return GameDate(self.absolute_day+days)
+        return GameDate(self.absolute_day+days,self.calendar)
     def __str__(self):
         phase='창단 준비' if self.is_founding else '시즌 준비' if self.is_preparation else '중간 정비' if self.is_maintenance else '정규' if self.is_regular else '포스트시즌' if self.is_postseason else '비시즌'
-        return f'시즌 {self.season} · {phase} {self.week}주차 · {WEEKDAY_NAMES[self.weekday()]} (전체 {self.overall_week}/32주)'
+        return f'시즌 {self.season} · {phase} {self.week}주차 · {WEEKDAY_NAMES[self.weekday()]} (전체 {self.overall_week}/{self.season_days//7}주)'
 
 def initialize_game_clock(connection):
     connection.execute('INSERT OR IGNORE INTO game_clock(game_id,absolute_day) SELECT 1,0 WHERE EXISTS(SELECT 1 FROM game WHERE id=1)')
 
 def current_game_date(connection):
     setup=connection.execute("SELECT prep_day FROM founding_setup WHERE game_id=1 AND (status='active' OR (status='pending' AND protocol=2))").fetchone() if connection.execute("SELECT 1 FROM sqlite_master WHERE name='founding_setup'").fetchone() else None
-    if setup:return GameDate(setup[0])
+    if setup:return game_date(connection,setup[0])
     row=connection.execute('SELECT absolute_day FROM game_clock WHERE game_id=1').fetchone()
-    return GameDate(row[0]) if row else None
+    return game_date(connection,row[0]) if row else None
 
 def is_monday(day):return day is not None and day.weekday()==0

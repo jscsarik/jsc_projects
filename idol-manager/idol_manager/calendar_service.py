@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Persist seasons once, prepare matchday headcounts, and advance safely."""
 from contextlib import closing
@@ -78,10 +79,16 @@ class CalendarService:
 
     @staticmethod
     def _annual_issue(c,day):
-        if day.day_in_season==209:
+        from .offseason_policy import issue as priority_issue
+        reason=priority_issue(c)
+        if reason:return reason
+        if (day.compressed and day.is_offseason and day.weekday()==0) or (not day.compressed and day.day_in_season==209):
             from .annual_recruitment import intake_issue
-            return intake_issue(c,day.season)
-        if day.day_in_season==216:
+            issue=intake_issue(c,day.season)
+            if issue:return issue
+            from .offseason_policy import issue as renewal_issue
+            return renewal_issue(c)
+        if (day.compressed and day.draft_open) or (not day.compressed and day.day_in_season==216):
             from .annual_draft import draft_issue
             return draft_issue(c,day.season)
         return ''
@@ -208,16 +215,26 @@ class CalendarService:
                 if (day.is_preparation or day.is_maintenance) and day.weekday()==6:
                     from .squad_calendar import ready_for_play
                     ready_for_play(connection)
+                from .offseason_policy import prepare_monday,finish_ai,issue as renewal_issue
+                prepare_monday(connection)
+                finish_ai(connection)
+                priority_issue=renewal_issue(connection,all_agencies=True)
+                if priority_issue:raise CalendarError(priority_issue)
                 annual_issue=self._annual_issue(connection,day)
                 if annual_issue:raise CalendarError(annual_issue)
+                if day.compressed and day.is_offseason and day.weekday()==6:
+                    from .market_service import close_compressed_offseason
+                    close_compressed_offseason(connection,day.absolute_day)
                 if day.weekday()==0:
                     from .ai_trades import close_due
                     close_due(connection)
                     repair_ai_leaders(connection,day.absolute_day)
                     reason=initial_setup_reason(connection)
                     if reason:raise CalendarError('트레이드 마감 전에 이적 대상 이외의 선수로 리더를 지정해 주세요. '+reason)
-                    from .trainee_recruitment import finalize
-                    finalize(connection,day.absolute_day,expected_player_revision=expected_trainee_revision)
+                from .trainee_recruitment import finalize as finalize_trainees,round_info
+                round_day=round_info(connection)
+                if day.absolute_day==round_day['draw_day']:
+                    finalize_trainees(connection,round_day['key'],expected_player_revision=expected_trainee_revision)
                 if day.day_in_season==202:
                     from .awards import finalize
                     # Gate before offseason growth/finance/market transactions.
@@ -293,7 +310,7 @@ class CalendarService:
                 names.setdefault(row[0],[]).append(row[1])
             entries=[]
             for row in rows:
-                published=bool(day and not day.is_founding and (day.season>season or (day.season==season and day.absolute_day>=regular_day(season,row['week']))))
+                published=bool(day and not day.is_founding and (day.season>season or (day.season==season and day.absolute_day>=regular_day_for(connection,season,row['week']))))
                 needed=row['required_participants']
                 span=str(row['participants_min']) if row['participants_min']==row['participants_max'] else f"{row['participants_min']}~{row['participants_max']}"
                 entries.append(ScheduleEntry(row['id'],season,row['week'],row['weekday'],row['day_order'],row['match_order'],
@@ -307,7 +324,7 @@ class CalendarService:
             if week is not None:
                 special_where+=" AND week=?"; special_parameters.append(week)
             for row in connection.execute(f"SELECT * FROM special_events WHERE {special_where} ORDER BY week",special_parameters):
-                published=bool(day and not day.is_founding and (day.season>season or (day.season==season and day.absolute_day>=regular_day(season,row['week']))))
+                published=bool(day and not day.is_founding and (day.season>season or (day.season==season and day.absolute_day>=regular_day_for(connection,season,row['week']))))
                 entries.append(ScheduleEntry(row['id'],season,row['week'],6,None,None,
                     "10개 기획사 · 상위/하위 5자 및 후속 4자",row['event_type'] if published else "월요일 공개 예정","",
                     "기획사별 10명 · 후속 콘텐츠 인원 적용","특별전",row['status'],published))

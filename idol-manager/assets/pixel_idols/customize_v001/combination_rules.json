@@ -1,0 +1,657 @@
+{
+  "version": "combination-quality-1",
+  "fixed_editor_face": "F04",
+  "faces": {
+    "F01": {
+      "tags": [
+        "soft"
+      ],
+      "tier": "core",
+      "notes": "",
+      "eye_offset": [
+        0,
+        0
+      ],
+      "mouth_offset": [
+        0,
+        -2
+      ]
+    },
+    "F02": {
+      "tags": [
+        "balanced",
+        "soft"
+      ],
+      "tier": "core",
+      "notes": "",
+      "eye_offset": [
+        0,
+        0
+      ],
+      "mouth_offset": [
+        0,
+        -1
+      ]
+    },
+    "F03": {
+      "tags": [
+        "cute",
+        "soft"
+      ],
+      "tier": "core",
+      "notes": "",
+      "eye_offset": [
+        0,
+        -1
+      ],
+      "mouth_offset": [
+        0,
+        -2
+      ]
+    },
+    "F04": {
+      "tags": [
+        "soft",
+        "balanced",
+        "cute"
+      ],
+      "tier": "core",
+      "notes": "",
+      "eye_offset": [
+        0,
+        0
+      ],
+      "mouth_offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "hair": {
+    "H01": {
+      "tags": [
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H03": {
+      "tags": [
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H04": {
+      "tags": [
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H09": {
+      "tags": [
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H11": {
+      "tags": [
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H02": {
+      "tags": [
+        "elegant",
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H05": {
+      "tags": [
+        "cute",
+        "playful"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H06": {
+      "tags": [
+        "cute",
+        "playful"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H12": {
+      "tags": [
+        "cute",
+        "playful"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H13": {
+      "tags": [
+        "cute",
+        "playful"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H15": {
+      "tags": [
+        "cute",
+        "playful"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H19": {
+      "tags": [
+        "cute",
+        "playful"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H08": {
+      "tags": [
+        "cute",
+        "clean"
+      ],
+      "tier": "core",
+      "notes": ""
+    },
+    "H07": {
+      "tags": [
+        "playful",
+        "face-covering"
+      ],
+      "tier": "secondary",
+      "notes": ""
+    },
+    "H10": {
+      "tags": [
+        "face-covering",
+        "volume-heavy"
+      ],
+      "tier": "rare",
+      "notes": ""
+    },
+    "H16": {
+      "tags": [
+        "face-covering",
+        "volume-heavy"
+      ],
+      "tier": "rare",
+      "notes": ""
+    },
+    "H18": {
+      "tags": [
+        "face-covering",
+        "volume-heavy"
+      ],
+      "tier": "rare",
+      "notes": ""
+    },
+    "H20": {
+      "tags": [
+        "face-covering",
+        "volume-heavy"
+      ],
+      "tier": "rare",
+      "notes": ""
+    },
+    "H14": {
+      "tags": [
+        "elegant",
+        "playful",
+        "face-covering"
+      ],
+      "tier": "secondary",
+      "notes": ""
+    },
+    "H17": {
+      "tags": [
+        "elegant",
+        "volume-heavy"
+      ],
+      "tier": "secondary",
+      "notes": ""
+    }
+  },
+  "eyes": {
+    "E01": {
+      "tags": [
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E10": {
+      "tags": [
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E16": {
+      "tags": [
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E02": {
+      "tags": [
+        "cute",
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E07": {
+      "tags": [
+        "cute",
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E09": {
+      "tags": [
+        "cute",
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E12": {
+      "tags": [
+        "cute",
+        "natural"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E06": {
+      "tags": [
+        "bright",
+        "cute"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E18": {
+      "tags": [
+        "bright",
+        "cute"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E03": {
+      "tags": [
+        "smile",
+        "bright"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E20": {
+      "tags": [
+        "smile",
+        "bright"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E05": {
+      "tags": [
+        "calm",
+        "natural"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E08": {
+      "tags": [
+        "calm",
+        "natural"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E14": {
+      "tags": [
+        "smile",
+        "cute"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E17": {
+      "tags": [
+        "natural",
+        "bright"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E04": {
+      "tags": [
+        "sharp"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E11": {
+      "tags": [
+        "sharp",
+        "calm"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E13": {
+      "tags": [
+        "calm",
+        "sleepy"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E15": {
+      "tags": [
+        "sharp",
+        "low-brow"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": true,
+      "eyebrows": "included in eye PNG; move as one set"
+    },
+    "E19": {
+      "tags": [
+        "sharp",
+        "low-brow"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": true,
+      "eyebrows": "included in eye PNG; move as one set"
+    }
+  },
+  "mouths": {
+    "M01": {
+      "tags": [
+        "small_smile",
+        "closed_smile"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M11": {
+      "tags": [
+        "small_smile",
+        "closed_smile"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M17": {
+      "tags": [
+        "small_smile",
+        "closed_smile"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M03": {
+      "tags": [
+        "bright_smile",
+        "open_smile"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M20": {
+      "tags": [
+        "bright_smile",
+        "open_smile"
+      ],
+      "tier": "core",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M02": {
+      "tags": [
+        "neutral"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M09": {
+      "tags": [
+        "neutral"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M04": {
+      "tags": [
+        "closed_smile",
+        "asymmetric"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M05": {
+      "tags": [
+        "open_smile",
+        "asymmetric"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M10": {
+      "tags": [
+        "open_smile",
+        "asymmetric"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M18": {
+      "tags": [
+        "open_smile",
+        "asymmetric"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M14": {
+      "tags": [
+        "bright_smile",
+        "open_smile",
+        "wide"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M16": {
+      "tags": [
+        "bright_smile",
+        "open_smile",
+        "wide"
+      ],
+      "tier": "secondary",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M06": {
+      "tags": [
+        "surprised",
+        "open"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": true
+    },
+    "M08": {
+      "tags": [
+        "neutral",
+        "worried"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": true
+    },
+    "M13": {
+      "tags": [
+        "surprised",
+        "vocal",
+        "open"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": true
+    },
+    "M07": {
+      "tags": [
+        "neutral",
+        "full-lip"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M12": {
+      "tags": [
+        "neutral",
+        "full-lip"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M15": {
+      "tags": [
+        "neutral",
+        "full-lip"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false
+    },
+    "M19": {
+      "tags": [
+        "neutral",
+        "full-lip"
+      ],
+      "tier": "rare",
+      "notes": "",
+      "default_excluded": false
+    }
+  },
+  "thresholds": {
+    "min_score": 82,
+    "secondary_score": 86,
+    "rare_score": 92,
+    "max_one_eye_occlusion": 0.4,
+    "max_total_eye_occlusion": 0.28
+  },
+  "tier_weights": {
+    "core": 10,
+    "secondary": 2,
+    "rare": 0.25
+  },
+  "palette_weights": {
+    "skin": {
+      "skin01": 1,
+      "skin02": 1,
+      "skin03": 1,
+      "skin04": 1,
+      "skin05": 1
+    },
+    "hair": {
+      "hair01": 25,
+      "hair02": 18,
+      "hair03": 24,
+      "hair04": 12,
+      "hair05": 8,
+      "hair06": 4,
+      "hair07": 2
+    },
+    "eye": {
+      "eye01": 3,
+      "eye02": 5,
+      "eye03": 2,
+      "eye04": 2
+    },
+    "lip": {
+      "lip01": 4,
+      "lip02": 6,
+      "lip03": 1,
+      "lip04": 5
+    }
+  },
+  "notes": [
+    "Rules describe illustrated mood, not a person age or ethnicity classifier.",
+    "Original 20/20/20 PNGs remain editable; default exclusion only affects recommended generation.",
+    "Quality offsets are opt-in; legacy game renderer and saved appearances stay unchanged.",
+    "Editor remains fixed to F04 by the previous user decision."
+  ]
+}

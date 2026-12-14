@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Transactional condition state. Callers supply an existing SQLite transaction."""
 import hashlib
@@ -65,8 +66,8 @@ def public_condition(connection,person,day):
     if row is None:
         return PublicCondition(None,0,1,0,0,False,None,None,day)
     # The current Monday's registration is a preview until that day is closed.
-    weeks=row['registration_weeks']+int(row['squad']=='first_team' and row['registration_week']<day//7 and (GameDate(day).is_regular or GameDate(day).is_postseason))
-    if row['squad']=='first_team' and (GameDate(day).is_regular or GameDate(day).is_postseason):
+    weeks=row['registration_weeks']+int(row['squad']=='first_team' and row['registration_week']<day//7 and (game_date(connection,day).is_regular or game_date(connection,day).is_postseason))
+    if row['squad']=='first_team' and (game_date(connection,day).is_regular or game_date(connection,day).is_postseason):
         # The first active week counts even after a reset in that same week.
         weeks=max(1,weeks)
         # v0.37.6 could reset an active first week to zero. Only reconstruct a
@@ -77,7 +78,7 @@ def public_condition(connection,person,day):
             AND json_extract(details_json,'$.from')='first_team'
             ORDER BY absolute_day DESC LIMIT 1""",(person,day)).fetchone()
         if reset:
-            start=GameDate(reset[0]);current=GameDate(day)
+            start=game_date(connection,reset[0]);current=game_date(connection,day)
             crosses_maintenance=start.day_in_season<91<=current.day_in_season
             if start.season==current.season and (start.is_regular or start.is_postseason) and not crosses_maintenance and row['squad_since']<=reset[0]:
                 weeks=max(weeks,day//7-reset[0]//7+1)
@@ -131,7 +132,7 @@ def risk_event(connection,*,key,person,day,kind,probability,rng,details=None):
 
 def commit_match_conditions(connection,result,context,seed):
     row=connection.execute('SELECT season,week,weekday FROM scheduled_matches WHERE id=?',(result.match_id,)).fetchone()
-    day=regular_day(row[0],row[1],row[2])
+    day=regular_day_for(connection,row[0],row[1],row[2])
     commit_appearance_conditions(connection,result.players,context,seed,day,f'match:{result.match_id}')
 
 
@@ -171,10 +172,8 @@ def finish_day(connection,day):
 def enter_day(connection,day):
     from .maintenance_conditions import apply_reset
     apply_reset(connection,day)
-    date=GameDate(day)
-    if date.is_offseason and date.week==1 and date.weekday()==0:
-        reset_registration(connection,day,event_prefix=f'season-end-registration:{date.season}',reason='season_end_registration_reset')
-    # Standard recovery dates; maintenance may explicitly shorten them above.
+    date=game_date(connection,day)
+    # Standard recovery after the once-only break-entry reset above.
     for row in connection.execute('SELECT person_id,injury_day FROM player_conditions WHERE injured=1 AND recovery_day<=?',(day,)).fetchall():
         person,injured_day=tuple(row)
         connection.execute('UPDATE player_conditions SET injured=0 WHERE person_id=?',(person,))
@@ -182,7 +181,7 @@ def enter_day(connection,day):
             VALUES (?,?,?,'recovery',1,'{}')''',(f'recovery:{person}:{injured_day}',person,day))
     if day%7:return
     for row in connection.execute('SELECT * FROM player_conditions').fetchall():
-        if GameDate(day).is_maintenance or GameDate(day).is_offseason or GameDate(day).is_preparation or (day>0 and GameDate(day-1).is_maintenance):continue
+        if game_date(connection,day).is_maintenance or game_date(connection,day).is_offseason or game_date(connection,day).is_preparation or (day>0 and game_date(connection,day-1).is_maintenance):continue
         rest=row['complete_rest_weeks']+1 if row['squad']=='second_team' and row['squad_since']<=day-7 else 0
         weeks=row['registration_weeks']
         if row['squad']=='second_team' and rest>=required_rest_weeks(weeks):weeks=0

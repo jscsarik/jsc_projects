@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 """Transactional weekly development. Only this internal engine reads PA."""
 from collections import Counter,defaultdict
 from contextlib import closing
@@ -95,7 +96,10 @@ def _begin(c,day,kind,start,end,runtime):
 
 
 def _store(c,settlement,person,p,model,role,reasons,facts,bonus=False,age_after=None):
-    after=tuple(model.values);age_after=p['age'] if age_after is None else age_after
+    # Retirement preserves the final playing abilities, including delayed
+    # weekly settlements whose recorded role still predates retirement.
+    after=p['ca'] if p['role']=='retired' else tuple(model.values)
+    age_after=p['age'] if age_after is None else age_after
     if age_after!=p['age']:
         health_after=health_after_age(p['health'],age_after-p['age'])
         facts=dict(facts,health_before=p['health'],health_after=health_after,health_change=health_after-p['health'])
@@ -110,7 +114,7 @@ def _store(c,settlement,person,p,model,role,reasons,facts,bonus=False,age_after=
 
 def settle_week(c,day,runtime,rules):
     start,end=day-7,day-1
-    if start<0 or end<runtime['rollout_day'] or phase(GameDate(end)) not in rules['active_phases']:return
+    if start<0 or end<runtime['rollout_day'] or phase(game_date(c,end)) not in rules['active_phases']:return
     existing=_begin(c,day,'growth',start,end,runtime)
     if existing is None:return
     settlement,seed=existing;players=_players(c);records=defaultdict(list)
@@ -118,50 +122,62 @@ def settle_week(c,day,runtime,rules):
     played=activity(c,start,end);models={};selected={};reasons={};public_facts={}
     from .training_service import focus_choices
     focused=focus_choices(c,start)
+    from .postseason_operations import training_status
+    eligibility={a:training_status(c,a,end) for a in {r['agency_id'] for rows in records.values() for r in rows}}
+    blocked=set();record_agencies={}
     for person,days in sorted(records.items()):
         role=primary_role(Counter(r['role'] for r in days))
         if role is None:continue
+        original_role=role;agency=days[-1]['agency_id'];record_agencies[person]=agency
+        status=eligibility.get(agency) if game_date(c,start).is_postseason else None
+        if role in ('first_team','second_team') and status and status['status'] in ('nonqualified','eliminated'):role='second_team'
+        if original_role=='second_team' and status and status['status']=='alive':blocked.add(person)
         p=players[person];model=Development(p['ca'],p['pa'],random.Random(seed_for(seed,person)))
         f=played[person];why=[]
+        if person in blocked:why.append('postseason_alive_training_blocked')
+        elif status and role=='second_team' and status['status'] in ('nonqualified','eliminated'):why.append('postseason_temporary_training')
         if role=='first_team' and f['injured']:why.append('injury')
         if role=='first_team' and f['fatigue']:why.append('three_consecutive_days')
         if len(days)<7:why.append('partial_role_history')
         agency=days[-1]['agency_id'];waiting=False
-        if role=='first_team' and GameDate(start).is_postseason:
+        if role=='first_team' and game_date(c,start).is_postseason:
             waiting=not any(agency in json.loads(r[0]) for r in c.execute("SELECT agencies_json FROM final_contests WHERE kind='post' AND absolute_day BETWEEN ? AND ?",(start,end)))
             if waiting:why.append('postseason_waiting')
-        if role=='first_team':
+        if person in blocked:pass
+        elif role=='first_team':
             if not f['games'] and not waiting:why.append('no_appearance')
             model.first(f['basic_successes'],f['attempts'],appeared=bool(f['games']),excluded=f['injured'] or f['fatigue'],waiting=waiting,rules=rules)
         elif role=='second_team':model.second(rules=rules,focus=focused.get(person))
         else:model.trainee(rules=rules)
         # Eligibility is frozen when a Tuesday second-team sheet is confirmed.
-        if role!='second_team' and person in focused:model.focus_training(focused[person],rules=rules)
+        if role!='second_team' and person in focused and person not in blocked:model.focus_training(focused[person],rules=rules)
         models[person]=model;selected[person]=role;reasons[person]=why
         public_facts[person]=dict(role_days=dict(Counter(r['role'] for r in days)),covered_days=len(days),
             actual_games=len(f['games']),appearance_dates=sorted(f['dates']),main_successes=f['main_successes'],basic_successes=f['basic_successes'],success_ranking='all_general_v2',attempts=f['attempts'])
+        if status:public_facts[person].update(actual_roster_role=original_role,postseason_status=status['status'],training_eligible_since=status['since'],training_cutoff=end)
     # Weekly second-team leader bonus is separate from the one basic profile.
     sunday=c.execute("SELECT person_id,agency_id,leader FROM development_days WHERE absolute_day=? AND role='second_team' ORDER BY person_id",(end,)).fetchall()
     for leader in sunday:
         identity=leader['person_id']
-        if not leader['leader'] or identity not in models:continue
+        if not leader['leader'] or identity not in models or identity in blocked:continue
         rng=random.Random(seed_for(seed,'second-leader:'+str(leader['agency_id'])))
         chance=models[identity].values[7]/(rules['weekly_basic']['leader_percent_divisor']*100)
         roll=rng.random();models[identity].trials.append(dict(kind='second_leader_roll',skill='leadership',probability=chance,roll=roll,success=roll<chance))
         if roll<chance:
             pool=[r['person_id'] for r in sunday if r['agency_id']==leader['agency_id'] and r['person_id'] in models]
+            if eligibility.get(leader['agency_id']):pool=[p for p in models if selected[p]=='second_team' and p not in blocked and record_agencies[p]==leader['agency_id']]
             if pool:
                 person=rng.choice(pool);model=models[person];eligible=[i for i in range(8) if model.values[i]<model.potentials[i]]
                 if eligible:model.change(rng.choice(eligible),1,'second_leader')
     for person,model in models.items():
-        model.additional(rules=rules)
+        if person not in blocked:model.additional(rules=rules)
         f=played[person]
         _store(c,settlement,person,players[person],model,selected[person],reasons[person],public_facts[person],
             bonus=selected[person]=='first_team' and bool(f['games']) and not(f['injured'] or f['fatigue']))
 
 
 def settle_aging(c,day,runtime,rules):
-    if day<rules['aging_anchor_day'] or (day-rules['aging_anchor_day'])%rules['aging_interval_days'] or phase(GameDate(day)) not in rules['active_phases']:return
+    if day<rules['aging_anchor_day'] or (day-rules['aging_anchor_day'])%rules['aging_interval_days'] or phase(game_date(c,day)) not in rules['active_phases']:return
     existing=_begin(c,day,'aging',day-rules['aging_interval_days'],day-1,runtime)
     if existing is None:return
     settlement,seed=existing
@@ -171,7 +187,7 @@ def settle_aging(c,day,runtime,rules):
 
 
 def settle_birthday(c,day,runtime,rules):
-    date=GameDate(day)
+    date=game_date(c,day)
     if date.day_in_season not in (91,182):return
     milestone=12 if date.day_in_season==91 else 24
     if c.execute('SELECT 1 FROM age_milestones WHERE game_id=1 AND season=? AND regular_week=?',(date.season,milestone)).fetchone():return
@@ -186,6 +202,10 @@ def settle_birthday(c,day,runtime,rules):
     for person,p in _players(c).items():
         model=Development(p['ca'],p['pa'],random.Random(seed_for(seed,person)))
         _store(c,settlement,person,p,model,p['role'],[],dict(season=date.season,regular_week=milestone,age_policy='regular-halves-ended'),age_after=min(100,p['age']+1))
+
+    if current_game_date(c).absolute_day==day:
+        from .retirement_policy import retire_unaffiliated
+        retire_unaffiliated(c)
 
 
 def apply_monday(c,day):

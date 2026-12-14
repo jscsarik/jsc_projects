@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Confirmed v19 daily allocation, using the v18 payroll writer and journals."""
 from .finance_service import salary_parts,round_10000
@@ -20,7 +21,7 @@ def allocated_base(c,contract,season,cycle,start,end):
     return amount,days
 
 def projected_salary(c,agency,season,week,*,include_max_bonus=False):
-    start=regular_day(season,week-3);end=start+27
+    start=regular_day_for(c,season,week-3);end=start+27
     runtime=c.execute('SELECT rollout_day FROM finance_runtime WHERE game_id=1').fetchone()
     if not runtime:return 0
     contracts=c.execute("""SELECT * FROM finance_contracts WHERE agency_id=? AND (kind='pro' OR id IN (SELECT contract_id FROM paid_draft_contracts)) AND start_day<?

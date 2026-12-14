@@ -125,6 +125,9 @@ class LineupOption:
     is_leader: bool
     available: bool = True
     condition: PublicCondition | None = None
+    unavailable_reason: str = ''
+    postseason_streak: int | None = None
+    squad: str | None = None
 
 
 @dataclass(frozen=True)

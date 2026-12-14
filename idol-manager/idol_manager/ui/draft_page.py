@@ -10,13 +10,16 @@ from PySide6.QtWidgets import (
 )
 
 from ..draft import DraftError
+from ..portraits import is_pixel_source,portrait_transform
 from .draft_models import BlindCandidateModel, DraftHistoryModel,DraftCandidateProxy,SKILL_NAMES
 
 
 class PortraitLabel(QLabel):
-    def __init__(self, root, parent=None):
+    def __init__(self, root, parent=None,*,photos=None):
         super().__init__(parent)
         self.root = root
+        self.photos=photos;self.current_source=None
+        if photos is not None:photos.changed.connect(lambda:self.show_photo(self.current_source))
         self.original = QPixmap()
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setMinimumSize(160,160)
@@ -25,8 +28,11 @@ class PortraitLabel(QLabel):
         self.setText("후보를 선택하세요")
 
     def show_photo(self, relative_path=None):
+        self.current_source=relative_path
         self.original = QPixmap()
-        if relative_path:
+        if is_pixel_source(relative_path) and self.photos is not None:
+            self.original=self.photos.get(relative_path)
+        elif relative_path:
             reader = QImageReader(str(self.root / relative_path))
             reader.setAutoTransform(True)
             size = reader.size()
@@ -41,8 +47,9 @@ class PortraitLabel(QLabel):
 
     def _fit(self):
         if not self.original.isNull():
-            self.setPixmap(self.original.scaled(self.contentsRect().size(),Qt.AspectRatioMode.KeepAspectRatio,
-                                               Qt.TransformationMode.SmoothTransformation))
+            image=QPixmap(self.original);image.setDevicePixelRatio(1.0)
+            self.setPixmap(image.scaled(self.contentsRect().size(),Qt.AspectRatioMode.KeepAspectRatio,
+                                               portrait_transform(self.original)))
         else:
             self.clear()
 
@@ -181,7 +188,9 @@ class DraftPage(QWidget):
         right.setMinimumWidth(285)
         right_layout = QVBoxLayout(right)
         right_layout.setContentsMargins(4,0,0,0)
-        self.portrait = PortraitLabel(service.image_root)
+        from .thumbnails import ThumbnailCache
+        self.portrait_photos=ThumbnailCache(service.image_root,service.cache_dir/'draft_portraits',self,image_size=QSize(360,480),database=service.database)
+        self.portrait = PortraitLabel(service.image_root,photos=self.portrait_photos)
         right_layout.addWidget(self.portrait,1)
         self.selected_label = QLabel("선택한 후보 없음")
         self.selected_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -460,6 +469,7 @@ class DraftPage(QWidget):
     def shutdown(self):
         self._active = False
         self.ai_timer.stop()
+        self.portrait_photos.close()
 
     def showEvent(self, event):
         super().showEvent(event)

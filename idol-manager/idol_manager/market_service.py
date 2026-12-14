@@ -1,3 +1,5 @@
+from .game_clock import contract_expiry
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Atomic contracts, auctions and transfers. All player valuation uses public DTOs."""
 from contextlib import closing,contextmanager
@@ -5,10 +7,11 @@ from collections import Counter
 import json,uuid,secrets,random,sqlite3
 from fractions import Fraction
 from .game_clock import GameDate,current_game_date
-from .config import SKILLS
+from .config import SKILLS,ROOT
 from .finance_service import FinanceService,cash,debt,journal,income,obligation,round_10000,salary_parts
-from .market_rules import market_salary,acceptance,raised_offer,player_value,trade_response
+from .market_rules import DRAFT_TRAINEE_ANNUAL,draft_salary,draft_trainee_acceptance,market_salary,debut_salary,acceptance,raised_offer,draft_raised_offer,player_value,trade_response
 from .conditions import sync_rosters,promotion_allowed
+from .offseason_policy import active as priority_active,renewal_open as renewal_window
 
 PRO=('pro_pending','first_team','second_team')
 class MarketError(ValueError):pass
@@ -33,12 +36,44 @@ def initialize_market(c):
 
 def sync_terms(c):
     for r in c.execute('SELECT * FROM finance_contracts WHERE id NOT IN (SELECT contract_id FROM market_terms)').fetchall():
-        c.execute('INSERT INTO market_terms VALUES (?,?,?,?,?)',(r['id'],r['id'],GameDate(r['start_day']).season,None,'legacy_expiry_unknown_preserved'))
+        c.execute('INSERT INTO market_terms VALUES (?,?,?,?,?)',(r['id'],r['id'],game_date(c,r['start_day']).season,None,'legacy_expiry_unknown_preserved'))
 
 def active_contract(c,person,day=None):
     day=date(c).absolute_day if day is None else day
     return c.execute('''SELECT x.*,t.root_id,t.start_season,t.end_season FROM finance_contracts x
         LEFT JOIN market_terms t ON t.contract_id=x.id WHERE x.person_id=? AND x.start_day<=? AND (x.end_day IS NULL OR x.end_day>?) ORDER BY x.start_day DESC LIMIT 1''',(person,day,day)).fetchone()
+
+def expired_renewal(c,agency,person):
+    """Former-club renewal during the compressed management window only."""
+    d=date(c)
+    if priority_active(c,d):return None
+    if not d.compressed or not d.management_open:return None
+    p=_owned(c,person)
+    if p['agency_id'] is not None or p['career_status'] not in ('fa','unassigned'):return None
+    if not c.execute('SELECT 1 FROM professional_history WHERE person_id=? UNION ALL SELECT 1 FROM market_careers WHERE person_id=? AND debut_season IS NOT NULL',(person,person)).fetchone():return None
+    return c.execute('''SELECT x.*,t.end_season FROM finance_contracts x JOIN market_terms t ON t.contract_id=x.id
+        WHERE x.person_id=? AND x.agency_id=? AND t.end_season=? AND x.end_day=?
+        AND (x.kind='pro' OR EXISTS(SELECT 1 FROM paid_draft_contracts z WHERE z.contract_id=x.id AND z.negotiated=1))
+        AND EXISTS(SELECT 1 FROM market_history h WHERE h.person_id=x.person_id AND h.from_agency=x.agency_id AND h.kind='expiry' AND h.absolute_day=x.end_day)
+        ORDER BY x.start_day DESC LIMIT 1''',(person,agency,d.season,contract_expiry(c,d.season))).fetchone()
+
+def renewal_people(c,agency):
+    d=date(c)
+    # Preserve unknown legacy expiry rather than guessing a contract term.
+    people=[p for p in public_people(c,agency=agency) if p['career_status'] in PRO and (p['end_season'] is None or p['end_season']<=d.season)]
+    if d.compressed and d.management_open and d.absolute_day>=contract_expiry(c,d.season):
+        people += [dict(p,renewal_return=True) for p in public_people(c,available=True) if expired_renewal(c,agency,p['id'])]
+    return tuple(people)
+
+def _check_renewal_due(c,agency,person):
+    if _owned(c,person)['career_status']=='trainee':raise MarketError('미데뷔 연습생은 재계약하지 않습니다. 소속을 유지하며 프로 데뷔를 기다립니다.')
+    contract=active_contract(c,person)
+    if contract and contract['agency_id']==agency and contract['end_season'] is not None and contract['end_season']>date(c).season:
+        raise MarketError(f'이미 시즌 {contract["end_season"]}까지 계약되어 있어 현재 재계약 대상이 아닙니다.')
+
+
+def draft_reserved(c,person):
+    return c.execute('SELECT 1 FROM market_draft_rights WHERE person_id=? AND season=? AND consumed=0',(person,date(c).season)).fetchone() is not None
 
 def _settlement(c,agency,event):
     d=date(c);identity=f'market:{event}:{agency}'
@@ -75,8 +110,8 @@ def _safe_day(c,*,monday=True):
     return d
 
 def _vacancies(c,agency):
-    released=c.execute("SELECT COUNT(*) FROM market_history WHERE from_agency=? AND kind='release' AND absolute_day>=?",(agency,(date(c).season-1)*224)).fetchone()[0]
-    replacements=c.execute("SELECT COUNT(*) FROM market_history WHERE to_agency=? AND kind IN ('fa','debut') AND absolute_day>=?",(agency,(date(c).season-1)*224)).fetchone()[0]
+    released=c.execute("SELECT COUNT(*) FROM market_history WHERE from_agency=? AND kind='release' AND absolute_day>=?",(agency,season_start(c,date(c).season))).fetchone()[0]
+    replacements=c.execute("SELECT COUNT(*) FROM market_history WHERE to_agency=? AND kind IN ('fa','debut') AND absolute_day>=?",(agency,season_start(c,date(c).season))).fetchone()[0]
     return max(0,released-replacements)
 
 def _entry_day(c,agency,purpose):
@@ -94,25 +129,31 @@ def _entry_day(c,agency,purpose):
         if purpose=='trainee':return d
         raise MarketError('창단 준비의 프로 결원은 FA 직접 협상으로 보충해 주세요.')
     if purpose=='founding':raise MarketError('창단 상위 지명 계약은 창단 화요일에만 진행합니다.')
-    if d.is_offseason and d.week==3 and purpose=='fa':
+    if d.is_maintenance and purpose=='fa':
+        if d.weekday() not in (4,5):raise MarketError('중간 정비 주간의 FA 협상·계약 및 입찰은 금~토요일에만 가능합니다. 입찰 정산은 기존 2일 대기 규칙을 적용합니다.')
+        _safe_day(c,monday=False)
+        return d
+    if d.management_open and purpose=='fa':
         event=c.execute('SELECT 1 FROM annual_intakes WHERE season=?',(d.season,)).fetchone()
         if event:
             from .annual_draft import draft_issue
             issue=draft_issue(c,d.season)
             if issue:raise MarketError(issue)
     if purpose=='renew':
-        if not d.is_offseason or d.week!=1:raise MarketError('재계약은 비시즌 1주차에 진행합니다.')
+        if not renewal_window(c,d):raise MarketError(('원소속 우선 재계약은 비시즌 화요일에 진행합니다.' if d.revised_offseason else '원소속 우선 재계약은 비시즌 월요일에 진행합니다.') if priority_active(c,d) else '재계약은 비시즌 수~일요일에 진행합니다.' if d.compressed else '재계약은 비시즌 1주차에 진행합니다.')
     elif purpose=='debut':
-        if d.is_maintenance or (d.is_preparation and not d.is_founding):return d
-        raise MarketError('프로 데뷔는 17세 이상 연습생이 중간 정비 또는 시즌 준비 주의 데뷔 절차에서만 진행할 수 있습니다.')
+        if d.debut_open:return d
+        raise MarketError(('프로 데뷔는 중간 정비·시즌 준비 또는 비시즌 화요일과 목~일요일에 진행할 수 있습니다.' if d.revised_offseason else '프로 데뷔는 17세 이상 연습생이 중간 정비, 시즌 준비 또는 비시즌 수~일요일의 데뷔 절차에서 진행할 수 있습니다.') if d.compressed else '프로 데뷔는 17세 이상 연습생이 중간 정비 또는 시즌 준비 주의 데뷔 절차에서만 진행할 수 있습니다.')
     elif purpose=='trainee':
-        if d.weekday()!=0:raise MarketError('연습생 자유계약은 매주 월요일 신청 후 동시 추첨합니다.')
+        from .trainee_recruitment import current_monday
+        current_monday(c)
     elif purpose=='draft':
-        if not d.is_offseason or d.week!=2:raise MarketError('통합 드래프트 계약 연결은 비시즌 2주차에 가능합니다.')
+        if not d.is_offseason or (d.weekday()<(2 if d.revised_offseason else 1) if d.compressed else d.week!=2):raise MarketError(('통합 드래프트 지명과 계약은 수요일에 진행합니다.' if d.revised_offseason else '통합 드래프트 지명 연결은 화요일, 계약 협상은 수~일요일에 가능합니다.') if d.compressed else '통합 드래프트 계약 연결은 비시즌 2주차에 가능합니다.')
     else:
-        if d.is_offseason and d.week==3:return d
+        if d.management_open:return d
+        if d.revised_offseason and d.is_offseason:raise MarketError('FA 시장은 비시즌 목요일에 개장합니다. 신규 입찰과 최고액 갱신은 금요일까지 가능합니다.')
         _safe_day(c)
-        if not d.is_regular:raise MarketError('FA 영입은 정규 월요일 또는 비시즌 3주차에 가능합니다.')
+        if not d.is_regular:raise MarketError('FA 영입은 정규 월요일 또는 비시즌 수~일요일에 가능합니다.' if d.compressed else 'FA 영입은 정규 월요일 또는 비시즌 3주차에 가능합니다.')
     return d
 
 def _slot(c,agency,*,trainee=False,excluding_auction=None):
@@ -140,9 +181,12 @@ def _new_contract(c,person,agency,annual,duration,kind,*,inherit=None,renew=Fals
     end_season=start_season+duration-1
     if inherit:
         end=inherit['end_day'];start_season=inherit['start_season'];end_season=inherit['end_season']
+        # Older finance contracts can predate market_terms. Keep their actual
+        # interval and salary; derive only the required missing start season.
+        if start_season is None:start_season=game_date(c,inherit['start_day']).season
         root=inherit['root_id'] or inherit['id'];kind=inherit['kind'];annual=inherit['annual_krw']
     else:
-        end=(end_season-1)*224+210;root=identity
+        end=contract_expiry(c,end_season);root=identity
         if kind!='pro' and not finite_trainee:end=None;end_season=None
     c.execute('INSERT INTO finance_contracts VALUES (?,1,?,?,?,?,?,?,?)',(identity,person,agency,kind,annual,d.absolute_day,end,'market19'))
     c.execute('INSERT INTO market_terms VALUES (?,?,?,?,?)',(identity,root,start_season,end_season,'transfer' if inherit else 'renewal' if renew else 'signed'))
@@ -153,6 +197,8 @@ def _new_contract(c,person,agency,annual,duration,kind,*,inherit=None,renew=Fals
 
 def _move(c,person,new,role,reason,contract=None,related=None,*,cash_amount=0,penalty=0):
     d=date(c);old=_owned(c,person)['agency_id']
+    if reason=='debut':
+        c.execute("UPDATE market_negotiations SET status='abandoned' WHERE person_id=? AND purpose='renew' AND status='open'",(person,))
     c.execute('DELETE FROM squad_leaders WHERE person_id=? AND (agency_id IS NOT ? OR squad IS NOT ?)',(person,new,role))
     c.execute('UPDATE roster_memberships SET agency_id=?,career_status=? WHERE person_id=?',(new,role,person))
     c.execute('UPDATE squad_formations SET revision=revision+1 WHERE agency_id IN (?,?)',(old,new))
@@ -170,13 +216,18 @@ def _move(c,person,new,role,reason,contract=None,related=None,*,cash_amount=0,pe
 
 class MarketService:
     def __init__(self,database,*,seed_factory=None):self.database=database;self.seed_factory=seed_factory or (lambda:secrets.randbits(128))
+    def renewal_people(self,agency):
+        with closing(self.database.connect()) as c:return renewal_people(c,agency)
     def action_reason(self,agency,purpose):
         if not agency:return '플레이어 기획사를 선택해 주세요.'
         with closing(self.database.connect()) as c:
             try:
                 if purpose in ('trade','release'):
                     d=date(c);_safe_day(c,monday=purpose=='trade' or d.is_regular or d.is_postseason or d.is_founding)
-                else:_entry_day(c,agency,purpose)
+                else:
+                    d=_entry_day(c,agency,'fa' if purpose=='bid' else 'renew' if purpose=='priority_decline' else purpose)
+                    if purpose=='bid' and priority_active(c,d) and d.is_offseason and d.weekday()>4:raise MarketError('FA 신규 입찰과 최고액 갱신은 금요일까지입니다. 토~일요일은 낙찰 정산과 계약 정리만 가능합니다.')
+                    if purpose=='priority_decline' and not priority_active(c,d):raise MarketError('원소속 우선 재계약 일정이 적용되는 시즌에 사용할 수 있습니다.')
             except ValueError as error:return str(error)
         return ''
     def propose_trade(self,a,b,terms,*,request_id):return propose_trade(self,a,b,terms,request_id=request_id)
@@ -189,6 +240,28 @@ class MarketService:
     def connect_draft_pick(self,agency,person,season,*,pick_id):return connect_draft_pick(self,agency,person,season,pick_id=pick_id)
     def record_draft_outcome(self,season,person,*,picked):return record_draft_outcome(self,season,person,picked=picked)
     def release_quote(self,agency,person):return release_quote(self,agency,person)
+    def trainee_termination_quote(self,agency,people):
+        with closing(self.database.connect()) as c:return trainee_termination_quote(c,agency,people)
+    def terminate_trainees(self,agency,people,*,request_id,expected_contracts=None):
+        people=tuple(sorted(people))
+        if not request_id:raise MarketError('계약 해지 요청 ID가 필요합니다.')
+        with self.write() as c:
+            done=c.execute("SELECT * FROM market_history WHERE kind='trainee_termination' AND related_id=? ORDER BY person_id",(request_id,)).fetchall()
+            if done:
+                if tuple(r['person_id'] for r in done)!=people or any(r['from_agency']!=agency for r in done):raise MarketError('같은 요청 ID로 다른 연습생을 해지할 수 없습니다.')
+                return dict(person_ids=list(people),total=sum(r['penalty'] for r in done))
+            quote=trainee_termination_quote(c,agency,people)
+            if expected_contracts is not None and expected_contracts!=quote['contracts']:raise MarketError('계약이 변경되었습니다. 해지 명단과 위약금을 다시 확인해 주세요.')
+            FinanceService(None).validate_spend(agency,quote['total'],connection=c)
+            settlement=_settlement(c,agency,request_id)
+            journal(c,settlement,'trainee_termination_penalty',quote['total'],cash_delta=-quote['total'],description=f'미데뷔 연습생 {len(people)}명 계약 해지 · 1명당 1,000만원')
+            for person in people:
+                contract=c.execute('SELECT * FROM finance_contracts WHERE id=?',(quote['contracts'][person],)).fetchone();_close(c,contract,date(c).absolute_day)
+                c.execute("UPDATE market_negotiations SET status='abandoned' WHERE agency_id=? AND person_id=? AND status='open'",(agency,person))
+                _move(c,person,None,'unassigned','trainee_termination',contract,request_id,penalty=10000000)
+            from .retirement_policy import retire_unaffiliated
+            retire_unaffiliated(c)
+            return dict(person_ids=list(people),total=quote['total'])
     def release_balances(self,agency):
         with closing(self.database.connect()) as c:
             return tuple(dict(p,remaining=_release_remaining(c,p)) for p in c.execute('''SELECT r.*,p.name FROM market_release_plans r
@@ -205,10 +278,11 @@ class MarketService:
             if expected_remaining is not None and expected_remaining!=remaining:raise MarketError('상환 잔액이 변경되었습니다. 새로고침한 뒤 다시 확인해 주세요.')
             if remaining<=0:raise MarketError('이미 납부를 마친 위약금입니다.')
             if cash(c,agency)<remaining:raise MarketError('남은 방출 위약금을 전액 상환할 현금이 부족합니다.')
+            arrears=_release_arrears(c,p)
             s=_settlement(c,agency,event)
             c.execute('''UPDATE finance_debts SET outstanding_krw=0 WHERE id=? OR
                 (kind='release_due' AND settlement_id IN (SELECT settlement_id FROM market_installments WHERE plan_id=?))''',(p['debt_id'],plan_id))
-            journal(c,s,'release_prepayment',remaining,cash_delta=-remaining,debt_delta=-remaining,person=p['person_id'],description='남은 방출 위약금 전액 조기 상환 · 계획 '+plan_id)
+            journal(c,s,'release_prepayment',remaining,cash_delta=-remaining,debt_delta=-arrears,person=p['person_id'],description='남은 방출 위약금 전액 조기 상환 · 계획 '+plan_id)
             _history(c,p['person_id'],agency,agency,'release_prepayment',related=plan_id,cash_amount=remaining)
             return dict(c.execute("SELECT * FROM finance_ledger WHERE settlement_id=? AND kind='release_prepayment'",(identity,)).fetchone())
     @contextmanager
@@ -217,6 +291,8 @@ class MarketService:
             c.execute('BEGIN IMMEDIATE');sync_terms(c)
             state=c.execute('SELECT status FROM draft_state WHERE id=1').fetchone()
             if not state or state[0]!='completed':raise MarketError('최초 드래프트 완료 후 선수 시장을 이용할 수 있습니다.')
+            from .retirement_policy import retire_unaffiliated
+            retire_unaffiliated(c)
             yield c
     def public_people(self,*,agency=None,available=False):
         with closing(self.database.connect()) as c:return public_people(c,agency=agency,available=available)
@@ -225,7 +301,19 @@ class MarketService:
     def negotiations(self,agency=None):
         with closing(self.database.connect()) as c:
             rows=c.execute('SELECT * FROM market_negotiations'+(' WHERE agency_id=?' if agency else '')+' ORDER BY started_day DESC,id',(agency,) if agency else ()).fetchall()
-            return tuple(dict(r,offers=[dict(o) for o in c.execute('SELECT * FROM market_offers WHERE negotiation_id=? ORDER BY ordinal',(r['id'],))]) for r in rows)
+            result=[]
+            for row in rows:
+                n=dict(row,offers=[dict(o) for o in c.execute('SELECT * FROM market_offers WHERE negotiation_id=? ORDER BY ordinal',(row['id'],))])
+                if row['purpose']=='renew' and row['status']=='open' and _owned(c,row['person_id'])['career_status']=='trainee':n['status']='waiting'
+                if row['purpose']=='founding' and row['status']=='open':n['fixed_annual']=internal_market_salary(c,row['person_id'])
+                if row['purpose']=='draft' and row['status']=='open' and c.execute("SELECT 1 FROM annual_turns WHERE pick_id=? AND registration='trainee'",(row['context'],)).fetchone():n['fixed_annual']=DRAFT_TRAINEE_ANNUAL
+                if row['purpose']=='draft':
+                    n['draft_salary']=draft_salary(internal_market_salary(c,row['person_id']))
+                    if n.get('fixed_annual'):
+                        values=[r[0] for r in c.execute('SELECT value FROM abilities WHERE person_id=?',(row['person_id'],))]
+                        n['acceptance_probability']=draft_trainee_acceptance(values)
+                result.append(n)
+            return tuple(result)
     def start_negotiation(self,agency,person,purpose,*,context=None):
         if purpose not in ('renew','debut','fa','draft','founding'):raise MarketError('협상 종류가 올바르지 않습니다.')
         with self.write() as c:
@@ -234,17 +322,42 @@ class MarketService:
                 right=c.execute("SELECT negotiation_id FROM founding_contracts WHERE person_id=? AND agency_id=? AND status='pending'",(person,agency)).fetchone()
                 if not right:raise MarketError('진행할 창단 상위 지명 계약이 없습니다.')
                 return right[0]
-            if purpose in ('renew','debut') and p['agency_id']!=agency:raise MarketError('소속 선수만 재계약·데뷔 협상을 할 수 있습니다.')
+            returning=expired_renewal(c,agency,person) if purpose=='renew' else None
+            if purpose in ('renew','debut') and p['agency_id']!=agency and not returning:raise MarketError('우리 기획사에 정식 소속된 연습생만 프로 데뷔할 수 있습니다.' if purpose=='debut' else '소속 선수 또는 이번 비시즌에 계약이 만료된 원소속 선수만 재계약할 수 있습니다.')
+            if purpose=='renew':_check_renewal_due(c,agency,person)
             if purpose=='draft' and not c.execute('SELECT 1 FROM market_draft_rights WHERE season=? AND agency_id=? AND person_id=? AND consumed=0',(d.season,agency,person)).fetchone():raise MarketError('확정된 통합 드래프트 지명권 연결이 없습니다. 드래프트를 우회해 계약할 수 없습니다.')
             if purpose=='debut' and (p['career_status']!='trainee' or p['age']<17):raise MarketError('17세 이상 소속 연습생만 프로 데뷔가 가능합니다.')
-            if purpose=='renew' and p['career_status'] not in PRO and not c.execute('SELECT 1 FROM paid_draft_contracts z JOIN finance_contracts x ON x.id=z.contract_id WHERE x.person_id=? AND z.negotiated=1 AND (x.end_day IS NULL OR x.end_day>?)',(person,d.absolute_day)).fetchone():raise MarketError('프로 또는 협상 계약을 가진 드래프트 연습생만 재계약할 수 있습니다.')
+            if purpose=='renew' and not returning and p['career_status'] not in PRO:raise MarketError('프로로 데뷔한 선수만 재계약할 수 있습니다.')
+            if purpose=='fa' and draft_reserved(c,person):raise MarketError('지명권 계약 협상이 남아 있는 선수입니다. 지명 계약이 종료된 뒤 FA로 영입할 수 있습니다.')
             if purpose in ('fa','draft') and (p['agency_id'] is not None or p['career_status'] not in ('fa','unassigned') or p['age']<17):raise MarketError('계약 가능한 17세 이상 미소속 선수만 협상할 수 있습니다.')
             if c.execute("SELECT 1 FROM market_auctions WHERE person_id=? AND status='open'",(person,)).fetchone():raise MarketError('공개 입찰 중인 선수는 FA 시장에서 입찰해 주세요.')
             _budget(c,agency,30000000,exclude_person=person)
+            if purpose=='renew' and priority_active(c,d):
+                from .offseason_policy import context as priority_context
+                context=priority_context(d)
             context=context or f'{d.season}:{d.day_in_season//7}'
-            row=c.execute('SELECT id FROM market_negotiations WHERE agency_id=? AND person_id=? AND purpose=? AND context=?',(agency,person,purpose,context)).fetchone()
+            row=c.execute('SELECT id,status FROM market_negotiations WHERE agency_id=? AND person_id=? AND purpose=? AND context=?',(agency,person,purpose,context)).fetchone()
+            if row and purpose=='debut' and row['status']=='failed':
+                context=str(context)+':guaranteed-debut-v34'
+                row=c.execute('SELECT id,status FROM market_negotiations WHERE agency_id=? AND person_id=? AND purpose=? AND context=?',(agency,person,purpose,context)).fetchone()
             if row:return row[0]
             identity=key();c.execute("INSERT INTO market_negotiations VALUES (?,1,?,?,?,'open',?,?)",(identity,agency,person,purpose,d.absolute_day,str(context)));return identity
+    def decline_renewal(self,agency,person):
+        with self.write() as c:
+            d=_entry_day(c,agency,'renew')
+            if not priority_active(c,d):raise MarketError('월요일 우선 재계약 전용 기능입니다.')
+            from .offseason_policy import context as priority_context,targets
+            context=priority_context(d)
+            row=c.execute("SELECT id,status FROM market_negotiations WHERE agency_id=? AND person_id=? AND purpose='renew' AND context=?",(agency,person,context)).fetchone()
+            if row and row['status'] in ('failed','abandoned'):return row['id']
+            if not any(p['person_id']==person for p in targets(c,agency)):raise MarketError('올 시즌 계약 만료 예정인 소속 프로 선수만 우선 재계약을 포기할 수 있습니다.')
+            if row:
+                identity=row['id'];c.execute("UPDATE market_negotiations SET status='abandoned' WHERE id=?",(identity,))
+            else:
+                identity=key();c.execute("INSERT INTO market_negotiations VALUES(?,1,?,?,'renew','abandoned',?,?)",(identity,agency,person,d.absolute_day,context))
+            _history(c,person,agency,agency,'renewal_declined',related=identity)
+            return identity
+
     def offer(self,negotiation,annual,duration,*,request_id):
         if type(annual) is not int or annual<=0 or annual%10000 or duration not in (1,2):raise MarketError('연봉은 만 원 단위 양수, 계약기간은 1~2시즌이어야 합니다.')
         with self.write() as c:
@@ -255,29 +368,56 @@ class MarketService:
             n=c.execute('SELECT * FROM market_negotiations WHERE id=?',(negotiation,)).fetchone()
             if not n or n['status']!='open':raise MarketError('종료되었거나 없는 협상입니다.')
             d=_entry_day(c,n['agency_id'],n['purpose']);p=_owned(c,n['person_id'])
-            if n['purpose'] in ('renew','debut','founding') and p['agency_id']!=n['agency_id']:raise MarketError('선수 소속이 변경되었습니다.')
+            if n['purpose']=='draft':
+                from .annual_draft import AnnualDraftService
+                turn=AnnualDraftService._current(c,d.season)
+                session=c.execute('SELECT status FROM annual_sessions WHERE season=?',(d.season,)).fetchone()
+                if session and session[0]!='completed' and (not turn or turn['negotiation_id']!=negotiation):raise MarketError('현재 드래프트 차례의 계약을 먼저 완료해 주세요.')
+            returning=expired_renewal(c,n['agency_id'],n['person_id']) if n['purpose']=='renew' else None
+            if n['purpose'] in ('renew','debut','founding') and p['agency_id']!=n['agency_id'] and not returning:raise MarketError('선수 소속이 변경되었습니다.')
+            if n['purpose']=='renew':_check_renewal_due(c,n['agency_id'],n['person_id'])
             if n['purpose'] in ('fa','draft') and p['agency_id'] is not None:raise MarketError('이미 계약된 선수입니다.')
             if n['purpose'] in ('fa','draft') and c.execute("SELECT 1 FROM market_auctions WHERE person_id=? AND status='open'",(n['person_id'],)).fetchone():
                 raise MarketError('협상 개시 후 공개 입찰이 시작되었습니다. FA 시장의 입찰로 참여해 주세요.')
             prior=c.execute('SELECT * FROM market_offers WHERE negotiation_id=? ORDER BY ordinal DESC LIMIT 1',(negotiation,)).fetchone()
             ordinal=prior['ordinal']+1 if prior else 1
-            if ordinal>3:raise MarketError('협상은 최대 3회입니다.')
-            if n['purpose']=='debut' and annual!=30000000:raise MarketError('프로 데뷔 첫 계약 연봉은 3,000만 원 고정입니다.')
-            if prior and n['purpose']!='debut' and annual<raised_offer(prior['annual']):raise MarketError('거절 후에는 직전 제안보다 5% 인상한 금액 이상을 제안해 주세요.')
+            founding=n['purpose']=='founding'
             as_trainee=n['purpose']=='draft' and c.execute("SELECT 1 FROM annual_turns WHERE pick_id=? AND registration='trainee'",(n['context'],)).fetchone()
+            if ordinal>3:raise MarketError('협상은 최대 3회입니다.')
+            if founding:
+                basis=internal_market_salary(c,n['person_id'])
+                if annual!=basis:raise MarketError(f'창단 1~3라운드는 적정 연봉 {basis//10000:,}만원으로 자동 계약합니다. 금액을 변경할 수 없습니다.')
+            if n['purpose']=='debut':
+                if p['career_status']!='trainee' or p['age']<17:raise MarketError('17세 이상 소속 연습생만 프로 데뷔가 가능합니다.')
+                if annual!=debut_salary(duration):raise MarketError(f'데뷔 {duration}시즌 계약의 연봉은 {debut_salary(duration)//10000:,}만원 고정입니다.')
+            if as_trainee and annual!=DRAFT_TRAINEE_ANNUAL:raise MarketError('드래프트 연습생 등록은 연봉 3,000만원 고정이며 계약합니다.')
+            if prior and n['purpose'] not in ('debut','founding') and not as_trainee:
+                minimum=draft_raised_offer(prior['annual']) if n['purpose']=='draft' else raised_offer(prior['annual'])
+                if annual<minimum:raise MarketError(f'거절 후 다음 최소 제안 연봉은 {minimum//10000:,}만원입니다. 직전 제안의 5% 인상 금액 이상을 제안해 주세요.')
             if n['purpose']=='draft' and annual<30000000:raise MarketError('17세 이상 드래프트 계약 연봉은 최소 3,000만 원입니다.')
             if n['purpose'] not in ('renew','founding') and not as_trainee:_slot(c,n['agency_id'])
             _budget(c,n['agency_id'],annual,exclude_person=n['person_id'])
-            renew_trainee=n['purpose']=='renew' and p['career_status']=='trainee'
-            if n['purpose']=='debut':probability=acceptance(annual,30000000)
-            else:probability=acceptance(annual,internal_market_salary(c,n['person_id']))
-            seed=self.seed_factory();roll=random.Random(seed).random();accepted=roll<probability
+            prior_pro=bool(returning and c.execute('SELECT 1 FROM professional_history WHERE person_id=? UNION ALL SELECT 1 FROM market_careers WHERE person_id=? AND debut_season IS NOT NULL',(n['person_id'],n['person_id'])).fetchone())
+            renew_trainee=n['purpose']=='renew' and (p['career_status']=='trainee' or (returning and returning['kind']!='pro' and not prior_pro))
+            if returning and not renew_trainee:_slot(c,n['agency_id'])
+            if as_trainee:
+                values=[r[0] for r in c.execute('SELECT value FROM abilities WHERE person_id=? ORDER BY skill',(n['person_id'],))]
+                probability=draft_trainee_acceptance(values)
+            elif founding:probability=1.0
+            elif n['purpose']=='debut':probability=1.0
+            else:
+                basis=internal_market_salary(c,n['person_id'])
+                probability=acceptance(annual,draft_salary(basis) if n['purpose']=='draft' else basis)
+            if founding or n['purpose']=='debut':seed=0;roll=0.0;accepted=True
+            else:seed=self.seed_factory();roll=random.Random(seed).random();accepted=roll<probability
             c.execute('INSERT INTO market_offers VALUES (?,?,?,?,?,?,?,?,?,?)',(request_id,negotiation,ordinal,annual,duration,probability,str(seed),roll,int(accepted),d.absolute_day))
             if accepted:
                 contract=_new_contract(c,n['person_id'],n['agency_id'],annual,duration,'draft_trainee' if as_trainee or renew_trainee else 'pro',renew=n['purpose']=='renew',finite_trainee=bool(as_trainee or renew_trainee))
                 if as_trainee or renew_trainee:
                     c.execute('INSERT INTO paid_draft_contracts VALUES (?,1,1)',(contract['id'],))
-                if n['purpose']=='renew':_history(c,n['person_id'],n['agency_id'],n['agency_id'],'renew',contract,related=negotiation)
+                if n['purpose']=='renew':
+                    if returning:_move(c,n['person_id'],n['agency_id'],'trainee' if renew_trainee else 'second_team','renew',contract,negotiation)
+                    else:_history(c,n['person_id'],n['agency_id'],n['agency_id'],'renew',contract,related=negotiation)
                 else:
                     pending=d.is_founding and not c.execute('SELECT 1 FROM squad_formations WHERE agency_id=?',(n['agency_id'],)).fetchone()
                     _move(c,n['person_id'],n['agency_id'],'trainee' if as_trainee else 'pro_pending' if pending else 'second_team','founding_contract' if n['purpose']=='founding' else 'debut' if n['purpose']=='debut' else 'fa',contract,negotiation)
@@ -303,8 +443,8 @@ class MarketService:
             _entry_day(c,agency,'draft' if drafted else 'trainee');p=_owned(c,person)
             if not trainee_eligible(c,person):raise MarketError('프로 경력이 없는 미소속 14세 이상 공개 후보만 연습생 자유계약이 가능합니다.')
             if drafted and (p['age']>16 or not c.execute('SELECT 1 FROM market_draft_rights WHERE season=? AND agency_id=? AND person_id=? AND consumed=0',(date(c).season,agency,person)).fetchone()):raise MarketError('확정된 미성년 드래프트 지명권이 필요합니다.')
-            _budget(c,agency,0)
-            contract=_new_contract(c,person,agency,20000000 if drafted else 0,1,'draft_trainee' if drafted else 'free_trainee')
+            _budget(c,agency,DRAFT_TRAINEE_ANNUAL if drafted else 0)
+            contract=_new_contract(c,person,agency,DRAFT_TRAINEE_ANNUAL if drafted else 0,1,'draft_trainee' if drafted else 'free_trainee')
             if drafted:c.execute('INSERT INTO paid_draft_contracts VALUES (?,1,0)',(contract['id'],))
             _move(c,person,agency,'trainee','trainee',contract,request_id)
     def bid(self,agency,person,annual,duration,*,request_id):
@@ -317,8 +457,10 @@ class MarketService:
                 if prior['agency_id']!=agency or prior['annual']!=annual or prior['duration']!=duration:raise MarketError('다른 입찰과 동일한 요청 ID입니다.')
                 return prior['auction_id']
             d=_entry_day(c,agency,'fa');p=_owned(c,person)
+            if priority_active(c,d) and d.is_offseason and d.weekday()>4:raise MarketError('FA 신규 입찰과 최고액 갱신은 금요일까지입니다. 2일 응답 대기는 그대로 유지됩니다.')
+            if draft_reserved(c,person):raise MarketError('현재 드래프트 계약 우선권이 있는 선수는 FA 입찰을 할 수 없습니다.')
             if p['agency_id'] is not None or p['career_status'] not in ('fa','unassigned') or p['age']<17:raise MarketError('계약 가능한 FA 선수가 아닙니다.')
-            close=(d.season-1)*224+224
+            close=season_end(c,d.season)
             a=c.execute('SELECT * FROM market_auctions WHERE person_id=? AND season=?',(person,d.season)).fetchone()
             if a and (a['status']!='open' or d.absolute_day>=a['deadline']):raise MarketError('입찰 기간이 종료되었습니다.')
             auction=a['id'] if a else key()
@@ -328,8 +470,8 @@ class MarketService:
             if annual<high or annual<=own:raise MarketError('현재 최고액 이상이며 자신의 직전 입찰보다 높은 연봉이 필요합니다.')
             if not a:
                 original=c.execute('SELECT last_agency FROM market_careers WHERE person_id=?',(person,)).fetchone()
-                c.execute("INSERT INTO market_auctions VALUES (?,1,?,?,?,?,?,'open',NULL,NULL,'{}')",(auction,person,d.season,original[0] if original else None,min(d.absolute_day+2,close),close))
-            elif annual>high:c.execute('UPDATE market_auctions SET deadline=? WHERE id=?',(min(d.absolute_day+2,close),auction))
+                c.execute("INSERT INTO market_auctions VALUES (?,1,?,?,?,?,?,'open',NULL,NULL,'{}')",(auction,person,d.season,original[0] if original else None,d.absolute_day+2 if d.compressed else min(d.absolute_day+2,close),close))
+            elif annual>high:c.execute('UPDATE market_auctions SET deadline=? WHERE id=?',(d.absolute_day+2 if d.compressed else min(d.absolute_day+2,close),auction))
             c.execute('INSERT INTO market_bids VALUES (?,?,?,?,?,?)',(request_id,auction,agency,annual,duration,d.absolute_day));return auction
     def auctions(self):
         with closing(self.database.connect()) as c:return tuple(dict(r,bids=[dict(b) for b in c.execute('SELECT * FROM market_bids WHERE auction_id=? ORDER BY annual DESC,id',(r['id'],))]) for r in c.execute('SELECT * FROM market_auctions ORDER BY season DESC,id'))
@@ -345,8 +487,7 @@ class MarketService:
             s=_settlement(c,agency,request_id);debt_id=None
             if method=='immediate':journal(c,s,'release_penalty',total,cash_delta=-total,person=person,description='중도 방출 위약금 즉시 지급')
             elif total:
-                cur=c.execute("INSERT INTO finance_debts(game_id,settlement_id,agency_id,person_id,kind,original_krw,outstanding_krw) VALUES (1,?,?,?,'release_scheduled',?,?)",(s['id'],agency,person,total,total));debt_id=cur.lastrowid
-                journal(c,s,'release_penalty_debt',total,debt_delta=total,person=person,description='위약금 10주 확정 의무 · 미래 회차 선결제 아님')
+                journal(c,s,'release_penalty_commitment',total,person=person,description='방출 위약금 10회 분납 약정 · 납기 전 금액은 채무 아님')
             _close(c,contract,d.absolute_day)
             _move(c,person,None,'retired' if p['age']>=33 else 'fa','release',contract,request_id,penalty=total)
             c.execute('INSERT INTO market_release_plans VALUES (?,1,?,?,?,?,?,?,?,0)',(request_id,person,agency,d.absolute_day,total,method,debt_id,d.absolute_day+7))
@@ -366,7 +507,10 @@ def public_people(c,*,agency=None,available=False,person_ids=None):
         AND (i.status='candidate' OR r.agency_id IS NOT NULL OR k.debut_season IS NOT NULL)"""
     args=[]
     if agency:sql+=' AND r.agency_id=?';args.append(agency)
-    if available:sql+=' AND r.agency_id IS NULL'
+    if available:
+        sql+=' AND r.agency_id IS NULL'
+        if person_ids is None and d:
+            sql+=' AND NOT EXISTS(SELECT 1 FROM market_draft_rights z WHERE z.person_id=p.id AND z.season=? AND z.consumed=0)';args.append(d.season)
     if person_ids is not None:
         if not person_ids:return ()
         sql+=' AND p.id IN ('+','.join('?' for _ in person_ids)+')';args.extend(person_ids)
@@ -391,20 +535,20 @@ def public_people(c,*,agency=None,available=False,person_ids=None):
         p['inherited_debut']=bool(contract and c.execute('SELECT 1 FROM paid_draft_contracts WHERE contract_id=? AND negotiated=1',(contract['id'],)).fetchone())
         p.update(exact=exact,skills=skills,ranges=ranges,average=sum(skills)/8,health=health,injured=bool(injury and injury[0]),
             market=market_salary(skills,p['age']) if p['age']>=17 else None,annual=contract['annual_krw'] if contract else 0,
-            contract_id=contract['id'] if contract else None,end_season=contract['end_season'] if contract else None,observed_growth=growth,
+            contract_id=contract['id'] if contract else None,start_season=contract['start_season'] if contract else None,end_season=contract['end_season'] if contract else None,observed_growth=growth,
             past_success_rate=past,remaining_seasons=max(0,contract['end_season']-max(d.season,contract['start_season'] or d.season)+1) if contract and contract['end_season'] is not None else None)
         out.append(p)
     return tuple(out)
 
 def release_penalty(c,contract,day):
     # Remaining basic pay only; no activity bonus, arrears or operating fees.
-    d=GameDate(day);end=contract['end_day']
+    d=game_date(c,day);end=contract['end_day']
     if end is not None and end<=day:return 0
     if contract['end_season'] is None:raise MarketError('이 계약은 만료일 미정입니다. 잔여 기본 급여를 확정할 수 없어 유한 기간으로 재계약한 뒤 방출해야 합니다.')
     remaining=0
     for season in range(d.season,contract['end_season']+1):
         for cycle in range(1,7):
-            start=regular_day(season,(cycle-1)*4+1);stop=start+28
+            start=regular_day_for(c,season,(cycle-1)*4+1);stop=start+28
             covered=max(0,min(stop,end if end is not None else stop)-max(start,day,contract['start_day']))
             if covered:remaining+=Fraction(salary_parts(contract['annual_krw'],cycle,0,0)[0]*covered,28)
     return round_10000(remaining.numerator,remaining.denominator*3) if remaining else 0
@@ -570,9 +714,13 @@ def _settle_auctions(c,day,seed_factory):
         c.execute('UPDATE market_auctions SET status=?,winner=?,seed=?,result_json=? WHERE id=?',
             ('completed' if winner else 'failed',winner['agency_id'] if winner else None,str(seed),dump(dict(rejected=rejected,tied_agencies=[b['agency_id'] for b in valid if winner and b['annual']==winner['annual']],policy='former_club_then_uniform_lottery')),a['id']))
 
+def _release_arrears(c,plan):
+    return c.execute("SELECT COALESCE(SUM(outstanding_krw),0) FROM finance_debts WHERE kind='release_due' AND settlement_id IN (SELECT settlement_id FROM market_installments WHERE plan_id=?)",(plan['id'],)).fetchone()[0]
+
 def _release_remaining(c,plan):
-    return c.execute('''SELECT COALESCE(SUM(outstanding_krw),0) FROM finance_debts WHERE id=? OR
-        (kind='release_due' AND settlement_id IN (SELECT settlement_id FROM market_installments WHERE plan_id=?))''',(plan['debt_id'],plan['id'])).fetchone()[0]
+    prepaid=c.execute("SELECT 1 FROM finance_settlements WHERE id=?",(f"market:release-prepay:{plan['id']}:{plan['agency_id']}",)).fetchone()
+    billed=c.execute('SELECT COALESCE(SUM(amount),0) FROM market_installments WHERE plan_id=?',(plan['id'],)).fetchone()[0]
+    return (0 if prepaid else max(0,plan['total']-billed))+_release_arrears(c,plan)
 
 def _installments(c,day):
     for p in c.execute("""SELECT * FROM market_release_plans p WHERE method='installments' AND paid_count<10 AND next_day<=?
@@ -581,16 +729,15 @@ def _installments(c,day):
         ordinal=p['paid_count']+1;regular=round_10000(p['total'],10);amount=p['total']-regular*9 if ordinal==10 else regular
         s=_settlement(c,p['agency_id'],f'{p["id"]}:{ordinal}');paid=min(cash(c,p['agency_id']),amount);unpaid=amount-paid
         if amount:
-            c.execute('UPDATE finance_debts SET outstanding_krw=outstanding_krw-? WHERE id=?',(amount,p['debt_id']))
             if unpaid:c.execute("INSERT INTO finance_debts(game_id,settlement_id,agency_id,person_id,kind,original_krw,outstanding_krw) VALUES (1,?,?,?,'release_due',?,?)",(s['id'],p['agency_id'],p['person_id'],unpaid,unpaid))
-            journal(c,s,'release_installment',amount,cash_delta=-paid,debt_delta=-paid,person=p['person_id'],description=f'확정 위약금 {ordinal}/10회 · 실제 지급 {paid:,}원')
+            journal(c,s,'release_installment',amount,cash_delta=-paid,debt_delta=unpaid,person=p['person_id'],description=f'확정 위약금 {ordinal}/10회 · 실제 지급 {paid:,}원')
         c.execute('INSERT INTO market_installments VALUES (?,?,?,?)',(p['id'],ordinal,s['id'],amount))
         c.execute('UPDATE market_release_plans SET paid_count=?,next_day=next_day+7 WHERE id=?',(ordinal,p['id']))
 
 def _expire(c,day):
     for r in c.execute('''SELECT x.*,t.root_id,t.start_season,t.end_season FROM finance_contracts x
         JOIN market_terms t ON t.contract_id=x.id JOIN roster_memberships r ON r.person_id=x.person_id AND r.agency_id=x.agency_id
-        WHERE x.end_day<=? AND t.end_season IS NOT NULL AND r.career_status IN ('pro_pending','first_team','second_team','trainee')''',(day,)).fetchall():
+        WHERE x.end_day<=? AND t.end_season IS NOT NULL AND r.career_status IN ('pro_pending','first_team','second_team')''',(day,)).fetchall():
         if active_contract(c,r['person_id'],day):continue
         if c.execute("SELECT 1 FROM market_negotiations WHERE person_id=? AND purpose='renew' AND status='open'",(r['person_id'],)).fetchone():raise MarketError('미완료 재계약 협상이 있습니다. 수락·3회 실패·협상 포기를 확정한 뒤 시장 날짜를 진행해 주세요.')
         age=c.execute('SELECT age FROM idols WHERE person_id=?',(r['person_id'],)).fetchone()[0]
@@ -598,8 +745,19 @@ def _expire(c,day):
 
 def process_market(c,day,*,run_ai=True):
     if not c.execute('SELECT 1 FROM market_runtime').fetchone():return
+    from .retirement_policy import retire_unaffiliated
+    retire_unaffiliated(c)
     if c.execute('SELECT 1 FROM market_days WHERE absolute_day=?',(day,)).fetchone():return
-    sync_terms(c);_expire(c,day);_installments(c,day);_settle_auctions(c,day,lambda:secrets.randbits(128))
+    sync_terms(c)
+    from .offseason_policy import prepare_monday
+    prepare_monday(c)
+    previous=game_date(c,max(0,day-1))
+    if previous.compressed and previous.is_offseason and previous.weekday()==6:
+        for auction in c.execute("SELECT id FROM market_auctions WHERE status='open' AND market_close<=? AND deadline>market_close",(day,)).fetchall():
+            c.execute("UPDATE market_auctions SET status='closed',result_json=? WHERE id=?",(dump(dict(reason='market_closed_before_two_quiet_days',winner=None,policy='no_forced_contract')),auction['id']))
+    from .offseason_policy import expire_declined
+    expire_declined(c,game_date(c,day))
+    _expire(c,day);_installments(c,day);_settle_auctions(c,day,lambda:secrets.randbits(128))
     for t in c.execute("SELECT * FROM market_trades WHERE status='accepted_pending' AND id NOT IN (SELECT trade_id FROM ai_trade_windows) ORDER BY created_day,id").fetchall():
         if day%7:break
         if day<t['created_day']-t['created_day']%7+7:continue
@@ -613,7 +771,20 @@ def process_market(c,day,*,run_ai=True):
         from .ai_trades import generate,generate_ai_pairs
         generate_ai_pairs(c)
         generate(c)
+        from .weekly_roster import run as plan_weekly_rosters
+        plan_weekly_rosters(c)
     c.execute('INSERT INTO market_days VALUES (1,?)',(day,))
+
+def close_compressed_offseason(c,day):
+    d=game_date(c,day)
+    if not d.compressed or not d.is_offseason or d.weekday()!=6:return
+    class Bound(MarketService):
+        @contextmanager
+        def write(self):yield c
+    api=Bound(None)
+    for n in c.execute("SELECT id,agency_id FROM market_negotiations WHERE status='open' AND purpose IN('draft','renew','fa','debut') AND started_day>=? AND started_day<=? ORDER BY id",(season_start(c,d.season),day)).fetchall():
+        if c.execute("SELECT 1 FROM market_negotiations n JOIN roster_memberships r ON r.person_id=n.person_id WHERE n.id=? AND n.purpose='renew' AND r.career_status='trainee'",(n['id'],)).fetchone():continue
+        api.abandon(n['id'],n['agency_id'])
 
 def force_sale(self,agency,*,request_id):
     with self.write() as c:
@@ -641,11 +812,9 @@ def abandon(self,negotiation,agency):
         n=c.execute('SELECT * FROM market_negotiations WHERE id=? AND agency_id=?',(negotiation,agency)).fetchone()
         if not n:raise MarketError('해당 기획사의 협상이 아닙니다.')
         if n['status']=='open':
+            if n['purpose']=='founding':raise MarketError('창단 1~3라운드는 적정 연봉 자동 계약 대상입니다. 계약기간을 선택해 확정해 주세요.')
             if n['purpose'] in ('founding','renew'):_entry_day(c,agency,n['purpose'])
             c.execute("UPDATE market_negotiations SET status='abandoned' WHERE id=?",(negotiation,))
-            if n['purpose']=='founding':
-                _move(c,n['person_id'],None,'fa','founding_contract_failed',related=negotiation)
-                c.execute("UPDATE founding_contracts SET status='failed' WHERE person_id=?",(n['person_id'],))
         if n['purpose']=='draft':
             from .annual_draft import sync_session
             sync_session(c,date(c).season)
@@ -675,10 +844,14 @@ def ai_market_day(c,day):
     """Daily decision worker uses exactly the public projection and facade APIs.
     It runs inside the date transaction through a connection-backed adapter.
     """
-    d=GameDate(day)
+    d=game_date(c,day)
+    from .offseason_policy import finish_ai
+    finish_ai(c)
     if d.is_maintenance or (d.is_preparation and not d.is_founding):
-        from .maintenance_ai import run
-        run(c);return
+        from .maintenance_ai import run,recruit_fa
+        run(c)
+        if d.is_maintenance and d.weekday() in (4,5):recruit_fa(c)
+        return
     if d.is_postseason or (d.is_regular and d.weekday()!=0):return
     class Bound(MarketService):
         @contextmanager
@@ -689,10 +862,10 @@ def ai_market_day(c,day):
     for agency in agencies:
         c.execute('SAVEPOINT market_ai')
         try:
-            members=[p for p in public_people(c,agency=agency)]
-            if d.is_offseason and d.week==1:
+            members=list(renewal_people(c,agency)) if renewal_window(c,d) else list(public_people(c,agency=agency))
+            if renewal_window(c,d):
                 for p in members:
-                    if p['career_status'] not in PRO or p['end_season'] is None or p['end_season']>d.season:continue
+                    if not p.get('renewal_return') and (p['career_status'] not in PRO or p['end_season'] is None or p['end_season']>d.season):continue
                     n=api.start_negotiation(agency,p['id'],'renew')
                     row=c.execute('SELECT status FROM market_negotiations WHERE id=?',(n,)).fetchone()
                     if row[0]!='open':continue
@@ -703,7 +876,7 @@ def ai_market_day(c,day):
             # rejection. The encompassing date transaction still rolls back
             # everything on a real storage/advance failure.
             c.execute('RELEASE market_ai');c.execute('SAVEPOINT market_ai')
-            if d.is_offseason and d.week==1 and d.weekday()==0:
+            if (priority_active(c,d) and d.management_open and d.weekday()==(3 if d.revised_offseason else 2)) or (not priority_active(c,d) and d.renewal_open and d.weekday()==(2 if d.compressed else 0)):
                 # Release only a clearly cheaper upgrade opportunity under a
                 # finite contract; no invented probabilistic release policy.
                 free=[p for p in public_people(c,available=True) if p['age']>=17]
@@ -713,29 +886,37 @@ def ai_market_day(c,day):
                     if upgrade and p['annual']>p['market'] and not debt(c,agency):
                         api.release(agency,p['id'],'immediate',request_id=f'ai:release:{agency}:{day}')
                         break
-            if d.is_offseason and d.week==3:
+            if d.management_open:
+                if d.compressed:
+                    from .annual_policy import offer_amount
+                    from .annual_policy import style_for
+                    style=style_for(ROOT,agency)
+                    for n in c.execute("SELECT * FROM market_negotiations WHERE agency_id=? AND purpose='draft' AND status='open' AND started_day>=? ORDER BY started_day,id",(agency,season_start(c,d.season))).fetchall():
+                        candidate=public_people(c,person_ids=[n['person_id']])
+                        if not candidate:continue
+                        offers=[dict(r) for r in c.execute('SELECT * FROM market_offers WHERE negotiation_id=? ORDER BY ordinal',(n['id'],))]
+                        trainee=c.execute("SELECT 1 FROM annual_turns WHERE pick_id=? AND registration='trainee'",(n['context'],)).fetchone()
+                        try:api.offer(n['id'],DRAFT_TRAINEE_ANNUAL if trainee else max(30000000,offer_amount(candidate[0],offers,style)),1,request_id=f'ai:draft:{n["id"]}:{len(offers)+1}')
+                        except MarketError:continue
                 available=[p for p in public_people(c,available=True) if p['age']>=17]
-                if sum(p['career_status'] in PRO for p in members)<16 and available:
-                    team=[sum(p['skills'][i] for p in members)/max(1,len(members)) for i in range(8)]
-                    best=max(available,key=lambda p:(player_value(p,team),p['id']))
-                    top=c.execute("SELECT COALESCE(MAX(b.annual),0) FROM market_bids b JOIN market_auctions a ON a.id=b.auction_id WHERE a.person_id=? AND a.status='open'",(best['id'],)).fetchone()[0]
-                    annual=max(best['market'],raised_offer(top) if top else 0)
-                    if annual<=best['market']*1.1:api.bid(agency,best['id'],annual,1,request_id=f'ai:bid:{agency}:{best["id"]}:{day}')
+                if sum(p['career_status'] in PRO for p in members)<16 and available and not (priority_active(c,d) and d.weekday()>4):
+                    from .recruitment_policy import rank_recruits
+                    for best in rank_recruits(available,list(public_people(c,agency=agency))):
+                        top=c.execute("SELECT COALESCE(MAX(b.annual),0) FROM market_bids b JOIN market_auctions a ON a.id=b.auction_id WHERE a.person_id=? AND a.status='open'",(best['id'],)).fetchone()[0]
+                        annual=max(best['market'],raised_offer(top) if top else 0)
+                        if annual>best['market']*1.1:continue
+                        try:api.bid(agency,best['id'],annual,1,request_id=f'ai:bid:{agency}:{best["id"]}:{day}')
+                        except ValueError:continue
+                        break
                 # Free trainees are requested by the common Monday batch.
                 # No immediate AI signing and no total trainee cap.
-            if d.is_maintenance or (d.is_preparation and not d.is_founding):
+            if d.debut_open:
                 trainees=[p for p in members if p['career_status']=='trainee' and p['age']>=17]
                 if trainees:
                     target=max(trainees,key=lambda p:(p['average'],p['id']));n=api.start_negotiation(agency,target['id'],'debut')
                     if c.execute('SELECT status FROM market_negotiations WHERE id=?',(n,)).fetchone()[0]=='open':api.offer(n,30000000,1,request_id=f'ai:debut:{n}:{day}')
             if d.is_regular and d.weekday()==0 and _vacancies(c,agency)>0:
-                free=[p for p in public_people(c,available=True) if p['age']>=17]
-                if free:
-                    target=max(free,key=lambda p:(p['average'],p['id']));n=api.start_negotiation(agency,target['id'],'fa')
-                    if c.execute('SELECT status FROM market_negotiations WHERE id=?',(n,)).fetchone()[0]=='open':
-                        previous=c.execute('SELECT annual FROM market_offers WHERE negotiation_id=? ORDER BY ordinal DESC LIMIT 1',(n,)).fetchone()
-                        annual=raised_offer(previous[0]) if previous else target['market']
-                        api.offer(n,annual,1,request_id=f'ai:regular-fa:{n}:{day}')
+                ai_fa_replacement(c,api,agency,day)
             for t in c.execute("SELECT * FROM market_trades WHERE status IN ('proposed','countered') AND id NOT IN (SELECT trade_id FROM ai_trade_windows) AND proposer!=? AND (agency_a=? OR agency_b=?)",(agency,agency,agency)).fetchall():
                 result=_evaluate_trade(c,t['id'],agency)
                 if result['action']=='counter':
@@ -769,12 +950,12 @@ def connect_draft_pick(self,agency,person,season,*,pick_id):
         if c.execute('SELECT 1 FROM market_draft_rights WHERE id=?',(pick_id,)).fetchone():return
         p=_owned(c,person)
         if p['agency_id'] is not None or p['career_status']=='retired':raise MarketError('미소속 비은퇴 후보만 통합 드래프트에 연결할 수 있습니다.')
-        if c.execute('SELECT COUNT(*) FROM market_draft_rights WHERE season=? AND agency_id=?',(season,agency)).fetchone()[0]>=3:raise MarketError('통합 드래프트는 기획사별 최대 3지명입니다.')
+        if not c.execute('SELECT 1 FROM annual_sessions WHERE season=?',(season,)).fetchone() and c.execute('SELECT COUNT(*) FROM market_draft_rights WHERE season=? AND agency_id=?',(season,agency)).fetchone()[0]>=3:raise MarketError('통합 드래프트는 기획사별 최대 3지명입니다.')
         c.execute('INSERT INTO market_draft_rights VALUES (?,1,?,?,?,0)',(pick_id,season,agency,person))
         c.execute('INSERT OR IGNORE INTO market_draft_outcomes VALUES (1,?,?,1)',(season,person))
         p=_owned(c,person)
         if 14<=p['age']<=16:
-            _budget(c,agency,20000000);contract=_new_contract(c,person,agency,20000000,1,'draft_trainee');c.execute('INSERT INTO paid_draft_contracts VALUES (?,1,0)',(contract['id'],));_move(c,person,agency,'trainee','draft_trainee',contract,pick_id)
+            _budget(c,agency,DRAFT_TRAINEE_ANNUAL);contract=_new_contract(c,person,agency,DRAFT_TRAINEE_ANNUAL,1,'draft_trainee');c.execute('INSERT INTO paid_draft_contracts VALUES (?,1,0)',(contract['id'],));_move(c,person,agency,'trainee','draft_trainee',contract,pick_id)
             c.execute('UPDATE market_draft_rights SET consumed=1 WHERE id=?',(pick_id,))
 
 def record_draft_outcome(self,season,person,*,picked):
@@ -799,6 +980,21 @@ def release_quote(self,agency,person):
         return dict(total=total,installment=round_10000(total,10),cash=cash(c,agency),debt=debt(c,agency))
 
 
+def trainee_termination_quote(c,agency,people):
+    people=tuple(people)
+    if not people or len(set(people))!=len(people):raise MarketError('해지할 소속 연습생을 중복 없이 선택해 주세요.')
+    _entry_day(c,agency,'debut');_safe_day(c,monday=False)
+    contracts={};names={}
+    for person in people:
+        p=_owned(c,person,agency);contract=active_contract(c,person)
+        if contract is None and p['career_status']=='trainee':
+            contract=c.execute("SELECT * FROM finance_contracts WHERE person_id=? AND agency_id=? AND kind IN ('draft_trainee','free_trainee') ORDER BY start_day DESC LIMIT 1",(person,agency)).fetchone()
+        debuted=c.execute('SELECT 1 FROM professional_history WHERE person_id=? UNION ALL SELECT 1 FROM market_careers WHERE person_id=? AND debut_season IS NOT NULL',(person,person)).fetchone()
+        if p['career_status']!='trainee' or debuted or not contract:raise MarketError('유효한 계약이 있는 미데뷔 소속 연습생만 해지할 수 있습니다. 프로는 기존 방출 기능을 사용해 주세요.')
+        contracts[person]=contract['id'];names[person]=c.execute('SELECT name FROM people WHERE id=?',(person,)).fetchone()[0]
+    return dict(person_ids=sorted(people),names=names,contracts=contracts,total=len(people)*10000000,cash=cash(c,agency))
+
+
 def promote_contracted_trainee(self,agency,person,*,expected_contract=None):
     with self.write() as c:
         _entry_day(c,agency,'debut');p=_owned(c,person,agency);contract=active_contract(c,person)
@@ -810,3 +1006,24 @@ def promote_contracted_trainee(self,agency,person,*,expected_contract=None):
         return dict(contract)
 
 MarketService.promote_contracted_trainee=promote_contracted_trainee
+
+
+def ai_fa_replacement(c,api,agency,day):
+    """The existing regular-week FA policy, reused for maintenance Friday/Saturday."""
+    free=[p for p in public_people(c,available=True) if p['age']>=17]
+    from .recruitment_policy import rank_recruits
+    for target in rank_recruits(free,list(public_people(c,agency=agency))):
+        # A failed or unaffordable top target must not hide other useful FAs.
+        c.execute('SAVEPOINT fa_candidate')
+        try:
+            n=api.start_negotiation(agency,target['id'],'fa')
+            if c.execute('SELECT status FROM market_negotiations WHERE id=?',(n,)).fetchone()[0]!='open':
+                c.execute('ROLLBACK TO fa_candidate');c.execute('RELEASE fa_candidate');continue
+            previous=c.execute('SELECT annual FROM market_offers WHERE negotiation_id=? ORDER BY ordinal DESC LIMIT 1',(n,)).fetchone()
+            annual=raised_offer(previous[0]) if previous else target['market']
+            window='maintenance' if date(c).is_maintenance else 'regular'
+            api.offer(n,annual,1,request_id=f'ai:{window}-fa:{n}:{day}')
+        except (ValueError,sqlite3.IntegrityError):
+            c.execute('ROLLBACK TO fa_candidate');c.execute('RELEASE fa_candidate');continue
+        c.execute('RELEASE fa_candidate')
+        break

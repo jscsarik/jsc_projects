@@ -1,5 +1,5 @@
 """Replaceable policies restricted to public first-team data."""
-from .config import SKILLS
+from .lineup_planning import ScheduleAwareLineup
 
 
 class NoInjuryAvailability:
@@ -16,14 +16,7 @@ class NoMatchEffects:
 
 class ExpectedSuccessLineup:
     def select(self, players, required, main_skills, leader_id):
-        support = tuple(s for s in SKILLS if s not in main_skills)
-
-        def score(player):
-            return (30 * sum(player.value(s) for s in main_skills) / len(main_skills)
-                    + 30 * sum(player.value(s) for s in support) / len(support)
-                    + (2 * player.value('leadership') if player.id == leader_id else 0))
-
-        return tuple(sorted(players, key=lambda p: (-score(p), -p.health, p.id))[:required])
+        return ScheduleAwareLineup().select(players, required, main_skills, leader_id)
 
 
 def choose_representative(players, main_skills, required, leader_id, *, penalties=None):

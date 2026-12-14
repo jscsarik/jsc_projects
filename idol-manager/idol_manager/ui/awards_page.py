@@ -83,7 +83,7 @@ class AwardsPage(QWidget):
     def __init__(self,service,photos):
         super().__init__();self.service=service;self.names={a.id:a.name for a in service.agencies()};self.cards={}
         from .thumbnails import ThumbnailCache
-        self.photos=ThumbnailCache(service.image_root,service.cache_dir/'award_thumbnails',self,image_size=QSize(300,400))
+        self.photos=ThumbnailCache(service.image_root,service.cache_dir/'award_thumbnails',self,image_size=QSize(300,400),database=service.database)
         layout=QVBoxLayout(self);layout.setContentsMargins(12,12,12,12)
         self.title=QLabel('시즌 개인 시상식');self.title.setObjectName('title');layout.addWidget(self.title)
         tools=QHBoxLayout();self.season=QComboBox();self.season.setAccessibleName('시상 대상 시즌');tools.addWidget(self.season)

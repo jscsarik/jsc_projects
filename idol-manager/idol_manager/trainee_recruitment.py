@@ -26,9 +26,13 @@ def candidates(c):
 def current_monday(c):
     d=current_game_date(c)
     info=round_info(c)
-    if d is None or d.absolute_day!=info['application_day']:raise RecruitmentError('연습생 신청은 창단 수·금요일 또는 일반 월요일에만 가능합니다.')
+    if d is None or d.absolute_day!=info['application_day']:raise RecruitmentError('연습생 신청은 비시즌 목요일, 창단 수·금요일 또는 정규 월요일에 가능합니다.')
     draft=c.execute('SELECT status FROM draft_state WHERE id=1').fetchone()
     if not draft or draft[0]!='completed':raise RecruitmentError('최초 드래프트를 완료한 뒤 연습생을 신청해 주세요.')
+    if d.revised_offseason and d.is_offseason:
+        from .annual_draft import draft_issue
+        issue=draft_issue(c,d.season)
+        if issue:raise RecruitmentError(issue)
     return info['key']
 
 def round_info(c):
@@ -38,7 +42,8 @@ def round_info(c):
         second=d.weekday()>=4
         return dict(key=-14 if second else -21,application_day=4 if second else 2,draw_day=5 if second else 3,number=2 if second else 1)
     day=d.absolute_day-d.weekday() if d else 0
-    return dict(key=day,application_day=day,draw_day=day,number=1)
+    draw=day+3 if d and d.revised_offseason and d.is_offseason else day
+    return dict(key=day,application_day=draw,draw_day=draw,number=1)
 
 def ensure_round(c,info):
     c.execute('INSERT OR IGNORE INTO trainee_rounds(game_id,round_key,application_day,draw_day,round_number) VALUES (1,?,?,?,?)',
@@ -48,6 +53,9 @@ def sheet(c,agency,day=None):
     meta=c.execute('SELECT * FROM trainee_rounds WHERE game_id=1 AND round_key=?',(day,)).fetchone()
     if meta:info=dict(key=day,application_day=meta['application_day'],draw_day=meta['draw_day'],number=meta['round_number'])
     submitted=bool(meta and meta['submitted'])
+    if d and d.revised_offseason and d.is_offseason and not submitted:
+        pending=round_info(c)
+        if pending['key']==day:info=pending
     batch=c.execute('SELECT status FROM trainee_weeks WHERE game_id=1 AND absolute_day=?',(day,)).fetchone()
     row=c.execute('SELECT revision,confirmed FROM trainee_sheets WHERE game_id=1 AND absolute_day=? AND agency_id=?',(day,agency)).fetchone()
     targets=[dict(r) for r in c.execute('''SELECT a.person_id,p.name,a.status FROM trainee_applications a JOIN people p ON p.id=a.person_id

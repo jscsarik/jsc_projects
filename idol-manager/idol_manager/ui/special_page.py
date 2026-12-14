@@ -119,7 +119,7 @@ class SpecialPage(QWidget):
         events=self.specials.events()
         for e in events:self.event_combo.addItem(f'시즌 {e["season"]} · 정규 {e["week"]}주 일요일 · {e["event_type"]} · {STATES[e["status"]]}',e['id'])
         today=next((e['id'] for e in events if e['today']),None)
-        past=[e for e in events if day and regular_day(e['season'],e['week'],6)<=day.absolute_day]
+        past=[e for e in events if day and self.service.database.regular_day(e['season'],e['week'],6)<=day.absolute_day]
         target=today or (past[-1]['id'] if past else events[0]['id'] if events else None)
         index=self.event_combo.findData(target if changed or old is None else old)
         self.event_combo.setCurrentIndex(max(0,index));self._loading=False;self.event_changed()
@@ -166,6 +166,9 @@ class SpecialPage(QWidget):
             + ('최초 10명 중 건강한 1군 우선 · 부족분은 최초 참가 2군. ' if r['stage']=='final' else '출전 가능한 소속 1군 우선 · 부족분은 2군. ')
             + f'선수당 주요 능력치 {r["base_attempts"]//2}회 + 일반 능력치 {r["base_attempts"]//2}회. 출전 리더 추가 판정: 1군 2회 / 2군 1회.')
         options=self.selection['options'];saved=self.selection['fixed']
+        from ..customization import activity_names
+        with closing(self.service.database.connect()) as connection:
+            current_names=activity_names(connection,{o['player'].id:o['player'].name for o in options})
         eligible_first=[o['player'].id for o in options if o['available'] and o['squad']=='first_team']
         mandatory=set(eligible_first) if len(eligible_first)<=self.selection['count'] else set()
         chosen=set(saved if saved is not None else self.choices.get(identity,mandatory))
@@ -174,7 +177,7 @@ class SpecialPage(QWidget):
         self._loading=True
         sorting=self.lineup_table.isSortingEnabled();self.lineup_table.setSortingEnabled(False)
         fill_table(self.lineup_table,('선택','선수','소속','원본 평균','건강','연속 출전일','이번 경기 피로','상태','리더 추가'),[
-            ('',display_name(o['player'].name,o['player'].franchise),'1군' if o['squad']=='first_team' else '2군',round(sum(o['player'].skills)/8,1),o['player'].health,
+            ('',display_name(current_names[o['player'].id],o['player'].franchise),'1군' if o['squad']=='first_team' else '2군',round(sum(o['player'].skills)/8,1),o['player'].health,
              o['condition']['streak'],f'-{round(o["condition"]["penalty"]*100)}%' if o['condition']['penalty'] else '0%', '출전 가능' if o['available'] else '부상 · 출전 불가',o['leader']) for o in options])
         self.lineup_table.blockSignals(True)
         for i,o in enumerate(options):
@@ -339,9 +342,9 @@ class SpecialPage(QWidget):
         events=self.specials.events()
         event=next((e for e in events if e['id']==self.event_combo.currentData()),None)
         if not event:return
-        when=regular_day(event['season'],event['week'],6)
+        when=self.service.database.regular_day(event['season'],event['week'],6)
         context='오늘의 특별전' if event['today'] else '지난 경기 결과 조회' if day and when<day.absolute_day else '다음 특별전 예정'
-        upcoming=next((e for e in events if day and regular_day(e['season'],e['week'],6)>day.absolute_day),None)
+        upcoming=next((e for e in events if day and self.service.database.regular_day(e['season'],e['week'],6)>day.absolute_day),None)
         self.group_label.setText(f'현재 게임: {day}\n{context} · 시즌 {event["season"]} 정규 {event["week"]}주 일요일'
             +(f' · 다음 개최: 시즌 {upcoming["season"]} 정규 {upcoming["week"]}주 일요일' if upcoming else ''))
         cards=[]

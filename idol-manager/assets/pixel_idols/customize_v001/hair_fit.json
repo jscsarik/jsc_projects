@@ -1,0 +1,39 @@
+{
+  "version": "face-fit-1",
+  "faces": [
+    "F04"
+  ],
+  "start_y": 70,
+  "full_y": 78,
+  "hold_y": 110,
+  "overlap_px": 1,
+  "max_shift_px": 12,
+  "min_curtain_width": 4,
+  "hair_overrides": {
+    "H10": {
+      "start_y": 78,
+      "full_y": 86,
+      "max_shift_px": 6
+    },
+    "H16": {
+      "start_y": 78,
+      "full_y": 86,
+      "max_shift_px": 6
+    },
+    "H18": {
+      "start_y": 78,
+      "full_y": 86,
+      "max_shift_px": 6
+    },
+    "H20": {
+      "start_y": 78,
+      "full_y": 86,
+      "max_shift_px": 6
+    }
+  },
+  "notes": [
+    "Fit only interior side hair below bangs; original outer silhouette/crown/eye and mouth positions stay unchanged.",
+    "Hold the final neck correction through lower strands to avoid a discontinuity at the neckline.",
+    "Only opt-in quality renderer; old game renderer and original PNGs remain unchanged."
+  ]
+}

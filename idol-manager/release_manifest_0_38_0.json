@@ -1,0 +1,1437 @@
+{
+  "version": "0.38.0",
+  "files": [
+    {
+      "path": "assets/agencies/ADOR.png",
+      "sha256": "b056da59a715389b514b3d2b2e1a365462e96a960bd57638b2fa69094e45e98f"
+    },
+    {
+      "path": "assets/agencies/BELIFT LAB.png",
+      "sha256": "7d60e7afa9ee6ebc7eeb812afde24e9b7a74fae553cf8116c83cf22005f1f310"
+    },
+    {
+      "path": "assets/agencies/BIGHIT MUSIC.png",
+      "sha256": "27feb86ab078ffbad74a0f542c3b502127dbed13e2c5cdd0eaebba5e83259bd5"
+    },
+    {
+      "path": "assets/agencies/CUBE entertainment.png",
+      "sha256": "9aea70e4a19aac40e44081b40a6d72a74ab85dfc82deca1c6080b0926e194284"
+    },
+    {
+      "path": "assets/agencies/DSPmedia.png",
+      "sha256": "bfda38e99cd897faa1f9013f0c0981ef8dbc9835f99d74f7da86f8ba95296c20"
+    },
+    {
+      "path": "assets/agencies/JYP entertainment.png",
+      "sha256": "038b79b14792845d73c30c7ce2d2750d9dae236759e32017189d5e5802a38aa1"
+    },
+    {
+      "path": "assets/agencies/SM entertainment.png",
+      "sha256": "e3ade810b8fb58561f1129310bac1a6dd30ee2330b20e6db2fe87c2c95b7880e"
+    },
+    {
+      "path": "assets/agencies/SOURCE MUSIC.png",
+      "sha256": "b91846d5a5ee63ff24472a7a8f3cc5502668630870ac12e65249434c94038ef4"
+    },
+    {
+      "path": "assets/agencies/STARSHIP entertainment.png",
+      "sha256": "7ecb68bdcdb1ba968f7b28238e8d829f44de4cefac96383e3e28f221af68e3af"
+    },
+    {
+      "path": "assets/agencies/YG entertainment.png",
+      "sha256": "a14c923e36ef754e08e5da36fbac7dcd556cd92aaba210ae8943be7c426957fc"
+    },
+    {
+      "path": "assets/audio/bgm/battle/CLASSy - Love Game (Inst).mp3",
+      "sha256": "46b3a7411afc25d965b7e5c1cb6f948380373ec23119c43413a44c8c5490b637"
+    },
+    {
+      "path": "assets/audio/bgm/battle/i-dle - show (Inst.).mp3",
+      "sha256": "555f3ccd216c25b6944ba23150c804737b019c8a2233a87a28b99b53b45a1bcf"
+    },
+    {
+      "path": "assets/audio/bgm/battle/ITZY - Motto (Inst.).mp3",
+      "sha256": "c946be4f89c9e5419e84ef0b9bb3f93108f59054e92aba7a7fc91b136aaa99c4"
+    },
+    {
+      "path": "assets/audio/bgm/battle/KiiKii - Go On (Inst.).mp3",
+      "sha256": "8369f0294c22e9c529ee5e8cf93a7ca36de42629567557c3ba7b591fca4f0ef1"
+    },
+    {
+      "path": "assets/audio/bgm/battle/NewJeans - Right Now (Instrumental).mp3",
+      "sha256": "352c59754c40257ad7e1af6284f21821f2b800e12324bd49e33a50c4318f393c"
+    },
+    {
+      "path": "assets/audio/bgm/battle/NMIXX-Tank(inst.).mp3",
+      "sha256": "92268f506e3509c79a2b2f37a96ad80befd38039a2b7a74f55f9237988360c59"
+    },
+    {
+      "path": "assets/audio/bgm/battle/RESCENE - Busy Boy (Inst.).mp3",
+      "sha256": "7ddff402121bf23b9d101384dcd10bdc189ff393c26a98d88c161808d9c038c1"
+    },
+    {
+      "path": "assets/audio/bgm/battle/TWICE - Candy Pop i nstrumental.mp3",
+      "sha256": "25809231a792f6022fff261c538d53ef3fa38f30d29e0c0942c7a668b5bf8235"
+    },
+    {
+      "path": "assets/audio/bgm/battle/르세라핌 - BOOMPALA (Instrumental).mp3",
+      "sha256": "9dc307882bb5815dda4c1a5342d38588cf08f51cf7ae2e151713deb112b58d35"
+    },
+    {
+      "path": "assets/audio/bgm/battle/르세라핌 - Come Over (Instrumental).mp3",
+      "sha256": "a3f53224905bdc43b4b2f753da177d1b484113b4e198ec59d71abcd440081121"
+    },
+    {
+      "path": "assets/audio/bgm/battle/르세라핌 - Guardian (Inst.).mp3",
+      "sha256": "f4bfdf9ae6df50270df80949c08dd1cadae5f8e32eca9d8b1adf627c4e91875e"
+    },
+    {
+      "path": "assets/audio/bgm/battle/블랙스완 - Odd Eye (Instrumental).mp3",
+      "sha256": "801aef729c0d6b9b233fa356d9cef118872eb829e1cad48b0883ff2a22e934f6"
+    },
+    {
+      "path": "assets/audio/bgm/battle/아일릿 - 빌려온 고양이(Instrumental).mp3",
+      "sha256": "19367536318e30118c8473c621d4fd8094dcfc96c7837ed2a24930dcf426007e"
+    },
+    {
+      "path": "assets/audio/bgm/battle/에스파 -Dark Arts (Instrumental).mp3",
+      "sha256": "d0088fad0670eede8d752a67f5e0256f85583d23ca2a20b27cce643e42ec1fa3"
+    },
+    {
+      "path": "assets/audio/bgm/battle/에스파 -LEMONADE (Instrumental).mp3",
+      "sha256": "3d367fb272334c4c23cd4344db9422197b5236448e831480834ba169f3df736b"
+    },
+    {
+      "path": "assets/audio/bgm/battle/영파씨 - GO AHEAD (Inst.).mp3",
+      "sha256": "b7b21e503316f89c27d4218a06230d09b6dedf3c43d67c8f7582e5a4e6f9f4f8"
+    },
+    {
+      "path": "assets/audio/bgm/battle/영파씨 - On My Scars (inst.).mp3",
+      "sha256": "700ba6f5819585d7d727a32bd350aeba536db180378fc81e241ec4dd857dceaf"
+    },
+    {
+      "path": "assets/audio/bgm/battle/영파씨 - XXL (inst.).mp3",
+      "sha256": "7d0b44143e342f165c1397f9db02187c1cc0c8bb90ed4664d9a7fa0e8b788fd0"
+    },
+    {
+      "path": "assets/audio/bgm/battle/하츠투하츠 - Next Chapter (Instrumental).mp3",
+      "sha256": "f0af7b0a853f146847363e3d5f88f4ec470ecacf2f468713427f9feb0062f60c"
+    },
+    {
+      "path": "assets/audio/bgm/default/Billlie - GingaMingaYo .- (Instrumental).mp3",
+      "sha256": "25c95237a32e3f75f9d68b3c52f93380efc39fb01769949e3effa30631bb9032"
+    },
+    {
+      "path": "assets/audio/bgm/default/Iris - WANNA KNOW (Inst.).mp3",
+      "sha256": "e41b193c797d8aa1536b66295c920449c42c29614529b7a27c69b7798e385fd4"
+    },
+    {
+      "path": "assets/audio/bgm/default/ITZY - DALLA DALLA (Inst.).mp3",
+      "sha256": "669b5809d8280632717376d34a054ba1aa54fd4181a35011f4009fccdd591f84"
+    },
+    {
+      "path": "assets/audio/bgm/default/KARA - Jumping (Inst.).mp3",
+      "sha256": "792043379424b147d82e26c1c7c0542a4e33f59148cc6907c81cd8f120fe2ba0"
+    },
+    {
+      "path": "assets/audio/bgm/default/KARA - Magic (Inst.) .mp3",
+      "sha256": "5e2c224ceae9e28a4cc21e1960ead55272d54c9f578a0deddf98709937ef864f"
+    },
+    {
+      "path": "assets/audio/bgm/default/NewJeans - Bubble Gum (Instrumental).mp3",
+      "sha256": "434b655e255faef0604f12a702bfc27dcef243fa3b64e41ad93e3912044b66f6"
+    },
+    {
+      "path": "assets/audio/bgm/default/NewJeans - Ditto – 250 Remix (Instrumental).mp3",
+      "sha256": "b8c4006580ddf1551178892706c44e3454a8f00d81fd72070764797fa66fde7a"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Blue Valentine (Inst.).mp3",
+      "sha256": "3bc0fb6d3ddb9e0755635f7630cb778a9546ed72a59084ad155a7f87062cd792"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Kiss (Instrumental).mp3",
+      "sha256": "508e5ccd996decb25c48ec922fbe969dac6d6a4b171bf3162f2b57857d65bda9"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Party O'Clock (Inst.).mp3",
+      "sha256": "55c5ff3882096c46f70ac5ae6a936f0436e6104be48a2b31acf88f0ecc207db9"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Roller Coaster (Inst.).mp3",
+      "sha256": "eb05b1e2b4a313b0cb35b02636dbd687372da81fef2faa89aa5ab25a213b89a8"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - 스프링클 파티(Inst.).mp3",
+      "sha256": "509b2dd1054ae1faa977d6210eaed9ddfdd8f7eafa1a56dcfa2c3ba28e009dc2"
+    },
+    {
+      "path": "assets/audio/bgm/default/QWER - Discord (Inst.).mp3",
+      "sha256": "c7523d034fb9996888edff109949315257584e815797af5e31b8053175aafaad"
+    },
+    {
+      "path": "assets/audio/bgm/default/STAYC - GPT - Instrumental.mp3",
+      "sha256": "bdaf586f9484df978e16e5a2078d7cae70c9c5fe90b7589103c4fc28863e5109"
+    },
+    {
+      "path": "assets/audio/bgm/default/TWICE - The Feels (Instrumental) 1.mp3",
+      "sha256": "27caee1422599f567ce3024bd078f60ef36838883e463e61967fa199863d0b07"
+    },
+    {
+      "path": "assets/audio/bgm/default/TWICE - ‘Hare Hare Instrumental .mp3",
+      "sha256": "2557313ab62505e501bf24ddea5d1284daa19f3be383c565533fdd1706c5be90"
+    },
+    {
+      "path": "assets/audio/bgm/default/다시 만난 세계 Into .mp3",
+      "sha256": "1876c9740de90997263c6d1638f0b07585ac4d6bbe493f04513d2b81492e6afe"
+    },
+    {
+      "path": "assets/audio/bgm/default/레드벨벳 -  Rebirth (Instrumental).mp3",
+      "sha256": "8be9008d96810554dd7850e792b8ba25f0f3d3d10c82818510281ca0df19b4b6"
+    },
+    {
+      "path": "assets/audio/bgm/default/레드벨벳 - Milky Way (Instrumental).mp3",
+      "sha256": "af32259526092f940ac1f0d1f51d6b0a5b20f54e9f638e5984561b30c3d259ba"
+    },
+    {
+      "path": "assets/audio/bgm/default/르세라핌 -EASY (Instrumental).mp3",
+      "sha256": "3ac185fb08c8defc5231bb7d4ee94b8466ca47ba5c9925ceb8be4ade6405a7d4"
+    },
+    {
+      "path": "assets/audio/bgm/default/에스파 - Dreams Come True (Instrumental).mp3",
+      "sha256": "02a69b9bdc0b13773fe64f473669bc7e241778fae52fefc1e67c33542d1c515f"
+    },
+    {
+      "path": "assets/audio/bgm/default/에스파 - Life's Too Short (Instrumental).mp3",
+      "sha256": "8792a9ff6603f708ca39c6cee5f91f8f025c9466af1aa3e2d4d82bbb1e9a5131"
+    },
+    {
+      "path": "assets/audio/bgm/default/에이프릴 - Oh! my mistake (Inst.) (Instrumental).mp3",
+      "sha256": "352b3147123bf1f1b7361b7b6d65cafb6b162d0813da2ed1ad88d3b7be15bf4f"
+    },
+    {
+      "path": "assets/audio/bgm/default/여자친구 - 너 그리고 나 (Inst.).mp3",
+      "sha256": "35851b845df7b83f842d667bb0b81ebfe9198d4c4a6e138b3acae5f1f68e45af"
+    },
+    {
+      "path": "assets/audio/bgm/default/여자친구 - 유리구슬 (Inst.).mp3",
+      "sha256": "44c6fcb72c8825d1c61d7758739a7ec08cc7b56cd0b04311d0b561f7bbc30911"
+    },
+    {
+      "path": "assets/audio/bgm/default/오마이걸 - Weather Diary (Inst.).mp3",
+      "sha256": "156d74f06ed25d417d2a37d364b0ebd9484a5137b794c9c30b788eb45eaed2a6"
+    },
+    {
+      "path": "assets/audio/bgm/default/오마이걸 - 다섯 번째 계절 (Inst.).mp3",
+      "sha256": "7213e107f124820bd85fd5854ad454fc8897482b3d3dc7a3b7bc02b91c78c6f8"
+    },
+    {
+      "path": "assets/audio/bgm/default/오마이걸 - 바라밤 (Inst.).mp3",
+      "sha256": "6a2f23b22ff9033ebab20801ab6e51b0ff71ddfffb6f915ecd4ae2c41a230381"
+    },
+    {
+      "path": "assets/audio/bgm/default/프로미스나인 - 달빛바다 (Instrumental).mp3",
+      "sha256": "b6ca56e54526f5cdceb200d0f394674c3046f2c3bc13ace613728392da48ea9b"
+    },
+    {
+      "path": "assets/audio/bgm/title/윤하 - 혜성 (Inst.).mp3",
+      "sha256": "060d15ebaeb366477b0fc49d3399061463997393342976f49473ca81b9402abe"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F01.png",
+      "sha256": "5e1fc31df31c9b761a42cd96ab4f4f580846bb106c71d65140a7f104b7fd80a5"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F02.png",
+      "sha256": "f1d4b138bf32226142be027b853feed5edac95b1b1f94f3918333fa2a0776327"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F03.png",
+      "sha256": "8723a73b967dc4c4df0a49839f7b2e7dede91b20d3fc29bf9ba0f3bd16458fa8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F04.png",
+      "sha256": "fe077874cc9c30316f1f6160f0cb9268efb4abfdb5ae32b1a79395e873cacb1d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/combination_rules.json",
+      "sha256": "8dee0eb52e688f5d112a282544474f3d3679c4cdd8ada4278475daafaa774600"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E01.png",
+      "sha256": "c0df54295a35883e859afbf2e48877b69a10a04f3a027b0f814a79ca933f7249"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E02.png",
+      "sha256": "e218072688679b1dca77e891b078b42a9e7ff59e02bffebd35e2da4e348322ef"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E03.png",
+      "sha256": "d58523bb3e92d2dfa8c843c2e9d1e7bf93ac65f2db137f565338536b1a3c13cc"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E04.png",
+      "sha256": "132b0655ff26d3d2eb744b7174f9e5b624798f9657f79c47757ca59aa9e25dd0"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E05.png",
+      "sha256": "57f4f1c50acb267e3ffc6f4dd7f5d7eb9009ae079e49d043d6802363e1288c30"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E06.png",
+      "sha256": "2885d8ca3d03661929df688a23eadfcd00a55b7abcbc157337b859b6992095e8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E07.png",
+      "sha256": "d96d7d76265e401f225e0d01064fd438edfae9c1b8726879e4b359d6997e1993"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E08.png",
+      "sha256": "efc28f16c474410273adc9d68cd637a781a21513b11cf2e086468bf3486d16eb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E09.png",
+      "sha256": "97b2285a12cedc863d900ab3e235da5b2f292ae71b06038cca1f672f2e38cd8d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E10.png",
+      "sha256": "39eb6c979d621901bcc133e06b34c0c78fa45315ee54f42f37f0d06a973210e4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E11.png",
+      "sha256": "3f155e8c4bc33e167e7a41f8dd330f9f65c8c787ab5c2ac1b61a1c075b5dc37b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E12.png",
+      "sha256": "e9b69d883f2c60de261c8318c251631b085656f6e3b0926b064023e87c4f1126"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E13.png",
+      "sha256": "2f4bf6269bcc95785b5d7e61f81de18cc9ee472c2771556984e11847f65e6d72"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E14.png",
+      "sha256": "7c075e5317a24aa199955c443036d98df3de6fd8aec7fa9ca5fdec9fbab35f47"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E15.png",
+      "sha256": "d074a4fa3fd00516d4ab57144b43628b882dc9e84ff8f961a667fd5282567fde"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E16.png",
+      "sha256": "3cb2ed8c5193663ec917b9b906ecf119ed0208cc03674d187dc269cd22594f13"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E17.png",
+      "sha256": "f6f3d75f49c6a4d574b6b6b1e0dfd72303045bed3b2a7bd4e7f7e3c5f2000e7e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E18.png",
+      "sha256": "225789a9eb74730d1ce5c080d1f77230cb8dc1850e296e16a498dbc03acdac4b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E19.png",
+      "sha256": "35930791ea92c6e966cba85f590b80d87c2e4c08e58b0bcaf96dcb6d585a77ce"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E20.png",
+      "sha256": "0cd2d1e5686bac81372c41c05cb3a8ae6af10fd5e0e6b17c4cf19d76aac10f7e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H01.png",
+      "sha256": "437c902800aa552f9bdebe8423f0957393490152c8a2335f4d6a0d347f0edc82"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H02.png",
+      "sha256": "158f4d3ce6f572088b4c258688591d447561b53dfae7f306e09c4b51afcc617a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H03.png",
+      "sha256": "27893f3506918396e0e50fa207b7eed9323d84bb5f40c9ae22bf6e2feeed713d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H04.png",
+      "sha256": "34ede238b8e99c7ce30c4a7796a503b378406963865aadcf3d1e6bd4f6e705d4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H05.png",
+      "sha256": "5341830ac78dbbbe0055b2dbdf4d26007522017b58e327a316d81fd259d6ef29"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H06.png",
+      "sha256": "72ee365d983f5991e075d4fb4181540b81766aff353604f3f5f84133b598ae91"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H07.png",
+      "sha256": "30400e061fa2fa83204f2e9bc889ac74107d7168eba92dc26ffe44df04764713"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H08.png",
+      "sha256": "50a82e8da7ba687a14278a4f23d25f7021a934129b3ffeb6fe7ee5fd3da8d1a4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H09.png",
+      "sha256": "c046eebc88bc2a0fe0f7877714c8c08d638a5c7d794d2c70257bae99b984f958"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H10.png",
+      "sha256": "a55fccd489fa4df813cf7ab9d37323ebc42f83817902498a1648d85c0845a732"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H11.png",
+      "sha256": "cad2a9e1bf90b0b2c8eae36c151bc40b24e5774f74803ed300b68dc62c8d9ab4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H12.png",
+      "sha256": "5bbeab44cc4f452b575fc60e796ce5635dfd74a492c6da5b6cc03a4afe0af27c"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H13.png",
+      "sha256": "b7db94b4825bfe2f92b112e88e0c74550f2599fcd52dbb0d23eb274a4633e46a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H14.png",
+      "sha256": "6e46863c8ee6907d91bf6dbad7664b92bb7865bb6aad649a1c85cd56cbca7ddb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H15.png",
+      "sha256": "56d3fc14d0c9556c0642a69bb970d54e2a64ef5a9977e54207a132197b94e468"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H16.png",
+      "sha256": "fc5f34a9a63978287b4f7c05abd454330c950cc1190cdcc7adcb1c216a9babf6"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H17.png",
+      "sha256": "f4ea0d55cb9870a95f2edbf74f2787c4ab00d42fa02abceb7695ec2e7c82d3ed"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H18.png",
+      "sha256": "dcdab7335c04dc88ddfa3c9925eaaa13c6c10f09427d82fb385d25f14083784d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H19.png",
+      "sha256": "84f7c38dc00321874e02540109062867a53510178acbf9ef6bc05ed12e6cdfaf"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H20.png",
+      "sha256": "1f49413a1e3408feec6e14f0fc986e16ef50a16459db1d42f326394786ae453d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair_fit.json",
+      "sha256": "8002bd36ab0992f4b9b8ce7ad3396e948acd78eb5aa4828bbc39862b8d6aa0f4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/common_costume.png",
+      "sha256": "141c9a0990d9ea40deceb15f9a4eed8c934a85e21384565da4753ea09909a1e8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E01_iris.png",
+      "sha256": "5d02079d1de0bb064a6961cbc77fa84e3cb8d997f2260f0866a5bd70d2aee25f"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E02_iris.png",
+      "sha256": "fec629caf3297ae16f463201c307ba98b3ee4f24841eb588ceb96ae67e02f76b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E03_iris.png",
+      "sha256": "212209045cb38b837418b47222724e6a791f69d2398d2bafca7c95b6e8bb121e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E04_iris.png",
+      "sha256": "8d73760d48c6082475bcf63842601644a6ed8db477410eb4aaaf5576701d2ee8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E05_iris.png",
+      "sha256": "d4af9d880c128576da7730776f5b68fca295cb294408db9d8e0537932632e4a4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E06_iris.png",
+      "sha256": "f3ce41494c262cad47cca2fd61007c3065455c136d9ba5d6d4f2d0ad9c3b6936"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E07_iris.png",
+      "sha256": "366484f133db2e8c20992471256d17cfb43044f63f64a56f877bbbffca0d8103"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E08_iris.png",
+      "sha256": "bad15f6a69996de382ecdf7c9cba02f4ff8002684986efa8bc337d35fd989d2d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E09_iris.png",
+      "sha256": "73eb47c1fe3534394fb78239ce8140fa8d8488721df3188133a9eed6ef6aba8d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E10_iris.png",
+      "sha256": "be9c4b2ab21d474cd1357ee7a910f372b416823f3a75876c6e9543293506a756"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E11_iris.png",
+      "sha256": "a368db4cc2469d5214fa510f58e1de2896ed7e93910766a866112d5f567aa83c"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E12_iris.png",
+      "sha256": "96315125494e38f31de34ab3bc96c87a5042319ecacc7677bda9fd1ddc9428b5"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E13_iris.png",
+      "sha256": "887f50ae22291ae7b947f6c26bcbfbc69dc2641ddeda8377867047aec61bfe61"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E14_iris.png",
+      "sha256": "4203f2bccec4140ad9e17d3865d680fa48461263f10e60b30fe5fe56c0557df1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E15_iris.png",
+      "sha256": "b351894969d7dc785bd0bc208571fd3814e9b13002992eda17f905755ae1c861"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E16_iris.png",
+      "sha256": "d91ddec5090fd32477e87d74290d45eb4795e0d9c6d243478464ba7896a4c05d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E17_iris.png",
+      "sha256": "1246ee87aea651339dd1d37d469d48ca7b5af2aad7320b0ad20c8fe6d34f6587"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E18_iris.png",
+      "sha256": "29c252ec647b8a00bea0e2c7bbf9a6eef9b9fa3ed93157baab8e6a6e35ffd344"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E19_iris.png",
+      "sha256": "ed74732a66b1b342c371538458060d3a81d0020c035975b76799dda27f2fbb5f"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E20_iris.png",
+      "sha256": "212209045cb38b837418b47222724e6a791f69d2398d2bafca7c95b6e8bb121e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F01_skin.png",
+      "sha256": "3882ddd41b10aa1fcb0d719cf417198a2fe47a21bacb4788cd4a62ef6b7cbf70"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F02_skin.png",
+      "sha256": "0b1102e6e7f02bb3fb3187d2c3a4ffe5e5d4f23aabf497194cd3fb19bfa126a1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F03_skin.png",
+      "sha256": "3968dc0d0ac09ad82feab55b5b20b60f29fa411b713a445139f92c5794564105"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F04_skin.png",
+      "sha256": "13ce326a8c1cd610b9e1149b3817d09e7f8b3b10329c5bd91228dac9968c0c1b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M01_lip.png",
+      "sha256": "480d9f01b86c43c3d31715b916228f02d4addd6ccb89e195f47ec105a4221ac8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M02_lip.png",
+      "sha256": "e6dd3ce37adb4ff452f3fc7cc37b8a8fcc2f002086fb3dbece07b6e4926d8009"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M03_lip.png",
+      "sha256": "03c7ef3db5c050959ff74bd09e79d767e08dd611d0ead3149067711471b5651b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M04_lip.png",
+      "sha256": "63c82e66f7e8835951245aa0835c70c216cb2a98afda290a03c082ba21cb3204"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M05_lip.png",
+      "sha256": "58c4a8f6ea033274cd3262285e732c1171d406dca2f313db2773937d85836313"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M06_lip.png",
+      "sha256": "c027cba6838b136833e85a6de4b2037e8d6a8a5e6bdd2454a617afaf3b3a2518"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M07_lip.png",
+      "sha256": "965bf39e1364b91bad4e926ffc8ecd2fa20bee189b06998e4350912be609715b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M08_lip.png",
+      "sha256": "cf76cdaabb87408db7c896e8d974056fdd6ff2eb8d6ff661f458a385a97bd6ea"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M09_lip.png",
+      "sha256": "85098cdcb1e2b2b85c3879380f167fb6972a40644224f7060ef41b30e68c21cd"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M10_lip.png",
+      "sha256": "93e2b6712a95b2ec5e92749d28d9eca040583891989cea1aa7f8bd02fd5f2e5e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M11_lip.png",
+      "sha256": "c19dce7cbf88f27ffc6a111a0d03c991340077e642d8d1d87f8c5388c76a059c"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M12_lip.png",
+      "sha256": "9669a939c983ed62454367e088c22caa2787276cec2f620fca3dc3f1040504e2"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M13_lip.png",
+      "sha256": "cb17fd14b79747482f8e455a0950dcd6750cdba4e9bd8bd3d8b3910a5e2065fa"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M14_lip.png",
+      "sha256": "b8ff3f6237f7c5ebec9db36fa3851edc71f4f7f9ef7e91eec9317ca7534d7075"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M15_lip.png",
+      "sha256": "1f5fb651d786f4a5c450a392fa9d0f2fffe0871048123db4b4611c3b9cbf75c7"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M16_lip.png",
+      "sha256": "02a39ae8cc62057c624d627b92d7cfeeb4e5daae5b1b14a4b0dad1beb28dc1c2"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M17_lip.png",
+      "sha256": "2e40e5910e913fe22921c990c9d6681d3172ff5c7f1b0373c846466f76a02aba"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M18_lip.png",
+      "sha256": "a4ded0efbfcf9dc30bc3f345b28904658f5c0e51cd4c03a300edb767d175bcc6"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M19_lip.png",
+      "sha256": "ff1fb8b0700a45f28c969fca99db1f50cb09786df6675d05639048477b1a9f42"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M20_lip.png",
+      "sha256": "eef65affd85ce79b46ea2cf9cd11d7813e3418369b03b38d81dd0c4a5a926edd"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M01.png",
+      "sha256": "fc78d01a563c88de4b8a852a645ffec2725cb9b59782349afc658d639dd449a1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M02.png",
+      "sha256": "f7ab7879670c81e4fd9028381c986ec99b52179f62dfd992c7400bc8234b6063"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M03.png",
+      "sha256": "c036741219ea835af29a3365bf56bc0ea3e9ad4d8764e16baa7b11792c7f624b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M04.png",
+      "sha256": "6b26cc8714fb81912974cccf0fa17f7fae029a666146d804fdb1aaff40b98fa7"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M05.png",
+      "sha256": "265292a4f5bc46ca9a85206d31d6f706316a513e8e5f6d99563e8884a20c64ca"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M06.png",
+      "sha256": "5afcb0536390f30099bbc46a00baec95c5adf2e7456d2591a4a32d29d62de30a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M07.png",
+      "sha256": "732591ed0c16c14d8c22a127e0fa30102f3104f2d044e4ad80412e6a732e1c70"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M08.png",
+      "sha256": "b9a946eb4732801c928fc94c5a8800e793cce6a11c86ddf709dbef5063cc371f"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M09.png",
+      "sha256": "6e57da2a2a67d1e1377373c580a7d43f6806bd11f4dd807d305754cdbf17e7e4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M10.png",
+      "sha256": "cb98b51809f58552c82060f498a05165e8d6abdd6ff68341db6c595941b73422"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M11.png",
+      "sha256": "55bbd7701ab626591335a16e0684a1da41ae71406a8cd5e641b095158f28cad1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M12.png",
+      "sha256": "f78326a9905631ad03e434fc2b48e7fc1e58272fb7227fe88ee11f33ebe6cf3d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M13.png",
+      "sha256": "b4df952605a5e7b34261ea865fd81359562840add04d216a50b95834e70ac473"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M14.png",
+      "sha256": "a933d6ae6a8b5aa48cd39be6bad66e73691ff81e43628dbb0910abe81f51b50a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M15.png",
+      "sha256": "3226795a9e1cd9a1b3b946b12eb90a36ab25a68d4ab73bf6e165fc03903e1b77"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M16.png",
+      "sha256": "4bd77ff7ad6057f6d8c932413fc673be150f1aa58f00d9476695dd69e7fc75cb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M17.png",
+      "sha256": "092d89e7685f5231838a84a6c447c9e910c51e4b9612c2519bddb504b164dce9"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M18.png",
+      "sha256": "9a48863133f3fbb5467affc0470a445d34943db00c1efaaaf9da4d2d0b391feb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M19.png",
+      "sha256": "6561098da33f098efb020378c4b881ecc974623ff2e70b1959a82612b4cc1cff"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M20.png",
+      "sha256": "836013458a7bbc3c7c566ddb97b79efe8324fdb9a64fc993990112cdd8fd0491"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/palette.json",
+      "sha256": "b02e0cfb94a444d8d2ee77ee7b63090cf0c25e573ab88b08ad1d7c77ed67932e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/parts.json",
+      "sha256": "d688dafc0b3a727388a57a0836cb7bcb7915d1af5217e76ca663806d67b967e3"
+    },
+    {
+      "path": "assets/title/logo.ico",
+      "sha256": "f7a3fb17877b019533bc594d4a4f417e26dd0dbba06386c684468db94fb1913a"
+    },
+    {
+      "path": "assets/title/logo.png",
+      "sha256": "d410b4293241985a6c191ca8ca539a4d184734a9407f6ad6b82ccf7ee7dab023"
+    },
+    {
+      "path": "assets/title/title.png",
+      "sha256": "139abdd05cdf27780b8d5c1025bc6cad33b707d41dbe7161697adc766fe39e5c"
+    },
+    {
+      "path": "config/annual_draft.json",
+      "sha256": "2d3ff4a0f714cd8ea4a63618789d2084fa0c08ec4ba03a35b9d50fb63e276b41"
+    },
+    {
+      "path": "config/development.json",
+      "sha256": "316648db7573b4146aa98d06874220975b7a57c8ac8e2be0a9061b9e4a35c884"
+    },
+    {
+      "path": "config/finance.json",
+      "sha256": "9c9297ae8d0e19e6ae244fa9e0c2e86adb47c850644d3d5657b3838b494b117f"
+    },
+    {
+      "path": "config/generation.json",
+      "sha256": "d6344c659389549eaf655a14674b039e113fecd0aa0c8f5c25bbbe6af547f758"
+    },
+    {
+      "path": "config/season_schedule.json",
+      "sha256": "2b6deed8199540554eba8fa07cb0914d58e3de935d52c1b1e9794d8c55030715"
+    },
+    {
+      "path": "idol_manager/__init__.py",
+      "sha256": "b58aa16b897a52bacde9037c78f841503db8c31c91a2f931059239e4955fa3f6"
+    },
+    {
+      "path": "idol_manager/agencies.py",
+      "sha256": "f123d761f772ac36c10db32f8f1dad3f6a26234681d9bc2f0168cdaa91ad1d67"
+    },
+    {
+      "path": "idol_manager/ai_policy.py",
+      "sha256": "542bce75cae8657156bf7a53da5c36f5e8b3067eed12518e0f40d6a2780d8c4d"
+    },
+    {
+      "path": "idol_manager/ai_trade_schema.py",
+      "sha256": "a9fa93f41913b06f3f111fc5b68dd2f09b30687bbe061bdebbf5702d67780e52"
+    },
+    {
+      "path": "idol_manager/ai_trades.py",
+      "sha256": "2c1707cc045fa4eb9351dd1418e595d47658b53e7db093984231e90469623ee3"
+    },
+    {
+      "path": "idol_manager/ai_training.py",
+      "sha256": "d749fb2dd5d5b53aeb3ea2b8c2fe312b8b2ce8883873452f825a0f6dae64a8cf"
+    },
+    {
+      "path": "idol_manager/annual_draft.py",
+      "sha256": "cb398e93eb54b3480ffd8bd5b47164d0dc4fdf46d00ea1484251b4d4ddc76748"
+    },
+    {
+      "path": "idol_manager/annual_policy.py",
+      "sha256": "d83155d87182fee96fd8befdb688bd96522dcdf42d5f3bb2549eeda754d51f87"
+    },
+    {
+      "path": "idol_manager/annual_recruitment.py",
+      "sha256": "09653dd7ff286d6b30c6760e4d80ecb63cebd9a64995b18cd325d4406c6274b3"
+    },
+    {
+      "path": "idol_manager/annual_schema.py",
+      "sha256": "ffb3b9393e6fb1a9fdebc99f4932323d4ca69dbfe142667517a2f919764d9857"
+    },
+    {
+      "path": "idol_manager/app.py",
+      "sha256": "47ce1371a81832fa489d2598620851457738327effffcfc0aa227bb594d24c0a"
+    },
+    {
+      "path": "idol_manager/awards.py",
+      "sha256": "f3dafeb73bea54c91baf5c4dbc69dd98b9240134239d890da70fc5e47cbc9d0a"
+    },
+    {
+      "path": "idol_manager/bgm.py",
+      "sha256": "fc97f95e500f1b434d9261c9fff90524c3204b00f7bab4394695f95b0fb14766"
+    },
+    {
+      "path": "idol_manager/bgm_backend.py",
+      "sha256": "c5ee475ec04da65817c923639fc4acf354b7cfec39e573c4f442ecc5d7f7f8aa"
+    },
+    {
+      "path": "idol_manager/bgm_catalog.py",
+      "sha256": "941c336b62e461646dedc8644d40319756d4b2357bb9ca7e9cf100cbb87e17be"
+    },
+    {
+      "path": "idol_manager/calendar_service.py",
+      "sha256": "cc6018ee3054e621db8b4ca77e7463fffd2bbb1a49a8b246addddf2e6adc84f7"
+    },
+    {
+      "path": "idol_manager/catalog.py",
+      "sha256": "22341683251fe69afaf9cc651b03ea222beede2ce2a2eababeb5f435857df735"
+    },
+    {
+      "path": "idol_manager/coach_schema.py",
+      "sha256": "72609f11578b0321f8ea81214f1ccfd02cc105dba69b92bf2e93d3abf7fff25d"
+    },
+    {
+      "path": "idol_manager/coach_service.py",
+      "sha256": "bb5505cc03932d1ca1fc540b485a2469d91bc8d26b7e939adc26e94835adf81f"
+    },
+    {
+      "path": "idol_manager/competition_actions.py",
+      "sha256": "4a3697694382dc34afb62e79ab5cf3cdbd2d61bbd51e323f4a1e6c65a848922b"
+    },
+    {
+      "path": "idol_manager/condition_rules.py",
+      "sha256": "647450f78798e6bb3e846d00d383067c59c17ba47e12404f892537c5dafeed02"
+    },
+    {
+      "path": "idol_manager/condition_schema.py",
+      "sha256": "71aee1ddf35ecf891883b1a29b9652f56493acbabf8ba57f7708d9266a1ee637"
+    },
+    {
+      "path": "idol_manager/conditions.py",
+      "sha256": "5897d40c8920c41ff4a220355c413f5dc448ebb3079b684307beca05a6fff005"
+    },
+    {
+      "path": "idol_manager/config.py",
+      "sha256": "e67811f383ba0dc04126a6cf5dcceba3bc36f8aa6ff5bc0d6e6047ce34d65bbd"
+    },
+    {
+      "path": "idol_manager/customization.py",
+      "sha256": "c666f11cb1f1d189f6dd09ef55425e043938be717cf5367c8d6a2ed9e72a9cb7"
+    },
+    {
+      "path": "idol_manager/database.py",
+      "sha256": "6afa09879c9ddc9b0243f4922104f8911abf97f766e2126511e1b7c90c575389"
+    },
+    {
+      "path": "idol_manager/development_rules.py",
+      "sha256": "97248feed724ed6270831217209e6909e89e9a8beddb81eeb3819cbf5d5b17cc"
+    },
+    {
+      "path": "idol_manager/development_schema.py",
+      "sha256": "02298507c837c6ebd52e26e57d75dcff15d92ff4a2efb8ecd337c3054ec20bfd"
+    },
+    {
+      "path": "idol_manager/development_service.py",
+      "sha256": "07a2f35cf3bf71fd2676891f4e40e4d75dd313618d09d1491bd63f8de58998dd"
+    },
+    {
+      "path": "idol_manager/domain.py",
+      "sha256": "0dca2917c2293cd0ac32fdd1b3964ed9830375597fabe334ceb239c21c39ffd5"
+    },
+    {
+      "path": "idol_manager/draft.py",
+      "sha256": "c3fbd72f9fb76d6712b607c041313b52cf29f8027c7dc94a6d4392ca95232db8"
+    },
+    {
+      "path": "idol_manager/draft_estimates.py",
+      "sha256": "a7a69fcc4e4cf84fea5d49e121bced97c4b3d70757912d5ed4e35e506da91af0"
+    },
+    {
+      "path": "idol_manager/draft_session.py",
+      "sha256": "04987a24d139d1caf36daf4bdcb847d187610c699cacb132a337fdd337497f4f"
+    },
+    {
+      "path": "idol_manager/fictional_identity.py",
+      "sha256": "75daddfb1c118680194256733a688a359bc3a1a319cb450f1c4f727ccd7d8f47"
+    },
+    {
+      "path": "idol_manager/fictional_names.py",
+      "sha256": "770a286f7a0dda5dbf11d55320518aa36e3e2bd4954480daa452d5f70d92cd14"
+    },
+    {
+      "path": "idol_manager/finals_schema.py",
+      "sha256": "cfc1cbd4c56fc2be9b7f4c59b2935c4c5b08ae91248d59c7c0cb4ba2a010233f"
+    },
+    {
+      "path": "idol_manager/finals_service.py",
+      "sha256": "24e6b38e4649e54abccde1444acebe0152e3e225248ba12e49a64ebed5800358"
+    },
+    {
+      "path": "idol_manager/finance_policy.py",
+      "sha256": "e072abb007486277a2394271131d860ec2d54a3c1d95f6c56df7e1c8d5675e6a"
+    },
+    {
+      "path": "idol_manager/finance_schema.py",
+      "sha256": "b70be90afec297fece6b4919cc56523008d4d1d8a2b29c675900c4276d91d494"
+    },
+    {
+      "path": "idol_manager/finance_service.py",
+      "sha256": "01ce44c3853f8f05479aaba9414d49778de5bfc6f55665821fab9367513e19e5"
+    },
+    {
+      "path": "idol_manager/founding.py",
+      "sha256": "a5b7746d277d53c7cc9f772173ad4857e775c49572f84573a9899e82d9d2e540"
+    },
+    {
+      "path": "idol_manager/founding_schema.py",
+      "sha256": "e11c4e46919bc44253d9dca45258c491c37f89f5ee4a8c379cc323bf35ed57dd"
+    },
+    {
+      "path": "idol_manager/franchise.py",
+      "sha256": "880e47b3c1f40237f8ae11c763de2286f659575431db62bcac4e8029aa848484"
+    },
+    {
+      "path": "idol_manager/game_clock.py",
+      "sha256": "024c04d45cffd92000852a3914bf8fcf0ca8722ca2bcd73eb6eeba22f749dd7f"
+    },
+    {
+      "path": "idol_manager/health_rules.py",
+      "sha256": "a28814a870ea1876d41555655ddcbddc9f3daeaa6e9c75250add672c50465b9e"
+    },
+    {
+      "path": "idol_manager/initial_setup.py",
+      "sha256": "108c147d6c27cb138d91afff60fe2bd1ba9e2b448915bfe7706cf42a2f8f8dd9"
+    },
+    {
+      "path": "idol_manager/judgments.py",
+      "sha256": "61535c8cf6a88b8474d749d53553d0d5ed1b562cf572ef330d50c26a8ecf2aee"
+    },
+    {
+      "path": "idol_manager/korean_name_data.py",
+      "sha256": "bf8c81ba9d39a861192c49fce973bdae6afe47bad482043ed0d148fd3abd09a9"
+    },
+    {
+      "path": "idol_manager/league.py",
+      "sha256": "ab347505435e4402b3a3243ad87f1491e48078720165d838f58f0c45625184d6"
+    },
+    {
+      "path": "idol_manager/lineup_planning.py",
+      "sha256": "2af4aa4f98b6db358b35c7f9e366d1db6094dde8e6df8448649a608cbe156c23"
+    },
+    {
+      "path": "idol_manager/maintenance_ai.py",
+      "sha256": "a999bc599776e692a553f40b4c5fdd34808a85b677fb835947f7624a24af6226"
+    },
+    {
+      "path": "idol_manager/maintenance_conditions.py",
+      "sha256": "c92294aa4d1ffd5677cd013a596050005e9cbf63f361be95aadb711de0fa1e36"
+    },
+    {
+      "path": "idol_manager/market_payroll.py",
+      "sha256": "69a2e1daef2059cb875b2253e4be8bc2523c24451e858e8eb76215dfddd78c56"
+    },
+    {
+      "path": "idol_manager/market_rules.py",
+      "sha256": "ad3e9d5bd1c18e3d93e302f61843369ceb647567debaaaf9716a0f839918f46a"
+    },
+    {
+      "path": "idol_manager/market_schema.py",
+      "sha256": "c87b5583fba13348626450bbb290c3bf626b58247b5538d895b0be1a88451769"
+    },
+    {
+      "path": "idol_manager/market_service.py",
+      "sha256": "d89ee5312cf9a0f374c1e3c65af89ab219e3fc1bc273a6fc7f2c1deab9b38a8b"
+    },
+    {
+      "path": "idol_manager/match_engine.py",
+      "sha256": "dca3ed60fe7f003af1b10c144811b970fe35728777676428f6d5571908883f16"
+    },
+    {
+      "path": "idol_manager/match_policy.py",
+      "sha256": "1446748f168e85103193a631271bfa3d3372a5c3dbfe36e579d33fe09d5bc074"
+    },
+    {
+      "path": "idol_manager/match_replay.py",
+      "sha256": "e7373e1cdb760c8317b73a8433b50a22e4b7ddde94aa861f9e3efc2696a5a819"
+    },
+    {
+      "path": "idol_manager/match_schema.py",
+      "sha256": "0860ac14c36ad5080abafc3654e4b20924f8d41a2a983451a008fcbf12536207"
+    },
+    {
+      "path": "idol_manager/match_service.py",
+      "sha256": "eec9e29ffc16824397f01de69e86d688149538ec0cae50699c1cc05f058e483f"
+    },
+    {
+      "path": "idol_manager/match_types.py",
+      "sha256": "2549d337e0881fb204897fd7b1cce729601a3cc4a335616befb10784c02727bf"
+    },
+    {
+      "path": "idol_manager/migrations.py",
+      "sha256": "25a50a4a3de557134c3a11ec00a3949b4950a370e38c5e478a84b1a1ac864be7"
+    },
+    {
+      "path": "idol_manager/offseason_policy.py",
+      "sha256": "45dd7bbdb346b2c10965ce46a8dabd0243565ef68527abffc5706bd3b4661327"
+    },
+    {
+      "path": "idol_manager/performance.py",
+      "sha256": "343e4585ff9cc60434596711f1a9f93e52da34ccf8372d75cc93dc74c376ff1c"
+    },
+    {
+      "path": "idol_manager/pixel_art/__init__.py",
+      "sha256": "c148028f8cd3b04adb23ec9a0bb4ccd3f5fddc562bbddac76d42a63083275077"
+    },
+    {
+      "path": "idol_manager/pixel_art/combination_rules.py",
+      "sha256": "da8751faa422ad72c84ad377507d585ad219069996aafb4b295261d49eeb55b8"
+    },
+    {
+      "path": "idol_manager/pixel_art/renderer.py",
+      "sha256": "6ee4c3d85092e9344553546681a057495f7f19e444c7967f21910780787f86f3"
+    },
+    {
+      "path": "idol_manager/portraits.py",
+      "sha256": "2f4ff5d899884363c8e76c2b8181813034bcc742a1d3ac9d428cd7517dd21490"
+    },
+    {
+      "path": "idol_manager/postseason_operations.py",
+      "sha256": "6322b9a056a4543002d52bcb5184863ecc2ea1b9942f489886042d5104c3a33d"
+    },
+    {
+      "path": "idol_manager/profile_biography.py",
+      "sha256": "b705203de1896a3b1b6f55b722b570670ac1fafe8142e4993e88592ed482dbcf"
+    },
+    {
+      "path": "idol_manager/profile_career.py",
+      "sha256": "3790386b653e531ce8451925887b95b4709a3ebf5f191cbf3ee30a1eb5f7ed7a"
+    },
+    {
+      "path": "idol_manager/profile_condition.py",
+      "sha256": "21dd0f12faba88cf4f254c7af44d08b0b1b701ed8c819badf5ceb8d4c212fe63"
+    },
+    {
+      "path": "idol_manager/profile_service.py",
+      "sha256": "1d41333640d4e9b901fc0f4e39bf785a1e6ec272a7b5535969047954ff4d3e30"
+    },
+    {
+      "path": "idol_manager/records_read.py",
+      "sha256": "30f70e17494d90f8b082e326613c53e154ed69744832e0c78e6d136315dd217b"
+    },
+    {
+      "path": "idol_manager/records_service.py",
+      "sha256": "481c4d30b544420f3a35c1832b0a015771c155a5b4fed2881335da3d416dec95"
+    },
+    {
+      "path": "idol_manager/recruitment_philosophy.py",
+      "sha256": "62cc531e777ba526fdf2a168f5b77d41e7fb2d6f2c79f879d2b07b5dd13f3c7a"
+    },
+    {
+      "path": "idol_manager/recruitment_policy.py",
+      "sha256": "5adc5c4f3810402ecb69d3cad369d6e7140a3c9a1db507627c69e891696d1062"
+    },
+    {
+      "path": "idol_manager/release_runtime_check.py",
+      "sha256": "ccf1330aa70ac75e6e554e3daaa5633c6bfbf63378a9e323782594f85696ead6"
+    },
+    {
+      "path": "idol_manager/retirement_policy.py",
+      "sha256": "291e8ae507331590c7892495f7e833518c87c60c434fddeba467fc0b8961522f"
+    },
+    {
+      "path": "idol_manager/retirement_records.py",
+      "sha256": "f98bb0a32d815d1dad04e79d820de6f1fface14ccd3ab466b014eb3514a3fdbc"
+    },
+    {
+      "path": "idol_manager/runtime_check.py",
+      "sha256": "607f88c06b3ca8be8967bd60d61e3c9f71c376aeb0499fdb1ef4385bb87193e5"
+    },
+    {
+      "path": "idol_manager/save_preview.py",
+      "sha256": "5ced8a14a93cf70eea2d0c4a96bd6f9573dc5147973a01f970e44d0f7d444773"
+    },
+    {
+      "path": "idol_manager/save_slots.py",
+      "sha256": "82ce44fcf441e496f5be60c1159f40e72e182155680354f43217b90e10d4f3dd"
+    },
+    {
+      "path": "idol_manager/season30_schema.py",
+      "sha256": "87bbdb78ad9fa6c3de83e55ec360cd328401e36d952e5523e8d76ee3eb589e55"
+    },
+    {
+      "path": "idol_manager/season32_schema.py",
+      "sha256": "c3025dd78c853bcd38de8f6c93fb7d229d5a71fd506415cbd70e56fb280ff0ae"
+    },
+    {
+      "path": "idol_manager/season_schedule.py",
+      "sha256": "1efced0abfa87d10a5d93883c8fa7cc0805be75cdcaa1d42eea50a818b411ace"
+    },
+    {
+      "path": "idol_manager/service.py",
+      "sha256": "1d5854ded6a3676695479ece4020fa6baf0cf7cf0372d30b7b0feb3504a42e00"
+    },
+    {
+      "path": "idol_manager/special_engine.py",
+      "sha256": "1653f3e64c9b0c7ea76d7a0dfa61fe2093b699c8b65ac87714e64a798ad2f5f6"
+    },
+    {
+      "path": "idol_manager/special_policy.py",
+      "sha256": "2fcf27dea5af934f52ee488b5928abeb145ac44f8c064c07812aae1c148c63e3"
+    },
+    {
+      "path": "idol_manager/special_schema.py",
+      "sha256": "ba174192d45f3b0c39a22a29ec465f6565222051f82873fe7314d86dab45f428"
+    },
+    {
+      "path": "idol_manager/special_service.py",
+      "sha256": "553a742e7e3143cfd4b69dffa31e9f7e139d035d6edfc7afd511f5c961a20d1e"
+    },
+    {
+      "path": "idol_manager/squad_calendar.py",
+      "sha256": "dbd42514f9a13b3bc59d9cb5afe0372b9374299a183127358113d56bc0b6207d"
+    },
+    {
+      "path": "idol_manager/squad_policy.py",
+      "sha256": "bf42353bfb626968f360cc41c5aad14f48329b03e387c3a0dba333bcd29ebe27"
+    },
+    {
+      "path": "idol_manager/squad_types.py",
+      "sha256": "e61e029a932785651e48d06d95479a6f86fa6f4165cf739d853885def094bcad"
+    },
+    {
+      "path": "idol_manager/squads.py",
+      "sha256": "258f9a8ef7dd5c923fccdb53f81d48cea9eacd197d710d2b070c9e7e90fe46e1"
+    },
+    {
+      "path": "idol_manager/start_controller.py",
+      "sha256": "c7e6bcd71bc5984dff6523a0d8f00dd27cc77d4d97581a55798b1abd9f8ab661"
+    },
+    {
+      "path": "idol_manager/start_runtime_check.py",
+      "sha256": "731558a1acc2cc73a44b5ec41ff44282bb9e38a96072a31d51188f2cfc7e3446"
+    },
+    {
+      "path": "idol_manager/storage.py",
+      "sha256": "3ded6cf939405a255a141bc4a69b99c24b12a2ca0f82f863ba024c3a75bdc11f"
+    },
+    {
+      "path": "idol_manager/teamwork.py",
+      "sha256": "15466258026bd64f5fc6293aea1a9c2f5e742f78c87122d46b32d75195e6c472"
+    },
+    {
+      "path": "idol_manager/trade_policy.py",
+      "sha256": "615c9b3b9713a361e03ed1a3e68edf717da8c1f89f07dd5d5f0927e2113ea30a"
+    },
+    {
+      "path": "idol_manager/trainee_policy.py",
+      "sha256": "4833a4f9b7e9fb09a61f146a026f54fbdc215cf5fd216e0d748d9bb32460706a"
+    },
+    {
+      "path": "idol_manager/trainee_recruitment.py",
+      "sha256": "c2e52fae19593c2a43c5277e1974b9f9f1aabc690f1c46c6d577b8dac356b8a4"
+    },
+    {
+      "path": "idol_manager/training_policy.py",
+      "sha256": "e6a31f247e0b96e6776cdadaa59295d26bede1dfc89d069bbbcc6d04379c5ed6"
+    },
+    {
+      "path": "idol_manager/training_service.py",
+      "sha256": "1c4697ba8b404b1c43946d611c64af046388113afcaa37deb54f05553fcefb42"
+    },
+    {
+      "path": "idol_manager/ui/__init__.py",
+      "sha256": "4e4f855ea48a7233f520962bdb356cb3e4ee2853036c56146026ace0909589a9"
+    },
+    {
+      "path": "idol_manager/ui/agency_table_layout.py",
+      "sha256": "7c776c42e041dda5fc37ee180b677f21ef53593e2b7405fc0669227f03ff7a3e"
+    },
+    {
+      "path": "idol_manager/ui/annual_page.py",
+      "sha256": "6fdff1499c38221e4e349d81874014cfe82b622b7acf1be3eb5f81ee9179ab82"
+    },
+    {
+      "path": "idol_manager/ui/awards_page.py",
+      "sha256": "84528ad5b2a415f2157285c60eeaadf4515955b4fd344faf8a6781110a1123c6"
+    },
+    {
+      "path": "idol_manager/ui/battle_view.py",
+      "sha256": "03acf66aa5574736b1b3eebb9b2b6c20e8e142dd0ae834a463fbc52321761258"
+    },
+    {
+      "path": "idol_manager/ui/bgm_controls.py",
+      "sha256": "44707e3fd0f8afd7e3b77a7b2e4c71ed7dffabc4bf566f29e6259d56ef461928"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_photos.py",
+      "sha256": "8c3f53619819078dc780e1d774bdc2f4a474f1ea532fe8a0b29a6267fca8fe1f"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_replay.py",
+      "sha256": "78b8bc4c778b5682e6b0e9c7cca68b2bc420cf2d75ee805c078f688b294cc743"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_settings.py",
+      "sha256": "666b9452d115aa7ae234e270e49ab5ca93a99298640b58cf6d4dbaa9df68e72d"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_stage.py",
+      "sha256": "951cf5347118bd16d5fc1d2810a953484e213d026808a99e24c0df2f0da4a9e1"
+    },
+    {
+      "path": "idol_manager/ui/coach_panel.py",
+      "sha256": "54624398ebe98e8fd7bc217c4a6daf45be268e4f583e08ff19af20fe566743c4"
+    },
+    {
+      "path": "idol_manager/ui/collage_layout.py",
+      "sha256": "e6389b40c69f792918fe2c2d0722c594a8f0f512d22bdde6d793a0dcc99b0abf"
+    },
+    {
+      "path": "idol_manager/ui/collage_view.py",
+      "sha256": "4cbe0749f3180f78710edfdd217b063e84e33532d973d07ec331bcfd83bbc63b"
+    },
+    {
+      "path": "idol_manager/ui/competition_progress.py",
+      "sha256": "a89911c69c4fcd05ce1611c8dd1e303399f26b15366b574678db8b43893f5792"
+    },
+    {
+      "path": "idol_manager/ui/customization_dialog.py",
+      "sha256": "6c48e4ff9576696faf46c90973f7f82856774535a3882d85b471aa670ce8a7ed"
+    },
+    {
+      "path": "idol_manager/ui/development_page.py",
+      "sha256": "ce552051969429f943ea92dce2288e7be343bfe615ad9fb6b3816f3a507b6617"
+    },
+    {
+      "path": "idol_manager/ui/dock_install.py",
+      "sha256": "796d2e61c4e7b755a76a23ea47b522d710c09d25ee934427ffc81a43d090cdb1"
+    },
+    {
+      "path": "idol_manager/ui/dock_workspace.py",
+      "sha256": "77baebde8c3338286a0060c2f6b4759191379fdebd5c311804163357eefc393c"
+    },
+    {
+      "path": "idol_manager/ui/draft_models.py",
+      "sha256": "183fbd69f83531af7b4bb64ec9edf4dc36b6b1737cf18efd8df354fee6244a16"
+    },
+    {
+      "path": "idol_manager/ui/draft_page.py",
+      "sha256": "478d4c81fff4a4f7bef19b36d709f260979aaa25e2245359a43aa094e0097274"
+    },
+    {
+      "path": "idol_manager/ui/finals_festival.py",
+      "sha256": "2b868ee15e4db978ff80a4c6a1ae34b9bd97daccdd76f79b340eacae173f1499"
+    },
+    {
+      "path": "idol_manager/ui/finals_page.py",
+      "sha256": "36d391953743a9c2e835c49862921ea6b7a60017205cb81ca9e5fcefb818907f"
+    },
+    {
+      "path": "idol_manager/ui/finance_page.py",
+      "sha256": "94975093fd09b8ed274d3c31a2b03ce542d5bfbbc0b68bcaed391466115522b7"
+    },
+    {
+      "path": "idol_manager/ui/influence_layout.py",
+      "sha256": "7945aff6ed93098f1d857e5fec475c15e989dd30f2e169db1a1742c58d4bc0e4"
+    },
+    {
+      "path": "idol_manager/ui/main_window.py",
+      "sha256": "7f0d44ca063bc599cc13bfa8d64f95947e8b40e6e35df8b8df53cd9832672280"
+    },
+    {
+      "path": "idol_manager/ui/market_page.py",
+      "sha256": "0d3d45235f3a1540cf00fd8b3a6c30e798b56b2015b4cee874f7f1516651f96b"
+    },
+    {
+      "path": "idol_manager/ui/match_page.py",
+      "sha256": "689780dd37e5b1bcfec300b44469d393ff4b713366db5d2305f07c2624a9a600"
+    },
+    {
+      "path": "idol_manager/ui/notepad.py",
+      "sha256": "ab5b2141f48ad203658d18c364fce5fda8b7374b29dc956560e5300c986e8efa"
+    },
+    {
+      "path": "idol_manager/ui/panel_splitter.py",
+      "sha256": "a6f57b067c2a696319cf82d327df63a2d2785c6588802acc0cb8877aa8e70e02"
+    },
+    {
+      "path": "idol_manager/ui/photo_influence.py",
+      "sha256": "aeede8749c6ffff71ff5c574493b12c6ce7f47001b922396a8c96fe31a36983f"
+    },
+    {
+      "path": "idol_manager/ui/portrait_layout.py",
+      "sha256": "5ec8fadc088a8c8e05028cedb3097ca4105b09ce0d5e474e0c37e55d87bfc47c"
+    },
+    {
+      "path": "idol_manager/ui/postseason_effects.py",
+      "sha256": "b6646cbc8d34ac265cafb754f38a135c0ae6d00af8a313f8cb7353d61db56be1"
+    },
+    {
+      "path": "idol_manager/ui/profile_career.py",
+      "sha256": "4e722b69fbb1c7f093c29ec8b02b35dc33920ffaae4d141b4a6f7c046c24bb5d"
+    },
+    {
+      "path": "idol_manager/ui/profile_controller.py",
+      "sha256": "3df1c44b260dd4fbdd591e60556c918e3fed5ce79033128a404362f946b01c94"
+    },
+    {
+      "path": "idol_manager/ui/profile_dialog.py",
+      "sha256": "6658932657499e5f3b009ef248565a2bf278cd0e9bc7fdbf4785d8ce0a086f52"
+    },
+    {
+      "path": "idol_manager/ui/profile_explorer.py",
+      "sha256": "c637c74e953ca5aaeffd8dd87a8ecc965acba1cb4dc05ff8b40771e0ca5cf9a2"
+    },
+    {
+      "path": "idol_manager/ui/records_page.py",
+      "sha256": "93fd3cfbcdd95b9d2461be218b9b7c5b0e04b0fa26ed6cc0b117bef370c45dbd"
+    },
+    {
+      "path": "idol_manager/ui/records_queries.py",
+      "sha256": "6b6e548dc78cbb161719c5a97a9911ca12565455c9714a6c4f5353d8cb937c1f"
+    },
+    {
+      "path": "idol_manager/ui/roster_model.py",
+      "sha256": "5aaf37a8d8c847bc799781258e364fbe4bb561d2b57300a7ffb585d69215de3d"
+    },
+    {
+      "path": "idol_manager/ui/schedule_page.py",
+      "sha256": "2780c5b652fd4703ae154f380a117b31368aa3f72516f0c97d33084e1f9920ec"
+    },
+    {
+      "path": "idol_manager/ui/season_hub.py",
+      "sha256": "7453becea88528337031c80fa3749bf60fd7f92be4308eab93dc5949e1e03085"
+    },
+    {
+      "path": "idol_manager/ui/selectable_battle.py",
+      "sha256": "0b6c9db92bf449fc819106def9f99c9c6acca98d74683d12b848edb139825d8b"
+    },
+    {
+      "path": "idol_manager/ui/special_page.py",
+      "sha256": "c370f3a394673ad26074642795c519576a1e536b0f19b89003c550733cbd719d"
+    },
+    {
+      "path": "idol_manager/ui/squad_model.py",
+      "sha256": "e4f89f7b9cfe3a6fd2b94a799de1f328e794008f7315ad6823a05ad911c2405c"
+    },
+    {
+      "path": "idol_manager/ui/squad_page.py",
+      "sha256": "525ca847db4be639304045bb6b9a5eac25759f6a775f0af90e78bd4e705188ba"
+    },
+    {
+      "path": "idol_manager/ui/start_menu.py",
+      "sha256": "d2565e01f1e9f05d43b4712cd85879321b5e9f481b929bb6562d2110837f10c1"
+    },
+    {
+      "path": "idol_manager/ui/table_widgets.py",
+      "sha256": "9c9dd02b92f3e48fee71219317b37e4576f33eb7869433c26b604b7045d25e9b"
+    },
+    {
+      "path": "idol_manager/ui/territory_view.py",
+      "sha256": "deeead5721cf178a4542e305658422bef0a974cbeaf07ebd7d9bcb13a849da22"
+    },
+    {
+      "path": "idol_manager/ui/theme.py",
+      "sha256": "c87f296b5c8d42f9d584729fccbe97609eb7b7a5d32081792602e7ff85298dbb"
+    },
+    {
+      "path": "idol_manager/ui/theme_manager.py",
+      "sha256": "8d4c2d9137ee3076e24295f5ff12cc9b664a8d971d58cf65b8005e83ee5458d8"
+    },
+    {
+      "path": "idol_manager/ui/thumbnails.py",
+      "sha256": "094c1b3276131e1447d72ead09ba3e3bba61f1304e0fe586b5830f03a6c4dee7"
+    },
+    {
+      "path": "idol_manager/ui/trade_chat.py",
+      "sha256": "511436d52ebf85378abd69c98dfa383935cac20196377a33e0cda6d088f4e0b1"
+    },
+    {
+      "path": "idol_manager/ui/training_page.py",
+      "sha256": "ba06ac7c67010b812708b66a3e7e87aef541d6252e92472423cdd19622514d45"
+    },
+    {
+      "path": "idol_manager/virtual_world.py",
+      "sha256": "3db764e9fc80b5250509e983835d4858adabf1f54c948a8f12405d970f2bde9a"
+    },
+    {
+      "path": "idol_manager/weekly_roster.py",
+      "sha256": "49611558476ee1385a917d46d0c139e8ab481b8c152f52a8aa8692421e7c3a32"
+    },
+    {
+      "path": "IDOL_Manager.spec",
+      "sha256": "d3571ebf1d30ccf4724fa59e64e9fdd98af796900a42589be4e1fcc5d407c4f0"
+    },
+    {
+      "path": "main.py",
+      "sha256": "37c0c4d684e8a99ec11baf7b26f20bc5c6d059372af6cc6c6bcc2fcbf094d47c"
+    },
+    {
+      "path": "packaging/licenses/GPL-3.0.txt",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "path": "packaging/licenses/LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "path": "packaging/licenses/LGPL-3.0.txt",
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+    },
+    {
+      "path": "packaging/release_notes_0380.txt",
+      "sha256": "d0e388242062f569dfaa7e7d3fd1470a0603ceefb5be361dcc35587d0f678826"
+    },
+    {
+      "path": "packaging/windows_version.txt",
+      "sha256": "dc85816bc26a8bbae2351e190696d4e0bc0de87c6d9257a83e402d232342b607"
+    },
+    {
+      "path": "requirements-build.txt",
+      "sha256": "e1ffd8537aef74381c9cec6c739efe57275c0e859058932fa910975fab9088b3"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "c1f73e86a8ee5454b62dab6909045e72c45f35d0f9fe6f727700a498c5f9bec6"
+    },
+    {
+      "path": "tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tests/game_fixtures.py",
+      "sha256": "07be11fa55f211d4ed2d1f98e31150436051c94f35b188d091cfe438658d6350"
+    },
+    {
+      "path": "tests/test_development.py",
+      "sha256": "d0170f6e52daf8b62bf9ac7ad98b9b83817b399a18c4cc79db88d2916892a895"
+    },
+    {
+      "path": "tools/build_start_menu.ps1",
+      "sha256": "7a1ad4e42b98073410edf59f5c31ddaabeebe51634afcc2ed5add2575af83f30"
+    },
+    {
+      "path": "tools/make_game_icon.py",
+      "sha256": "f72c4042a2cd6f59ce49f45dfeac38c800f37191f4effcc78fedb49011314c0f"
+    },
+    {
+      "path": "tools/package_friend_release.py",
+      "sha256": "f9e5d24cdfa4af54b09bfc8312bf0cf795202a89916b8907c03dbd5bf7fec2be"
+    },
+    {
+      "path": "tools/publish_latest.py",
+      "sha256": "a00a2d77cb8eda671d7f74b3d66abb4a7ffada43b5cd4a115c04bd63c79981d3"
+    },
+    {
+      "path": "tools/verify_private_release.py",
+      "sha256": "e824618eb53fe82f2cf428fc814b560a13ac3cc69f007bd0eefbf1a2e65013ed"
+    },
+    {
+      "path": "tools/verify_release_snapshot.py",
+      "sha256": "602dcf60467cfe07db96820e4998b7f9717bc77aaf2350785b8960b776f29b4f"
+    }
+  ]
+}

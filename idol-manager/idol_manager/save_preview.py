@@ -27,7 +27,7 @@ def inspect_save(path,*,check=True):
             4:{'squad_formations','squad_leaders'},5:{'game_clock'},
             6:{'scheduled_matches','match_results'},7:{'player_conditions'},
             10:{'season_finals'},11:{'development_results'},12:{'finance_contracts'},
-            13:{'market_terms'},16:{'annual_intakes'},17:{'award_outcomes'}}
+            13:{'market_terms'},16:{'annual_intakes'},17:{'award_outcomes'},29:{'fictional_identities','virtual_world','person_appearances'},30:{'person_stage_names','person_appearance_revisions'}}
         for introduced,names in required.items():
             if version>=introduced and not names<=tables:raise ValueError('저장 버전에 필요한 테이블이 누락되었습니다. 초기화하지 않았습니다.')
         if version==SCHEMA_VERSION:
@@ -94,7 +94,7 @@ def preview_signature(info,root):
     return hashlib.sha256(json.dumps(data,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
 
-def render_thumbnail(info,root,target):
+def render_thumbnail(info,root,target,*,database_path=None):
     """QImage/QPainter are usable in a worker. Never instantiate a QPixmap here."""
     from PySide6.QtCore import Qt,QRect,QSaveFile,QIODevice
     from PySide6.QtGui import QImage,QPainter,QColor,QFont,QGuiApplication
@@ -104,12 +104,23 @@ def render_thumbnail(info,root,target):
     try:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         def crop(value,rect,caption):
-            photo=QImage(str(image_path(root,value)))
+            from .portraits import is_pixel_source,pixel_spec,render_pixel
+            pixel=is_pixel_source(value)
+            photo=QImage()
+            if pixel and database_path is not None:
+                from types import SimpleNamespace
+                spec=pixel_spec(SimpleNamespace(connect=lambda:readonly(database_path)),value)
+                if spec is not None:photo=render_pixel(spec)
+            elif value:photo=QImage(str(image_path(root,value)))
             painter.fillRect(rect,QColor('#263752'))
             if not photo.isNull():
-                scaled=photo.scaled(rect.size(),Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation)
-                x=(scaled.width()-rect.width())//2;y=(scaled.height()-rect.height())//2
-                painter.drawImage(rect,scaled,QRect(x,y,rect.width(),rect.height()))
+                if pixel:
+                    scaled=photo.scaled(rect.size(),Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.FastTransformation)
+                    painter.drawImage(rect.x()+(rect.width()-scaled.width())//2,rect.y()+(rect.height()-scaled.height())//2,scaled)
+                else:
+                    scaled=photo.scaled(rect.size(),Qt.AspectRatioMode.KeepAspectRatioByExpanding,Qt.TransformationMode.SmoothTransformation)
+                    x=(scaled.width()-rect.width())//2;y=(scaled.height()-rect.height())//2
+                    painter.drawImage(rect,scaled,QRect(x,y,rect.width(),rect.height()))
             else:
                 painter.setPen(QColor('#b8cbea'));painter.drawText(rect,Qt.AlignmentFlag.AlignCenter,caption)
         painter.setFont(QFont('Malgun Gothic',9))

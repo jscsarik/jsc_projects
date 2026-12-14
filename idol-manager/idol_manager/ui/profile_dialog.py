@@ -1,6 +1,6 @@
 """A single, read-only profile component for every list and battle card."""
 import json
-from PySide6.QtCore import Qt, QSize
+from PySide6.QtCore import Qt, QSize, Signal
 from PySide6.QtGui import QColor,QFont
 from PySide6.QtWidgets import (QDialog,QWidget,QVBoxLayout,QHBoxLayout,QLabel,QTabWidget,
     QScrollArea,QProgressBar,QComboBox,QPushButton,QDialogButtonBox,QGridLayout,QSizePolicy,QToolButton,QMenu,QCheckBox)
@@ -56,20 +56,60 @@ def show_detail(label,visible):
 
 
 class ProfilePanel(QWidget):
+    def date_text(self,day):return str(self.service.database.date_at(day)) if day is not None else '기록 없음'
+
+    customized=Signal(str)
     def __init__(self,service,photos,person,parent=None,*,dock_namespace='profile/single'):
         super().__init__(parent);self.service=service;self.photos=photos;self.person=person;self.data=None
         self.setMinimumWidth(510)
         layout=QVBoxLayout(self);header=QHBoxLayout()
-        self.photo=CardPhoto(210);self.photo.setFixedSize(150,190);self.photo.setSizePolicy(QSizePolicy.Policy.Fixed,QSizePolicy.Policy.Fixed);header.addWidget(self.photo)
-        heading=QVBoxLayout();self.name=QLabel();self.name.setObjectName('title');self.name.setWordWrap(True)
+        self.photo=CardPhoto(210);self.photo.setFixedSize(150,190);self.photo.setSizePolicy(QSizePolicy.Policy.Fixed,QSizePolicy.Policy.Fixed);header.addWidget(self.photo,0,Qt.AlignmentFlag.AlignTop)
+        heading=QVBoxLayout();heading.setSpacing(4);self.name=QLabel();self.name.setObjectName('title');self.name.setWordWrap(True)
         self.identity=QLabel();self.identity.setWordWrap(True);self.publication=QLabel();self.publication.setWordWrap(True)
         heading.addWidget(self.name);heading.addWidget(self.identity);heading.addWidget(self.publication)
         self.state_badge=QLabel();self.state_badge.setWordWrap(True);heading.addWidget(self.state_badge)
-        options=QHBoxLayout();self.season=QComboBox();options.addWidget(self.season)
-        refresh=QPushButton('현재 기록 새로고침');refresh.clicked.connect(self.reload);options.addWidget(refresh)
-        heading.addLayout(options);header.addLayout(heading,1);layout.addLayout(header)
+        self.header_facts=QWidget();facts=QGridLayout(self.header_facts);facts.setContentsMargins(0,2,0,2);facts.setHorizontalSpacing(10);facts.setVerticalSpacing(3);facts.setColumnStretch(1,1)
+        self.header_captions={};self.header_values={}
+        for row,(key,title) in enumerate((('entry','최초 지명'),('salary','현재 연봉'),('term','계약'),('awards','개인상'))):
+            caption=QLabel(title);caption.setStyleSheet('color:#8055a2;font-weight:600;');caption.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignTop)
+            value=QLabel();value.setTextFormat(Qt.TextFormat.PlainText);value.setWordWrap(True);value.setMinimumWidth(0);value.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+            value.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            facts.addWidget(caption,row,0);facts.addWidget(value,row,1);self.header_captions[key]=caption;self.header_values[key]=value
+        heading.addWidget(self.header_facts)
+        options=QHBoxLayout();self.season=QComboBox();self.season.setMaximumWidth(120);self.season.setStyleSheet('padding:6px;');options.addWidget(self.season)
+        refresh=QPushButton('현재 기록 새로고침');refresh.setStyleSheet('padding:6px 12px;');refresh.clicked.connect(self.reload);options.addWidget(refresh);options.addStretch()
+        heading.addLayout(options)
+        editing=QHBoxLayout();self.stage_name_button=QPushButton('예명 설정');self.appearance_button=QPushButton('외형 변경')
+        for button in (self.stage_name_button,self.appearance_button):button.setStyleSheet('padding:6px 12px;')
+        editing.addWidget(self.stage_name_button);editing.addWidget(self.appearance_button);heading.addLayout(editing)
+        self.stage_name_button.clicked.connect(lambda:self.edit_identity(False));self.appearance_button.clicked.connect(lambda:self.edit_identity(True))
+        header.addLayout(heading,1);layout.addLayout(header)
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         self.overview=self.text_tab('종합')
+        overview_box=self.overview.parentWidget().layout()
+        self.biography_title=QLabel('기본 정보 및 계약 현황');self.biography_title.setStyleSheet('font-size:16px;font-weight:600;color:#8055a2;padding:6px 0;')
+        overview_box.insertWidget(1,self.biography_title)
+        self.biography_widget=QWidget();self.biography_grid=QGridLayout(self.biography_widget)
+        self.biography_grid.setContentsMargins(0,0,0,0);self.biography_grid.setSpacing(1);self.biography_grid.setColumnStretch(1,1)
+        self.biography_cells=[]
+        for row in range(8):
+            pair=[]
+            for column in range(2):
+                cell=QLabel();cell.setWordWrap(True);cell.setTextFormat(Qt.TextFormat.PlainText)
+                cell.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+                cell.setAlignment(Qt.AlignmentFlag.AlignLeft|Qt.AlignmentFlag.AlignVCenter)
+                cell.setMinimumWidth(0);cell.setSizePolicy(QSizePolicy.Policy.Ignored,QSizePolicy.Policy.Preferred)
+                cell.setStyleSheet('padding:6px 10px;min-height:18px;border-bottom:1px solid #e6dcf0;background:'+('#eee5f8;color:#704690;font-weight:600;' if column==0 else '#fff;color:#41334f;'))
+                self.biography_grid.addWidget(cell,row,column);pair.append(cell)
+            self.biography_cells.append(pair)
+        self.biography_grid.setColumnMinimumWidth(0,110)
+        self.biography_widget.setToolTip('현재 소속과 유효 계약, 저장된 최초 프로 계약·데뷔 및 연습생 영입 기록입니다. 계약 기간은 실제 계약 적용 시즌을 표시합니다.')
+        overview_box.insertWidget(2,self.biography_widget)
+        self.ring_summary=QLabel();self.ring_summary.setWordWrap(True);self.ring_summary.setTextFormat(Qt.TextFormat.PlainText)
+        self.ring_summary.setToolTip('우승 확정 당시 소속 프로에게 지급한 영구 기록입니다. 명단이 확인되지 않는 과거 시즌은 소급 지급하지 않습니다.')
+        overview_box.insertWidget(3,self.ring_summary)
+        self.postseason_history_label=QLabel();self.postseason_history_label.setWordWrap(True);self.postseason_history_label.setTextFormat(Qt.TextFormat.PlainText)
+        overview_box.insertWidget(4,self.postseason_history_label)
         self.skills_page=QWidget();skills=QVBoxLayout(self.skills_page);self.bars=[]
         for label in SKILL_NAMES:
             row=QHBoxLayout();title=QLabel(label);title.setFixedWidth(55);row.addWidget(title)
@@ -100,14 +140,9 @@ class ProfilePanel(QWidget):
         for label,table in [('최근 실제 출전',self.match_table),('능력치·판정 구분',self.ability_table),('콘텐츠별 일반 판정',self.content_table)]:self.record_tabs.addTab(table,label)
         self.skill_total_table=make_table();self.record_tabs.addTab(self.skill_total_table,'능력치별 일반 합계')
         self.tabs.addTab(matches,'경기 기록')
-        self.contract_label=self.text_tab('계약·경력')
-        contract_box=self.contract_label.parentWidget().layout()
-        self.contract_label.setStyleSheet('font-size:14px;padding:10px;background:#f2f7fd;border-radius:10px;')
-        self.contract_more=QToolButton();self.contract_more.setText('자세히 보기 · 계약 / 지급 / 이적 / 수상');self.contract_more.setCheckable(True)
-        self.contract_detail=QLabel();self.contract_detail.setWordWrap(True);self.contract_detail.hide()
-        contract_box.insertWidget(1,self.contract_more);contract_box.insertWidget(2,self.contract_detail)
-        self.contract_more.toggled.connect(lambda visible:show_detail(self.contract_detail,visible))
-        self.contract_more.toggled.connect(lambda opened:self.contract_more.setText('간단히 보기' if opened else '자세히 보기 · 계약 / 지급 / 이적 / 수상'))
+        from .profile_career import ProfileCareerView
+        self.career_view=ProfileCareerView();self.tabs.addTab(self.career_view,'계약·경력')
+        self.contract_label=self.career_view.summary_text;self.contract_more=self.career_view.more;self.contract_detail=self.career_view.details
         growth=QWidget();box=QVBoxLayout(growth);self.growth_summary=QLabel();self.growth_summary.setWordWrap(True);box.addWidget(self.growth_summary)
         self.growth_summary.setStyleSheet('font-size:14px;padding:8px;background:#f2f7fd;border-radius:10px;')
         growth_tools=QHBoxLayout();self.growth_zero=QCheckBox('변화 없는 기록도 보기');self.growth_zero.toggled.connect(self.render_growth)
@@ -137,11 +172,15 @@ class ProfilePanel(QWidget):
 
     def reload(self,*_):
         self.data=self.service.profiles.get(self.person,season=self.season.currentData());d=self.data;p=d['identity'];self.name.setText(p.get('display_name',p['name']))
+        franchise_games=' / '.join(f'시즌 {season}: {count}경기' for season,count in p.get('franchise_regular_appearances',{}).items())
+        self.name.setToolTip(f'프랜차이즈: 재계약으로 이어진 동일 기획사 연속 3시즌, 각 시즌 정규 경기 10경기 이상\n현재 연속 계약: {p.get("franchise_seasons",0)}시즌 · '+(franchise_games or '확인된 정규 경기 출전 없음')+'\n취득 후 같은 기획사에서 재계약을 이어가면 유지합니다. 이적·재드래프트는 새로 계산합니다.')
         self.season.blockSignals(True);self.season.clear()
         for season in d['seasons']:self.season.addItem(f'시즌 {season}',season)
         self.season.setCurrentIndex(self.season.findData(d['season']));self.season.blockSignals(False)
         role=STATUS_LABELS.get(p['career_status'],p['career_status']) if p['career_status'] not in ('unassigned',None) else '드래프트 후보'
         self.identity.setText(f'{p["age"]}세 · {p["agency_name"] or "소속 없음"} · {role}\n'+(' / '.join('1군 리더' if x['squad']=='first_team' else '2군 리더' for x in d['leaders']) or '리더 미지정'))
+        if d.get('postseason_unified'):
+            self.identity.setText(f'{p["age"]}세 · {p["agency_name"]} · 포스트시즌 통합 프로\n'+('경기 리더' if any(x['squad']=='first_team' for x in d['leaders']) else '프로 전원 출전 후보'))
         self.publication.setText(('공개 현재 능력치 · CA ' if d['exact'] else '스카우팅 추정치 · 추정 CA ')+bounds_text(d['average']))
         self.publication.setToolTip('CA는 현재 8개 능력치의 산술평균입니다.' if d['exact'] else '저장된 추정 범위만 표시합니다. 막대는 범위의 중앙값이며 실제 수치를 표시하지 않습니다.')
         self.refresh_photo()
@@ -152,7 +191,9 @@ class ProfilePanel(QWidget):
         ranked=sorted(range(8),key=lambda i:sum(d['bounds'][i]) if d['bounds'][i][0] is not None else -1,reverse=True)
         self.analysis.setText(('공개 수치 기준' if d['exact'] else '추정 범위 기준')+' · 상위: '+' / '.join(SKILL_NAMES[i] for i in ranked[:3])+'\n하위: '+' / '.join(SKILL_NAMES[i] for i in ranked[-3:]) if all(a is not None for a,b in d['bounds']) else '능력치 분석 자료 미공개')
         condition=d['condition'];status='미공개' if condition is None else '부상 · 출전 불가' if condition['injured'] else ('1군 출전 가능' if p['career_status']=='first_team' else '현재 1군 아님 · 정규 출전 불가')
-        self.state_badge.setText(f'건강 {str(d["health"])+"/90" if d["health"] is not None else "미공개"} · {status}\n계약: {d["contract"]["status"]}')
+        if d.get('postseason_unified') and condition is not None and not condition['injured']:status='포스트시즌 출전 후보 · 연속 출전 제한은 경기별 확인'
+        self.state_badge.setText(f'건강 {str(d["health"])+"/90" if d["health"] is not None else "미공개"} · {status}')
+        self.render_header_facts()
         if d['exact']:
             changed=[r for r in d['growth'] if any(r['deltas'])]
             latest=changed[0] if changed else None
@@ -161,8 +202,48 @@ class ProfilePanel(QWidget):
             totals=[sum(r['deltas'][i] for r in d['growth']) for i in range(8)]
             self.recent_changes.setText(f'건강 {d["health"]} (CA 평균에 포함하지 않음)\n최근 상승: {rises or "기록 없음"} / 최근 감소: {falls or "기록 없음"}\n선택 시즌 저장된 정산 누계: '+' / '.join(f'{name} {v:+d}' for name,v in zip(SKILL_NAMES,totals))+'\n시즌 시작 대비: 시작 스냅샷 기록 없음 · 확인된 정산 누계를 별도 표시')
         else:self.recent_changes.setText('미공개 후보의 건강·실제 성장 이력은 공개하지 않습니다.')
-        self.overview.setText(f'{d["date"]}\n\n{p["name"]} · {p["age"]}세\n소속: {p["agency_name"] or "소속 없음"} / {role}\n출전 상태: {status}\n건강: {d["health"] if d["health"] is not None else "미공개"}\n계약: {d["contract"]["status"]}\n\n이 화면은 저장 기록 조회 전용입니다. 과거 경기 결과를 다시 계산하지 않습니다.')
+        self.overview.setText(d['date'])
+        rings=d.get('championship_rings',[])
+        self.ring_summary.setText(f'우승 반지: 총 {len(rings)}개'+('\n우승 시즌: '+', '.join(f'시즌 {r["season"]}' for r in rings) if rings else ' · 확인된 우승 반지 기록 없음'))
+        post=d.get('postseason_appearances',[])
+        self.postseason_history_label.setText(f'시즌 {d["season"]} 포스트시즌 실제 출전 {sum(r["appeared"] for r in post)}경기'+('\n'+' / '.join(f'{r["round_number"]}R {r["game_number"]}차전 · 연속 {r["streak"]}회' for r in post[-9:]) if post else ''))
+        for index,pair in enumerate(self.biography_cells):
+            rows=d['biography']['rows'];visible=index<len(rows)
+            for column,cell in enumerate(pair):
+                cell.setVisible(visible)
+                if visible:cell.setText('포스트시즌 통합 프로' if d.get('postseason_unified') and rows[index][0]=='선수단 구분' and column==1 else rows[index][column])
+        if d['biography'].get('first_day') is not None:self.biography_cells[0][1].setToolTip('실제 계약·데뷔 처리 날짜: '+self.date_text(d['biography']['first_day']))
+        custom=self.service.customization.state(self.person)
+        for button in (self.stage_name_button,self.appearance_button):button.setVisible(bool(custom['birth_name']));button.setToolTip(custom['reason'])
+        self.appearance_button.setEnabled(not custom['reason']);self.stage_name_button.setEnabled(not custom['reason'] and not custom['stage_name'])
+        if custom['birth_name']:self.identity.setText('본명: '+custom['birth_name']+'\n'+self.identity.text())
         self.render_condition();self.render_matches();self.render_contract();self.render_growth()
+
+    def render_header_facts(self):
+        d=self.data;summary=dict(d['biography']['rows']);self.header_captions['entry'].setText('최초 지명')
+        entry='기록 없음'
+        if d['draft']:
+            pick=d['draft'];entry=f'시즌 1 · {pick["agency_name"]} · {pick["round_number"]}라운드 {pick["pick_number"]}순위'
+        elif d.get('annual_drafts'):
+            pick=d['annual_drafts'][0];entry=f'시즌 {pick["target_season"]} · {pick["agency_name"]} · {pick["round_number"]}라운드 {pick["pick_number"]}순위'
+        else:
+            self.header_captions['entry'].setText('입단 경로')
+            if d['exact']:
+                entry=d['biography']['route']
+                if d['biography']['first_agency']!='기록 없음':entry+=' · '+d['biography']['first_agency']
+        period=summary.get('계약 기간','기록 없음');contract=d['contract']
+        start,end=contract.get('start_season'),contract.get('end_season')
+        if start is not None and end is not None and end>=start:period=(f'시즌 {start}' if start==end else f'시즌 {start}~{end}')+f' · {end-start+1}시즌'
+        values=dict(entry=entry,salary=summary.get('연봉','미공개'),term=contract['status']+(f' · {period}' if contract['salary'] is not None else ''),
+                    awards=f'시즌 {d["season"]} {sum(a["season"]==d["season"] for a in d.get("awards",[]))}회 · 통산 {sum(d.get("award_totals",{}).values())}회')
+        for key,value in self.header_values.items():
+            text=values[key] if d['exact'] else '미공개';value.setText(text);value.setToolTip(text)
+
+    def edit_identity(self,appearance):
+        from .customization_dialog import AppearanceDialog,StageNameDialog
+        dialog=(AppearanceDialog if appearance else StageNameDialog)(self.service,self.person,self)
+        if dialog.exec()==QDialog.DialogCode.Accepted:
+            self.reload();self.customized.emit(self.person)
 
     def refresh_photo(self):
         if self.data:self.photo.set_photo(self.photos.get(self.data['identity']['photo_path']))
@@ -177,7 +258,7 @@ class ProfilePanel(QWidget):
         p=d['identity']
         self.condition_more.show()
         next_match=c['next_match'];weekly=c['weekly_growth']
-        next_text='확인된 다음 일정 없음 · 다음 단계 피로를 단정하지 않습니다.' if next_match is None else f'{date_text(next_match["day"])} · {next_match["kind"]}에 실제 출전할 경우 -{percent(next_match["penalty"])} (그 사이 추가 출전을 가정하지 않음)'
+        next_text='확인된 다음 일정 없음 · 다음 단계 피로를 단정하지 않습니다.' if next_match is None else f'{self.date_text(next_match["day"])} · {next_match["kind"]}에 실제 출전할 경우 -{percent(next_match["penalty"])} (그 사이 추가 출전을 가정하지 않음)'
         growth_note=('비시즌: 성장 정산 없음' if not weekly['active'] else '상승 2회 제한 사유 발생' if weekly['rise_restricted'] else '현재까지 상승 제한 사유 없음 (주간 결과는 미확정)')
         supplement=f'''\n\n현재 날짜의 경기 출전 시 피로: -{percent(c['preview_penalty'])}
 다음 일정의 조건부 예상: {next_text}
@@ -197,20 +278,20 @@ class ProfilePanel(QWidget):
 주간 기본 성장 유형이 1군으로 확정되는 경우의 상승 제한입니다. 하락·별도 추가 성장 규칙은 바꾸지 않습니다.'''
         compact=f'''실제 출전과 등록은 별개입니다. 원본 능력치·건강을 변경하지 않습니다.
 현재 실제 연속 출전 {c['streak']}일 / 최근 실제 출전 기준 피로 -{percent(c['current_penalty'])}
-직전 출전: {date_text(c['last_day'])} / 오늘 실제 출전: {'있음' if c['today_played'] else '없음'}
+직전 출전: {self.date_text(c['last_day'])} / 오늘 실제 출전: {'있음' if c['today_played'] else '없음'}
 하루 미출전으로 연속 기록 초기화: {'해당' if c['reset'] else '아직 해당 없음'}
 
 현재 1군 등록 위험 단계 {c['registration_weeks']}주차 / {c['multiplier']}배
 선택 시즌 확인된 등록 {c['season_registration_weeks']}주 / 실제 출전 {c['appearance_weeks']}주
-마지막 승격: {date_text(c['promotion'])} / 마지막 강등: {date_text(c['demotion'])}
-이력 확인 시작: {date_text(c['known_since'])}
+마지막 승격: {self.date_text(c['promotion'])} / 마지막 강등: {self.date_text(c['demotion'])}
+이력 확인 시작: {self.date_text(c['known_since'])}
 필요 휴식 {c['remaining_rest_weeks']}주 (완료한 휴식은 차감)
-현재 소속 유지 시 초기화 예상: {date_text(c['reset_expected'])}
+현재 소속 유지 시 초기화 예상: {self.date_text(c['reset_expected'])}
 
 건강 {d['health']} / {'부상 · 출전 불가' if c['injured'] else '부상 없음'} / 선택 시즌 부상 {c['season_injuries']}회
-마지막 부상: {date_text(c['injury_day'])}
-저장된 회복 가능일: {date_text(c['recovery_day'])}
-저장된 1군 복귀 제한 해제일: {date_text(c['return_not_before'])}
+마지막 부상: {self.date_text(c['injury_day'])}
+저장된 회복 가능일: {self.date_text(c['recovery_day'])}
+저장된 1군 복귀 제한 해제일: {self.date_text(c['return_not_before'])}
 부상 중·현재 소속에 해당하지 않는 확률은 실제 추가 판정이 아닙니다.'''
         status='부상 · 출전 불가' if c['injured'] else '정규 출전 가능' if p['career_status']=='first_team' else '부상 없음 · 현재 1군 아님'
         return_text='현재 1군' if p['career_status']=='first_team' else '가능 (정원·교체 규칙 적용)' if c['can_return_now'] else c['return_reason']
@@ -218,14 +299,14 @@ class ProfilePanel(QWidget):
             f'실제 연속 출전 {c["streak"]}일 · 출전 시 피로 -{percent(c["preview_penalty"])}',
             f'1군 연속 등록 {c["registration_weeks"]}주 · 위험 {c["multiplier"]}배',
             f'필요 휴식 {c["remaining_rest_weeks"]}주',
-            f'1군 복귀: {return_text}',f'직전 출전: {date_text(c["last_day"])}']
-        if c['injured']:summary.append(f'회복 예정: {date_text(c["recovery_day"])}')
-        if c['return_not_before'] is not None:summary.append(f'복귀 제한 해제: {date_text(c["return_not_before"])}')
+            f'1군 복귀: {return_text}',f'직전 출전: {self.date_text(c["last_day"])}']
+        if c['injured']:summary.append(f'회복 예정: {self.date_text(c["recovery_day"])}')
+        if c['return_not_before'] is not None:summary.append(f'복귀 제한 해제: {self.date_text(c["return_not_before"])}')
         self.condition_label.setText('\n'.join(summary));self.condition_detail.setText(compact+supplement)
-        fill_table(self.injury_table,('발생 날짜','실제 판정 구분','당시 선수단','당시 기획사 ID'),[(date_text(e['day']),{'match':'경기 출전','first_rest':'1군 미출전일','second':'2군 소속일'}.get(e['kind'],e['kind']),STATUS_LABELS.get(e['squad'],'기록 없음'),e['agency_id'] or '기록 없음') for e in c['injuries']])
-        fill_table(self.calendar_table,('실제 게임 날짜','출전 여부'),[(date_text(e['day']),'실제 출전' if e['played'] else '기록 미확인' if not e['known'] else '미출전' if e['closed'] else '현재까지 미출전(진행 중)') for e in c['recent_calendar']])
+        fill_table(self.injury_table,('발생 날짜','실제 판정 구분','당시 선수단','당시 기획사 ID'),[(self.date_text(e['day']),{'match':'경기 출전','first_rest':'1군 미출전일','second':'2군 소속일'}.get(e['kind'],e['kind']),STATUS_LABELS.get(e['squad'],'기록 없음'),e['agency_id'] or '기록 없음') for e in c['injuries']])
+        fill_table(self.calendar_table,('실제 게임 날짜','출전 여부'),[(self.date_text(e['day']),'실제 출전' if e['played'] else '기록 미확인' if not e['known'] else '미출전' if e['closed'] else '현재까지 미출전(진행 중)') for e in c['recent_calendar']])
         fill_table(self.effective_table,('능력치','원본 값','현재 날짜 경기 출전 시 유효값'),[(name,b[0],f'{value:.2f}') for name,b,value in zip(SKILL_NAMES,d['bounds'],c['today_effective_values'])])
-        fill_table(self.moves_table,('실제 날짜','이전','현재','사유'),[(date_text(e['day']),STATUS_LABELS.get(e.get('from'),e.get('from')),STATUS_LABELS.get(e.get('to'),e.get('to')),e.get('reason','기록 없음')) for e in c['moves']])
+        fill_table(self.moves_table,('실제 날짜','이전','현재','사유'),[(self.date_text(e['day']),STATUS_LABELS.get(e.get('from'),e.get('from')),STATUS_LABELS.get(e.get('to'),e.get('to')),e.get('reason','기록 없음')) for e in c['moves']])
 
     def render_matches(self,*_):
         if not self.data:return
@@ -233,7 +314,7 @@ class ProfilePanel(QWidget):
         seasons=self.service.records.player_seasons(self.person,kind=kind) if self.data['exact'] else []
         self.season_history_table.setSortingEnabled(False)
         fill_table(self.season_history_table,('시즌','당시 소속','실제 경기','주요 능력치 성공','일반 능력치 성공','승','패','기본 시도','기본 성공률','리더 추가 성공','DM 성공','승리 아이돌','패배 아이돌'),
-            [(r['label'],r['team'],r['appearances'],r['main_successes'] if r['main_successes'] is not None else '기록 없음',r['support_successes'] if r['support_successes'] is not None else '기록 없음',r['wins'] or 0,r['losses'] or 0,r['attempts'],percent(r['rate']),r['leader_successes'],r['deathmatch_successes'],r['winning_idol'],r['losing_idol']) for r in seasons])
+            [(r['label'],r['team'],*tuple('—' if r.get('season_status')=='trainee' else percent(r['rate']) if key=='rate' else r[key] if r[key] is not None else '기록 없음' for key in ('appearances','main_successes','support_successes','wins','losses','attempts','rate','leader_successes','deathmatch_successes','winning_idol','losing_idol'))) for r in seasons])
         self.season_history_table.setSortingEnabled(False)
         for row,r in enumerate(seasons):
             if r['row_type']!='team':
@@ -245,10 +326,17 @@ class ProfilePanel(QWidget):
         main,main_n=totals(('main',));support,support_n=totals(('support',))
         self.match_summary.setText(f'시즌 {self.data["season"]} 실제 출전 {len(records)}경기 · '+ ' / '.join(f'{KINDS[k]} {v}' for k,v in stats['appearances'].items())+
             f'\n주요 능력치 성공 {main}/{main_n} · 일반 능력치 성공 {support}/{support_n} · 기본 성공률 {percent(success/attempts if attempts else None)}\n리더 추가 {leader}/{leader_n} · DM {dm}/{dm_n} (별도 집계) · 시즌별 표는 전체 시즌, 상세 기록은 선택 시즌입니다.')
+        selected=[r for r in seasons if r['row_type']=='team' and r['season']==self.data['season']]
+        trainee_only=bool(selected and all(r.get('season_status')=='trainee' for r in selected))
+        missing_status=not records and (not selected or all(r.get('season_status')=='unknown' for r in selected))
+        if trainee_only:self.match_summary.setText(f'시즌 {self.data["season"]} · 연습생 · 경기 기록 해당 없음\n승·패·시도·성공률: — · 통산 경기 통계에서 제외합니다.')
+        elif not records:
+            self.match_summary.setText(f'시즌 {self.data["season"]} · '+('시즌 중 데뷔 · ' if any('시즌 중 데뷔' in r.get('status_text','') for r in selected) else '')+('0경기 · 미출전' if any(r.get('season_status')=='pro' for r in selected) else '신분 기록 없음 · 실제 출전 기록 없음'))
+        elif any('시즌 중 데뷔' in r.get('status_text','') for r in selected):self.match_summary.setText('시즌 중 데뷔 · 데뷔 이후 실제 출전 기록\n'+self.match_summary.text())
         rows=[]
         for r in records:
             basic=[x for x in r['judgments'] if x['phase'] in ('main','support')];n=sum(x['attempts'] for x in basic);k=sum(x['successes'] for x in basic)
-            rows.append((date_text(r['day']),KINDS[r['kind']],r['content'],' / '.join(r['opponents']),{'win':'승','loss':'패'}.get(r['outcome'],r['outcome']),'실제 출전',sum(x['successes'] for x in basic if x['phase']=='main'),sum(x['successes'] for x in basic if x['phase']=='support'),percent(k/n if n else None),sum(x['attempts'] for x in r['judgments'] if x['phase']=='leader'),'있음' if r['injured_after'] else '없음'))
+            rows.append((self.date_text(r['day']),KINDS[r['kind']],r['content'],' / '.join(r['opponents']),{'win':'승','loss':'패'}.get(r['outcome'],r['outcome']),'실제 출전',sum(x['successes'] for x in basic if x['phase']=='main'),sum(x['successes'] for x in basic if x['phase']=='support'),percent(k/n if n else None),sum(x['attempts'] for x in r['judgments'] if x['phase']=='leader'),'있음' if r['injured_after'] else '없음'))
         rows=[row+tuple('O' if r.get(key) else '' for key in ('winning_idol','losing_idol')) for row,r in zip(rows,records)]
         fill_table(self.match_table,('날짜','경기 종류','콘텐츠','상대','결과','출전','주요 능력치 성공','일반 능력치 성공','기본 성공률','리더 추가 시도','경기 후 부상','승리 아이돌','패배 아이돌'),rows)
         fill_table(self.ability_table,('능력치','판정','시도','성공','실패','성공률','성장 정산 반영 시도','성장 미정산 시도'),[(SKILL_NAMES[SKILLS.index(r['skill'])],PHASES[r['phase']],r['attempts'],r['successes'],r['failures'],percent(r['successes']/r['attempts'] if r['attempts'] else None),r['growth_attempts'],r['pending_growth_attempts']) for r in abilities])
@@ -256,51 +344,13 @@ class ProfilePanel(QWidget):
         contents=self.service.profiles.content_statistics(self.person,season=self.data['season'],kind=kind) if self.data['exact'] else []
         fill_table(self.content_table,('콘텐츠','구간','실제 출전','주요 능력치 성공','일반 능력치 성공','기본 시도','기본 실패','기본 성공률'),[(r['content_name'],KINDS[r['kind']],r['appearances'],r['main_successes'] if r['main_successes'] is not None else '기록 없음',r['support_successes'] if r['support_successes'] is not None else '기록 없음',r['attempts'],r['attempts']-r['successes'],percent(r['rate'])) for r in contents])
 
+        if trainee_only or missing_status:
+            for row in range(self.skill_total_table.rowCount()):
+                for column in range(1,self.skill_total_table.columnCount()):self.skill_total_table.item(row,column).setText('—')
+            fill_table(self.ability_table,('능력치','판정','시도','성공','실패','성공률','성장 정산 반영 시도','성장 미정산 시도'),[('해당 없음' if trainee_only else '기록 없음','연습생' if trainee_only else '신분 확인 불가','—','—','—','—','—','—')])
+
     def render_contract(self):
-        d=self.data;draft=d['draft'];p=d['identity']
-        text=f'현재 소속: {p["agency_name"] or "소속 없음"}\n계약 상태: {d["contract"]["status"]}\n계약 시작/만료 시즌: 기록 없음\n계약 기간/잔여 시즌: 기록 없음\n계약 연봉: 기록 없음\n계약금: 기록 없음\n시장연봉 / 시장가치: 기록 없음\n계약 갱신 / FA 예정: 기록 없음\n\n계약 시스템이 아직 저장하지 않은 정보를 가상으로 채우지 않습니다.'
-        if draft:text+=f'\n\n최초 지명: {draft["agency_name"]} · {draft["round_number"]}라운드 · 전체 {draft["pick_number"]}순번'
-        elif d.get('trainee_debut_season'):text+=f'\n\n최초 지명: 시즌 {d["trainee_debut_season"]} 연습생 데뷔'
-        else:text+='\n\n최초 지명: 기록 없음'
-        names={a.id:a.name for a in self.service.agencies()}
-        for pick in d.get('annual_drafts',[]):
-            text+=f'\n시즌 {pick["target_season"]} · 통합 드래프트 {pick["round_number"]}라운드 · 전체 {pick["pick_number"]}순위 · {names.get(pick["agency_id"],pick["agency_id"])} 지명 · {pick["status"]}'
-        text+='\n등장·계약·이적·데뷔 시즌: 기록 없음\n선수단 이동은 컨디션 탭의 저장 이력을 참조하세요.'
-        if d['exact'] and d['contract']['salary'] is not None:
-            contract=d['contract']
-            text=text.replace('계약 연봉: 기록 없음',f'회계 계약 연봉: {contract["salary"]:,}원')
-            text=text.replace('계약 시작/만료 시즌: 기록 없음',f'계약 시작/만료 시즌: {contract.get("start_season") or "기록 없음"} / {contract.get("end_season") or "미정"}')
-            text+=f'\n\n회계 적용 시작: {GameDate(contract["start"])} · 과거 지급 소급 없음'
-        if d['exact']:
-            names={a.id:a.name for a in self.service.agencies()}
-            for row in self.service.finance.payroll(person=self.person):
-                text+=f'\n시즌 {row["season"]} / {row["cycle"]}회 · {names.get(row["agency_id"],row["agency_id"])}: 기본 {row["base_krw"]:,} · 지급 {row["paid_krw"]:,} · 미지급 {row["due_krw"]-row["paid_krw"]:,}원'
-            for record in self.service.market.history(self.person):
-                text+=f'\n{GameDate(record["absolute_day"])} · {record["kind"]} · {names.get(record["from_agency"],"미소속")} → {names.get(record["to_agency"],"미소속")} · 당시 연봉 {(record["annual"] or 0):,}원'
-        from ..awards import AWARDS
-        totals=d.get('award_totals',{})
-        text+='\n\n시즌 개인상 · 통산 '+str(sum(totals.values()))+'회\n'+' / '.join(f'{label} {totals.get(kind,0)}회' for kind,label in AWARDS.items())
-        for award in d.get('awards',[]):
-            names={a.id:a.name for a in self.service.agencies()}
-            record=award['stats'];kind=award['award_type']
-            if kind in ('mvp','rookie'):reason=f'승리 아이돌 {record["winning_idol"]}회'
-            elif kind=='leader':reason=f'리더 추가 성공 {record["leader_successes"]}/{record["leader_attempts"]}회'
-            else:reason=f'시도 {record["skills"][kind]["attempts"]} · 성공 {record["skills"][kind]["successes"]}'
-            text+=f'\n시즌 {award["season"]} — {award["label"]} · 수상 당시 {names.get(award["awarded_agency_id"],"FA·무소속")} · 정규 {award["regular_rank"]}위 · {reason} · 확정 {GameDate(award["finalized_day"])}'
-        self.contract_detail.setText(text if d['exact'] else '')
-        self.contract_more.setVisible(d['exact'])
-        if not d['exact']:
-            self.contract_more.setChecked(False);self.contract_label.setText('미지명 후보 · 계약 및 경력 정보 미공개');return
-        contract=d['contract'];salary=contract['salary']
-        amount=f'{salary//10000:,}만원' if salary is not None and salary%10000==0 else f'{salary:,}원' if salary is not None else '유효 계약 기록 없음'
-        summary=[f'현재 소속: {p["agency_name"] or "미소속"}',f'현재 연봉: {amount}']
-        if salary is not None:summary.append(f'계약: 시즌 {contract.get("start_season") or "기록 없음"} ~ {contract.get("end_season") or "만료 미정"}')
-        if draft:summary.append(f'최초 지명: {draft["agency_name"]} · {draft["round_number"]}라운드 {draft["pick_number"]}순위')
-        elif d.get('trainee_debut_season'):summary.append(f'최초 지명: 시즌 {d["trainee_debut_season"]} 연습생 데뷔')
-        if d.get('annual_drafts'):
-            pick=d['annual_drafts'][-1];summary.append(f'통합 드래프트: 시즌 {pick["target_season"]} · {pick["round_number"]}라운드 {pick["pick_number"]}순위')
-        summary.append(f'시즌 개인상 · 통산 {sum(totals.values())}회')
-        self.contract_label.setText('\n'.join(summary))
+        self.career_view.populate(self.data,self.date_text)
 
     def render_growth(self,*_):
         if not self.data:return
@@ -317,7 +367,7 @@ class ProfilePanel(QWidget):
             actual=' · '.join(f'{name} {value:+d}' for name,value in zip(SKILL_NAMES,r['deltas']) if value)
             if r['age_before']!=r['age_after']:actual+=(' · ' if actual else '')+f'나이 {r["age_before"]}→{r["age_after"]}'
             if not actual and not self.growth_zero.isChecked():continue
-            rows.append((date_text(r['day']),{'growth':'성장','aging':'노화','birthday':'나이 증가'}[r['kind']],STATUS_LABELS.get(r['role'],r['role']),actual or '변화 없음',detail or ' / '.join(REASONS.get(e,e) for e in r['reasons']) or '—'))
+            rows.append((self.date_text(r['day']),{'growth':'성장','aging':'노화','birthday':'나이 증가'}[r['kind']],STATUS_LABELS.get(r['role'],r['role']),actual or '변화 없음',detail or ' / '.join(REASONS.get(e,e) for e in r['reasons']) or '—'))
         fill_table(self.growth_table,('정산 날짜','종류','당시 신분','실제 변화','상세 사유'),rows)
         self.growth_table.verticalHeader().setDefaultSectionSize(28)
         for row in range(self.growth_table.rowCount()):

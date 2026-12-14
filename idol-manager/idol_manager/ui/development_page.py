@@ -37,7 +37,7 @@ class DevelopmentPage(QWidget):
         self.period.blockSignals(True);self.agency.blockSignals(True)
         self.period.clear()
         for row in self.service.development.periods():
-            self.period.addItem(f'{GameDate(row["absolute_day"])} · {KINDS[row["kind"]]}',row['id'])
+            self.period.addItem(f'{self.service.database.date_at(row["absolute_day"])} · {KINDS[row["kind"]]}',row['id'])
         if current:self.period.setCurrentIndex(max(0,self.period.findData(current)))
         self.agency.clear();self.agency.addItem('전체 기획사',None)
         for a in self.service.agencies():self.agency.addItem(a.name,a.id)
@@ -51,6 +51,7 @@ class DevelopmentPage(QWidget):
         for r in self.rows:
             before=json.loads(r['ca_before_json']);after=json.loads(r['ca_after_json']);deltas=json.loads(r['deltas_json'])
             reasons=' / '.join(REASONS.get(x,x) for x in json.loads(r['reasons_json']))
+            reasons=reasons.replace('postseason_alive_training_blocked','포스트시즌 생존 · 2군 성장 중단').replace('postseason_temporary_training','포스트시즌 탈락·미진출 · 임시 2군 성장')
             if not reasons:reasons='기본 상승 판정 적용' if r['bonus_applied'] else '기본 규칙 적용'
             facts=json.loads(r['facts_json'])
             data.append(('',r['name'],ROLES.get(r['role'],r['role']),f'{r["age_before"]} → {r["age_after"]}',

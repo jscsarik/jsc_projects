@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Regular-season individual awards. Never rolls a match or reads CA/PA."""
 from collections import Counter,defaultdict
@@ -46,7 +47,7 @@ V17_STATEMENTS=(
 def regular_identity(c,person,season):
     saved=c.execute('SELECT * FROM award_regular_rosters WHERE season=? AND person_id=?',(season,person)).fetchone()
     if saved:return dict(saved)
-    end=regular_day(season,24,6);day=current_game_date(c)
+    end=regular_day_for(c,season,24,6);day=current_game_date(c)
     agency=None;source=None
     if day and day.absolute_day<=end:
         r=c.execute('SELECT agency_id FROM roster_memberships WHERE person_id=?',(person,)).fetchone()
@@ -147,7 +148,7 @@ def aggregate(c,season,*,recover=False,rng=None):
     # with zero appearances remains eligible with real zero counters.
     for p in c.execute('''SELECT p.id,p.name,p.photo_path,m.retired_day FROM professional_history h
         JOIN people p ON p.id=h.person_id LEFT JOIN market_careers m ON m.person_id=p.id''').fetchall():
-        if p['id'] in records or (p['retired_day'] is not None and p['retired_day']<(season-1)*224):continue
+        if p['id'] in records or (p['retired_day'] is not None and p['retired_day']<season_start(c,season)):continue
         ident=regular_identity(c,p['id'],season)
         if ident['debut_season'] is None or ident['debut_season']>season:continue
         records[p['id']]=dict(id=p['id'],name=p['name'],photo_path=p['photo_path'],agency=ident['agency_id'],debut=ident['debut_season'],
@@ -198,7 +199,7 @@ def decide(records,order,season,rng):
 
 def readiness(c,season):
     day=current_game_date(c)
-    if not day or day.absolute_day<(season-1)*224+182:return '정규 24주가 아직 끝나지 않았습니다.'
+    if not day or day.absolute_day<season_start(c,season)+182:return '정규 24주가 아직 끝나지 않았습니다.'
     count,done=c.execute("SELECT COUNT(*),SUM(status='completed') FROM scheduled_matches WHERE season=?",(season,)).fetchone()
     results=c.execute('SELECT COUNT(*) FROM match_results r JOIN scheduled_matches m ON m.id=r.match_id WHERE m.season=?',(season,)).fetchone()[0]
     if count!=585 or done!=585 or results!=585:return '정규 585경기의 공식 결과가 모두 필요합니다.'
@@ -274,13 +275,15 @@ class AwardsService:
                     final=c.execute('SELECT final_order_json FROM season_finals WHERE season=?',(season,)).fetchone()
                     if final and final[0]:preview=decide(records,json.loads(final[0]),season,None)
                 except AwardError as error:issue=str(error)
-            return dict(season=season,batch=dict(batch) if batch else None,awards=awards,records=records,preview=preview,issue=issue)
+            from .customization import resolve_display_tree
+            return resolve_display_tree(c,dict(season=season,batch=dict(batch) if batch else None,awards=awards,records=records,preview=preview,issue=issue))
     def history(self,person=None,agency=None):
         with closing(self.database.connect()) as c:return history(c,person,agency)
     def seasons(self):
         with closing(self.database.connect()) as c:return [r[0] for r in c.execute('SELECT season FROM season_schedules UNION SELECT season FROM season_awards ORDER BY season DESC')]
 
 def history(c,person=None,agency=None):
-    return [dict(r,label=AWARDS[r['award_type']],stats=json.loads(r['stats_json'])) for r in c.execute('''SELECT a.*,s.finalized_day,s.created_at FROM individual_awards a
+    from .customization import resolve_display_tree
+    return resolve_display_tree(c,[dict(r,label=AWARDS[r['award_type']],stats=json.loads(r['stats_json'])) for r in c.execute('''SELECT a.*,s.finalized_day,s.created_at FROM individual_awards a
         JOIN season_awards s ON s.season=a.season WHERE (? IS NULL OR a.person_id=?) AND (? IS NULL OR a.awarded_agency_id=?)
-        ORDER BY a.season DESC,a.award_type''',(person,person,agency,agency))]
+        ORDER BY a.season DESC,a.award_type''',(person,person,agency,agency))])

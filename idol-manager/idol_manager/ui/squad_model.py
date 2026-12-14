@@ -17,6 +17,7 @@ class SquadModel(QAbstractTableModel):
         self.selected_ids = set()
         self.editable = False
         self.conditions={}
+        self.postseason_unified=False
         self.thumbnails = thumbnails
         thumbnails.changed.connect(self._photos_changed)
 
@@ -49,7 +50,8 @@ class SquadModel(QAbstractTableModel):
             return Qt.CheckState.Checked if member.id in self.selected_ids else Qt.CheckState.Unchecked
         if role==Qt.ItemDataRole.DecorationRole and column==1:
             return self.thumbnails.get(member.photo_path)
-        values = (None,None,member.name,member.age,SQUAD_LABELS.get(member.squad,member.squad),
+        squad_label='통합 프로' if self.postseason_unified and member.squad in ('first_team','second_team') else SQUAD_LABELS.get(member.squad,member.squad)
+        values = (None,None,member.name,member.age,squad_label,
                   member.average,*member.skill_values,member.health,*self.conditions.get(member.id,(None,None)))
         if role==Qt.ItemDataRole.ToolTipRole and column>=15:
             return '필요 휴식은 앞으로 더 쉬어야 하는 주 수입니다. 완료한 완전한 2군 휴식 주를 차감하며 건강 회복을 뜻하지 않습니다.'

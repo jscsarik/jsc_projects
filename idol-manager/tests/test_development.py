@@ -106,6 +106,52 @@ class DevelopmentServiceTests(unittest.TestCase):
             for d in range(day-7,day):capture_day(c,d)
             c.execute('UPDATE game_clock SET absolute_day=?',(day,))
 
+    def test_retirement_freezes_abilities_even_for_delayed_active_role_settlement(self):
+        from types import SimpleNamespace
+        from idol_manager.development_service import _store,_players
+        with closing(self.db.connect()) as c,c:
+            person=c.execute("SELECT person_id FROM roster_memberships WHERE career_status='second_team' LIMIT 1").fetchone()[0]
+            c.execute("UPDATE roster_memberships SET agency_id=NULL,career_status='retired' WHERE person_id=?",(person,))
+            original=tuple(c.execute('SELECT skill,value,potential FROM abilities WHERE person_id=? ORDER BY skill',(person,)))
+            average=c.execute('SELECT average FROM idols WHERE person_id=?',(person,)).fetchone()[0]
+            p=_players(c)[person]
+            for index,recorded_role in enumerate(('second_team','retired')):
+                identity='retired-freeze-'+str(index)
+                c.execute("INSERT INTO development_settlements VALUES (?,1,?,'aging',0,0,'test','test')",(identity,10000+index))
+                model=SimpleNamespace(values=[max(0,v-1) for v in p['ca']],trials=[])
+                _store(c,identity,person,p,model,recorded_role,[],{})
+                result=c.execute('SELECT ca_after_json,deltas_json FROM development_results WHERE settlement_id=?',(identity,)).fetchone()
+                self.assertEqual(json.loads(result[0]),list(p['ca']))
+                self.assertEqual(json.loads(result[1]),[0]*8)
+            self.assertEqual(tuple(c.execute('SELECT skill,value,potential FROM abilities WHERE person_id=? ORDER BY skill',(person,))),original)
+            self.assertEqual(c.execute('SELECT average FROM idols WHERE person_id=?',(person,)).fetchone()[0],average)
+
+    def test_retired_abilities_stay_fixed_across_growth_aging_birthday_and_reload(self):
+        people=self.rows("SELECT person_id FROM roster_memberships WHERE career_status='second_team' ORDER BY person_id LIMIT 2")
+        retired,active=(r[0] for r in people)
+        with closing(self.db.connect()) as c,c:
+            for person in (retired,active):
+                c.execute('UPDATE idols SET age=35,average=50 WHERE person_id=?',(person,))
+                c.execute('UPDATE abilities SET value=50,potential=100 WHERE person_id=?',(person,))
+        # Retirement occurs after the week's active-role facts were recorded.
+        self.seed_days(14)
+        with closing(self.db.connect()) as c,c:
+            c.execute("UPDATE roster_memberships SET agency_id=NULL,career_status='retired' WHERE person_id=?",(retired,))
+        original=self.rows('SELECT skill,value,potential FROM abilities WHERE person_id=? ORDER BY skill',(retired,))
+        for day in (14,28,91,98):
+            with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(day,))
+            DevelopmentService(Database(self.path)).settle_current()
+            self.assertEqual(self.rows('SELECT skill,value,potential FROM abilities WHERE person_id=? ORDER BY skill',(retired,)),original)
+            self.assertEqual(self.rows('SELECT average FROM idols WHERE person_id=?',(retired,)),[(50,)])
+            self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(retired,)),[('retired',)])
+        records=self.rows('''SELECT s.kind,d.deltas_json FROM development_results d
+            JOIN development_settlements s ON s.id=d.settlement_id WHERE d.person_id=?''',(retired,))
+        self.assertEqual({r[0] for r in records},{'growth','aging','birthday'})
+        self.assertTrue(all(json.loads(r[1])==[0]*8 for r in records))
+        self.assertTrue(any(json.loads(r[0])!=[0]*8 for r in self.rows('''SELECT d.deltas_json FROM development_results d
+            JOIN development_settlements s ON s.id=d.settlement_id WHERE d.person_id=? AND s.kind='aging' ''',(active,))))
+        before=self.dump();self.development.settle_current();self.assertEqual(self.dump(),before)
+
     def test_sunday_included_real_matches_dates_and_weekly_idempotence(self):
         matches=MatchService(self.db,seed_factory=lambda:8)
         for d in range(7):

@@ -36,7 +36,7 @@ class TrainingDetails(QDialog):
         super().__init__(parent);self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setWindowTitle(f'{name} · 성장 판정 상세' if name else '성장 판정 상세')
         area=self.screen().availableGeometry();self.resize(min(1400,area.width()-40),min(760,area.height()-80))
-        layout=QVBoxLayout(self);notice=QLabel(f'{GameDate(rows[0]["day"])} · 저장된 월요일 정산 결과' if rows else '이번 주 성장 결과 없음')
+        layout=QVBoxLayout(self);notice=QLabel(f'{parent.service.database.date_at(rows[0]["day"])} · 저장된 월요일 정산 결과' if rows else '이번 주 성장 결과 없음')
         if name:notice.setText(name+' · '+notice.text())
         notice.setWordWrap(True);layout.addWidget(notice)
         self.table=make_table();self.table.setProperty('fitAllColumns',True);self.table.setWordWrap(True);layout.addWidget(self.table,1)
@@ -94,12 +94,14 @@ class TrainingPage(QWidget):
         agency=self.agency();self.snapshot=self.service.training.state(agency);self.pending.clear()
         names={a.id:a.name for a in self.service.agencies()};day=self.snapshot['day']
         self.notice.setText(f'{names.get(agency,"플레이어 기획사를 선택해 주세요.")} · {day or "새 게임을 시작해 주세요."}')
+        if self.snapshot.get('training_block_reason'):self.notice.setText(self.notice.text()+'\n'+self.snapshot['training_block_reason'])
+        elif self.snapshot.get('postseason_training'):self.notice.setText(self.notice.text()+'\n포스트시즌 훈련 전환 · 프로 전원 기본 2군 성장 대상입니다. 집중 훈련은 기존 2군 조건을 유지합니다.')
         self.table.blockSignals(True);self.table.setSortingEnabled(False)
         data=[]
         visible=[p for p in self.snapshot['players'] if p['career_status']=='second_team']
         for p in visible:
             cost=FOCUS_COST if p['focus'] else 0
-            last='이번 주 성장 결과 없음' if p['last_day'] is None else f'{GameDate(p["last_day"])} · 합계 {p["last_delta"]:+d}'
+            last='이번 주 성장 결과 없음' if p['last_day'] is None else f'{self.service.database.date_at(p["last_day"])} · 합계 {p["last_delta"]:+d}'
             status=('확정' if p['focus'] else '훈련 없음') if self.snapshot['confirmed'] else ('선택 중' if p['focus'] else '미선택')
             if p['career_status']=='first_team':status='화요일 2군 확정' if p['focus'] and self.snapshot['confirmed'] else '1군 미지원'
             data.append(('',p['name'],'2군',round(sum(p['skills'])/8,1),*p['skills'],NAMES.get(p['focus'],'없음'),
@@ -123,7 +125,7 @@ class TrainingPage(QWidget):
 
     def editable(self):
         d=self.snapshot['day']
-        return bool(self.agency() and d and not d.is_founding and d.weekday()==1 and (d.is_regular or d.is_postseason) and not self.snapshot['confirmed'])
+        return bool(self.agency() and d and not d.is_founding and d.weekday()==1 and (d.is_regular or d.is_postseason) and not self.snapshot['confirmed'] and not self.snapshot.get('training_block_reason'))
 
     def selected(self):
         p=next((p for p in self.snapshot['players'] if p['id']==self.current_person()),None)
@@ -135,6 +137,7 @@ class TrainingPage(QWidget):
         amount=sum(skill is not None for skill in self.choices().values())*FOCUS_COST
         reason='2군 선수를 선택해 주세요.' if enabled else ('이번 주 훈련 확정 완료' if self.snapshot['confirmed'] else '집중 훈련 설정은 정규·포스트시즌 화요일에만 가능합니다.')
         if not self.agency():reason='플레이어 기획사가 선택되지 않았습니다.'
+        elif self.snapshot.get('training_block_reason'):reason=self.snapshot['training_block_reason']
         elif enabled and p and not second:reason='1군 집중 훈련의 효과·비용은 아직 적용하지 않습니다.'
         self.status.setText(f'선택한 집중 훈련 비용: {amount:,}원 · 일괄 적용 대기 {len(self.pending)}명 · {reason}\n능력치 숫자 클릭 → 선수별 선택 → 선택 적용으로 일괄 저장 · 같은 숫자를 다시 누르면 해제 · 이름 더블클릭: 성장 기록')
 

@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Final ranking and best-of-three playoffs, isolated from regular statistics."""
 from collections import Counter
@@ -36,6 +37,7 @@ def roster_change_reason(c,agency,*,fill_vacancy=False):
         count=c.execute("SELECT COUNT(*) FROM roster_memberships WHERE agency_id=? AND career_status='first_team'",(agency,)).fetchone()[0]
         if count<5:return ''
     if day.weekday()==0:return ''
+    if day.compressed and day.management_open:return ''
     if day.is_postseason and day.weekday()==4:
         for r in c.execute("SELECT * FROM final_contests WHERE absolute_day=? AND kind='post' AND game_number=3 AND status='scheduled'",(day.absolute_day,)):
             agencies=json.loads(r['agencies_json'])
@@ -79,12 +81,12 @@ class FinalsService:
             players=MatchService._public_first_team(c,agency)
             leader=c.execute("SELECT person_id FROM squad_leaders WHERE agency_id=? AND squad='first_team'",(agency,)).fetchone()
             frozen[agency]=dict(players=[asdict(p) for p in players],leader=leader[0] if leader else None,
-                injured=[p.id for p in players if public_condition(c,p.id,regular_day(season,24,6)).injured])
+                injured=[p.id for p in players if public_condition(c,p.id,regular_day_for(c,season,24,6)).injured])
         c.execute("INSERT INTO season_finals(season,status,frozen_json,standings_json) VALUES (?,'ties',?,?)",(season,dump(frozen),dump(table)))
         groups={}
         for row in table:groups.setdefault(row['points'],[]).append(row['agency_id'])
         for i,agencies in enumerate(groups.values(),1):
-            if len(agencies)>1:FinalsService._new_contest(c,season,'tie',i,1,(season-1)*224+182,agencies)
+            if len(agencies)>1:FinalsService._new_contest(c,season,'tie',i,1,season_start(c,season)+182,agencies)
         FinalsService._seed(c,season)
 
     @staticmethod
@@ -108,7 +110,7 @@ class FinalsService:
     @staticmethod
     def _series(c,season,round_number,a,b):
         c.execute('INSERT INTO final_series VALUES (?,?,?,?,NULL)',(season,round_number,a,b))
-        for game in (1,2):FinalsService._new_contest(c,season,'post',round_number,game,(season-1)*224+182+(round_number-1)*7+game+1,(a,b))
+        for game in (1,2):FinalsService._new_contest(c,season,'post',round_number,game,season_start(c,season)+182+(round_number-1)*7+game+1,(a,b))
 
     def rows(self,*,today_only=True,season=None):
         with closing(self.database.connect()) as c:
@@ -132,7 +134,10 @@ class FinalsService:
             players=tuple(MatchPlayer(p['id'],p['agency_id'],p['name'],p['health'],tuple(p['skills'])) for p in data['players'])
             leader=data['leader'];injured=set(data['injured'])
         else:
-            players=MatchService._public_first_team(c,agency);injured={p.id for p in players if public_condition(c,p.id,day).injured}
+            from .postseason_operations import active,availability
+            if active(c,day):
+                players,_,unavailable=availability(c,row,agency);injured=set(unavailable)
+            else:players=MatchService._public_first_team(c,agency);injured={p.id for p in players if public_condition(c,p.id,day).injured}
             leader_row=c.execute("SELECT person_id FROM squad_leaders WHERE agency_id=? AND squad='first_team'",(agency,)).fetchone()
             leader=leader_row[0] if leader_row else None
         conditions={p.id:public_condition(c,p.id,day) for p in players}
@@ -146,12 +151,21 @@ class FinalsService:
             player=c.execute('SELECT agency_id FROM player_settings WHERE game_id=1').fetchone();agency=player[0] if player else None
             if agency not in json.loads(row['agencies_json']):return (),0,None
             players,leader,injured,conditions=self._options(c,row,agency)
+            from .postseason_operations import active,consecutive_appearances
+            temporary=row['kind']=='post' and active(c,row['absolute_day'])
+            runs=consecutive_appearances(c,row['season'],agency,row['absolute_day']) if temporary else {}
+            squads=dict(c.execute('SELECT person_id,career_status FROM roster_memberships WHERE agency_id=?',(agency,)))
             paths=dict(c.execute('SELECT id,photo_path FROM people'))
             fixed=None
             if row['input_json']:
                 data=json.loads(row['input_json']);team=next(t for t in data['teams'] if t['agency_id']==agency)
                 fixed=tuple(p['id'] for p in team['players'])
-            return tuple(dict(player=p,photo_path=paths.get(p.id,''),leader=p.id==leader,condition=conditions[p.id],available=p.id not in injured) for p in players),min(row['required'],len(players)-len(injured)),fixed
+                # Prepared inputs have already been committed. Preserve their
+                # exact pre-upgrade lineup, probabilities and result seed.
+                injured-=set(fixed)
+            return tuple(dict(player=p,photo_path=paths.get(p.id,''),leader=p.id==leader,condition=conditions[p.id],available=p.id not in injured,
+                unavailable_reason='저장된 출전자 · 확정 당시 조건 유지' if fixed is not None and p.id in fixed else '부상 · 출전 불가' if conditions[p.id].injured else '포스트시즌 2경기 연속 출전 · 이번 경기 휴식 필요' if temporary and runs.get(p.id,0)>=2 else '',
+                postseason_streak=runs.get(p.id,0) if temporary else None,squad=squads.get(p.id)) for p in players),(len(fixed) if fixed is not None else min(row['required'],len(players)-len(injured))),fixed
 
     def _prepare(self,c,row,lineups):
         if row['input_json']:
@@ -162,18 +176,22 @@ class FinalsService:
                     if team['agency_id'] in lineups and set(lineups[team['agency_id']])!={p['id'] for p in team['players']}:raise MatchError('시작한 경기의 출전자를 변경할 수 없습니다.')
             return data,json.loads(row['condition_json'])
         agencies=json.loads(row['agencies_json'])
+        from .postseason_operations import active,shortage
+        temporary=row['kind']=='post' and active(c,row['absolute_day'])
+        reason=shortage(c,row)
+        if reason:raise UnresolvedMatch(reason)
         if set(lineups or {})-set(agencies):raise MatchError('참가 기획사만 출전자를 지정할 수 있습니다.')
         content=json.loads(row['content_json']);main=tuple(content['main_abilities'])
         from .match_service import ABILITY_NAMES
         main=tuple(ABILITY_NAMES[s] for s in main)
         teams=[];probabilities={};context={'public':{},'injury_probabilities':{}}
         for agency in agencies:
-            if row['kind']=='post' and row['game_number']==3:self._manage_ai(c,row,agency)
+            if row['kind']=='post' and row['game_number']==3 and not temporary:self._manage_ai(c,row,agency)
             players,leader,injured,conditions=self._options(c,row,agency);eligible=tuple(p for p in players if p.id not in injured)
             count=min(row['required'],len(eligible))
             if lineups and agency in lineups:
                 identities=tuple(lineups[agency]);by_id={p.id:p for p in eligible}
-                if len(identities)!=count or len(set(identities))!=count or set(identities)-set(by_id):raise MatchError(f'출전 가능한 1군 {count}명을 중복 없이 선택해 주세요.')
+                if len(identities)!=count or len(set(identities))!=count or set(identities)-set(by_id):raise MatchError(f'출전 가능한 {"프로" if temporary else "1군"} {count}명을 중복 없이 선택해 주세요. 부상과 포스트시즌 연속 출전 제한을 확인하세요.')
                 selected=tuple(by_id[p] for p in sorted(identities))
             else:
                 future=[]
@@ -295,8 +313,10 @@ class FinalsService:
         season,round_number=row['season'],row['round_number']
         wins=Counter(json.loads(r[0])['order'][0] for r in c.execute("SELECT result_json FROM final_contests WHERE season=? AND kind='post' AND round_number=? AND status='completed'",(season,round_number)))
         series=c.execute('SELECT * FROM final_series WHERE season=? AND round_number=?',(season,round_number)).fetchone()
+        if series['winner_id']:
+            return
         if wins[winner]<2:
-            if row['game_number']==2:FinalsService._new_contest(c,season,'post',round_number,3,(season-1)*224+182+(round_number-1)*7+4,(series['agency_a'],series['agency_b']))
+            if row['game_number']==2:FinalsService._new_contest(c,season,'post',round_number,3,season_start(c,season)+182+(round_number-1)*7+4,(series['agency_a'],series['agency_b']))
             return
         c.execute('UPDATE final_series SET winner_id=? WHERE season=? AND round_number=?',(winner,season,round_number))
         if round_number<3:
@@ -305,6 +325,8 @@ class FinalsService:
         else:
             c.execute("UPDATE season_finals SET status='completed',champion_id=? WHERE season=?",(winner,season))
             c.execute("INSERT OR IGNORE INTO season_honors VALUES (?,?,'champion')",(season,winner))
+            from .postseason_operations import award_rings
+            award_rings(c,season,winner,row['absolute_day'],row['id'])
             regular=json.loads(c.execute('SELECT final_order_json FROM season_finals WHERE season=?',(season,)).fetchone()[0])
             losers=[]
             for s in c.execute('SELECT * FROM final_series WHERE season=? ORDER BY round_number DESC',(season,)):

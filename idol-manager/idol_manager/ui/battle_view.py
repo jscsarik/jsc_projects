@@ -3,6 +3,7 @@ from collections import deque
 from collections import Counter
 from PySide6.QtCore import Qt,QVariantAnimation,QAbstractAnimation,Signal,QSize
 from PySide6.QtGui import QColor,QPixmap
+from ..portraits import portrait_transform
 from PySide6.QtWidgets import (QFrame,QLabel,QVBoxLayout,QHBoxLayout,QGridLayout,
     QScrollArea,QWidget,QSizePolicy,QProgressBar,QLayout)
 
@@ -26,7 +27,7 @@ class CardPhoto(QLabel):
         if self.original is not None:
             # ThumbnailCache stores 2x pixels; fit to logical widget dimensions.
             image=QPixmap(self.original);image.setDevicePixelRatio(1.0)
-            self.setPixmap(image.scaled(self.size(),Qt.AspectRatioMode.KeepAspectRatio,Qt.TransformationMode.SmoothTransformation))
+            self.setPixmap(image.scaled(self.size(),Qt.AspectRatioMode.KeepAspectRatio,portrait_transform(self.original)))
 
     def resizeEvent(self,event):super().resizeEvent(event);self.fit()
 
@@ -48,18 +49,23 @@ class ParticipantCard(QFrame):
         super().__init__(parent);self.person=person;self.photos=photos;self.successes=0;self.last_success=None;self.phase_successes=Counter()
         self.setObjectName('battleCard');self.setMinimumWidth(90)
         layout=QVBoxLayout(self);layout.setContentsMargins(6,5,6,5);layout.setSpacing(2)
-        self.name=ProfileName(person['name']);self.name.setObjectName('performerName');self.name.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.name=ProfileName(self.card_name(False));self.name.setObjectName('performerName');self.name.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.name.setWordWrap(True);layout.addWidget(self.name)
-        self.badge=QLabel('★ 1군 리더' if person['leader'] else '출전자');self.badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.badge=QLabel('★ 리더' if person['leader'] else '출전자');self.badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.badge.setToolTip('★ 경기 리더 · ♥ 같은 기획사 재계약 연속 3시즌, 매 시즌 정규 경기 10경기 이상 달성 · 취득 후 같은 계약 연속 기간에는 유지')
         layout.addWidget(self.badge)
         self.photo=CardPhoto(640);layout.addWidget(self.photo,1)
         for clickable in (self.name,self.photo):
-            clickable.setCursor(Qt.CursorShape.PointingHandCursor);clickable.setToolTip('아이돌 상세 프로필')
+            clickable.setCursor(Qt.CursorShape.PointingHandCursor);clickable.setToolTip('아이돌 상세 프로필'+('\n♥ 동일 기획사 연속 3시즌, 각 시즌 정규 경기 10경기 이상 · 취득 후 재계약 유지 시 계속 인정' if person.get('franchise') else ''))
             clickable.clicked.connect(lambda:self.profile_requested.emit(self.person['id']))
         self.score=QLabel();self.score.setObjectName('performerScore');self.score.setAlignment(Qt.AlignmentFlag.AlignCenter);self.score.setWordWrap(True);layout.addWidget(self.score);self.update_score()
         self.state=QLabel('진행 대기');self.state.setAlignment(Qt.AlignmentFlag.AlignCenter);layout.addWidget(self.state)
         self.flash=QVariantAnimation(self);self.flash.setDuration(350);self.flash.setStartValue(1.0);self.flash.setEndValue(0.0)
         self.flash.valueChanged.connect(self._paint_flash);self._paint_flash(0.0);self.refresh_photo()
+
+    def card_name(self,tight):
+        marks=('★ ' if tight and self.person['leader'] else '')+('♥ ' if self.person.get('franchise') else '')
+        return marks+self.person['name']
 
     def refresh_photo(self):self.photo.set_photo(self.photos.get(self.person['photo_path'] or ''))
 
@@ -93,7 +99,7 @@ class ParticipantCard(QFrame):
         self.score.setStyleSheet(('font-size:10px;' if tight else 'font-size:11px;') if enabled else '')
         self.state.setStyleSheet('font-size:10px;' if enabled else '')
         self.badge.setVisible(not tight);self.state.setVisible(not tight)
-        self.name.setText(('★ ' if tight and self.person['leader'] else '')+self.person['name'])
+        self.name.setText(self.card_name(tight))
         self.update_score()
         self.photo.setMinimumSize(28,28) if tight else self.photo.setMinimumSize(40,40)
         for label in (self.name,self.badge,self.score,self.state):
@@ -108,7 +114,7 @@ class ParticipantCard(QFrame):
 
 
 class TeamPanel(QWidget):
-    def __init__(self,identity,name,people,photos,parent=None):
+    def __init__(self,identity,name,people,photos,parent=None,*,card_type=ParticipantCard):
         super().__init__(parent);self.identity=identity
         layout=QVBoxLayout(self);layout.setContentsMargins(0,0,0,0)
         heading=QLabel(name);heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -119,7 +125,7 @@ class TeamPanel(QWidget):
             self.total.setStyleSheet('font-size:30px;padding:0;')
         host=QWidget();host.setMinimumSize(0,0);self.host=host
         self.grid=QGridLayout(host);self.grid.setContentsMargins(2,2,2,2);self.grid.setSpacing(4)
-        self.cards=[ParticipantCard(p,photos,len(people)) for p in people]
+        self.cards=[card_type(p,photos,len(people)) for p in people]
         if not people:self.grid.addWidget(QLabel('출전 가능 선수 없음 · 몰수 처리'),0,0)
         self.columns=1 if len(people)==1 else 2 if len(people) in (2,4) else 3
         for column in range(6):self.grid.setColumnStretch(column,1)
@@ -144,9 +150,10 @@ class TeamPanel(QWidget):
     def resizeEvent(self,event):super().resizeEvent(event);self.reflow()
 
 
-class BattleView(QWidget):
+class CardBattleView(QWidget):
     """Reusable two-team scene. Caller owns playback, timing, results and BGM."""
     profile_requested=Signal(str)
+    card_type=ParticipantCard
     def __init__(self,photos,parent=None):
         super().__init__(parent);self.photos=photos;self.cards={};self.teams=[];self.logs=deque(maxlen=5)
         self.setObjectName('battleStage');self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground,True)
@@ -200,7 +207,7 @@ class BattleView(QWidget):
             if index:
                 vs=QLabel('VS');vs.setAlignment(Qt.AlignmentFlag.AlignCenter)
                 vs.setStyleSheet('font-size:42px;font-weight:900;color:#ff8bc8;padding:8px;');self.arena.addWidget(vs)
-            panel=TeamPanel(identity,name,[p for p in people if p['agency_id']==identity],self.photos)
+            panel=TeamPanel(identity,name,[p for p in people if p['agency_id']==identity],self.photos,card_type=self.card_type)
             self.arena.addWidget(panel,1);self.teams.append(panel)
             for card in panel.cards:card.profile_requested.connect(self.profile_requested)
             self.cards.update({card.person['id']:card for card in panel.cards})
@@ -247,3 +254,8 @@ class BattleView(QWidget):
 
     def refresh_photos(self):
         for card in self.cards.values():card.refresh_photo()
+
+
+# Default scene: individual influence regions, reusing the saved-event adapter.
+# The older card scene remains importable for existing themes and diagnostics.
+from .territory_view import TerritoryBattleView as BattleView

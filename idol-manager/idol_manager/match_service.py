@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Transactional regular-match orchestration. No Qt, no hidden attributes."""
 from collections import Counter
@@ -90,7 +91,7 @@ class MatchService:
             if fixture.status == 'completed' or fixture.block_reason or not fixture.player_participates:
                 return MatchSelection(fixture,(),0,None)
             leader = connection.execute("SELECT person_id FROM squad_leaders WHERE agency_id=? AND squad='first_team'",(fixture.player_agency_id,)).fetchone()
-            day=regular_day(fixture.season,fixture.week,fixture.weekday)
+            day=regular_day_for(connection,fixture.season,fixture.week,fixture.weekday)
             players = tuple(p for p in self._public_first_team(connection,fixture.player_agency_id)
                             if self.availability.available(p) or public_condition(connection,p.id,day).injured)
             fixed = None
@@ -123,7 +124,7 @@ class MatchService:
             WHERE p.agency_id=? AND m.season=? AND m.week=? AND m.status!='completed'
             AND (m.weekday>? OR (m.weekday=? AND m.day_order>?)) ORDER BY m.weekday,m.day_order''',
             (day.weekday(),agency,day.season,day.week,day.weekday(),day.weekday(),match_row['day_order'])).fetchall()
-        return tuple(PublicFixture(regular_day(day.season,day.week,r[0]),
+        return tuple(PublicFixture(regular_day_for(connection,day.season,day.week,r[0]),
                      tuple(ABILITY_NAMES[s] for s in json.loads(r[2])),r[5] if r[5] is not None else (r[3]+r[4]+1)//2) for r in rows)
 
     def result_names(self, match_id):
@@ -132,7 +133,8 @@ class MatchService:
             if not run:
                 return {}
             snapshot = MatchInput.from_dict(json.loads(run[0]))
-            return {p.id:p.name for t in snapshot.teams for p in t.players}
+            from .customization import activity_names
+            return activity_names(connection,{p.id:p.name for t in snapshot.teams for p in t.players})
 
     @staticmethod
     def _load_result(connection, match_id):

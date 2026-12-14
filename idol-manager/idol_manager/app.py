@@ -19,10 +19,15 @@ def run() -> int:
     application = QApplication(sys.argv)
     application.setWindowIcon(QIcon(str(ROOT/'assets/title/logo.png')))
     application.setApplicationName("IDOL Manager")
-    application.setApplicationVersion('0.37.8')
+    application.setApplicationVersion('0.38.0')
     application.setOrganizationName("IDOL Manager")
     try:
-        paths=user_paths();paths.ensure()
+        virtual_test='--virtual-test' in sys.argv
+        if virtual_test:
+            from .storage import UserPaths
+            paths=UserPaths(ROOT/'reports/virtual_stage2_profile')
+        else:paths=user_paths()
+        paths.ensure()
         from .ui.theme_manager import ThemeManager
         ThemeManager(application,paths.config/'appearance.ini')
         if '--self-check' in sys.argv:
@@ -30,9 +35,12 @@ def run() -> int:
             application._qa_fault_log=(paths.logs/'native-fault.log').open('w',encoding='utf8')
             faulthandler.enable(file=application._qa_fault_log)
         logging.basicConfig(filename=paths.logs / "idol_manager.log", encoding="utf-8", level=logging.WARNING)
+        if '--performance-log' in sys.argv:
+            from .performance import enable
+            enable(application,paths)
         bgm=BgmManager(ROOT,paths.config/'bgm_settings.json',parent=application,music_folder=paths.assets/'audio/bgm')
         application.aboutToQuit.connect(bgm.shutdown)
-        controller=StartController(paths,ROOT,legacy_root=ROOT if not getattr(sys,'frozen',False) else install_root(),bgm=bgm,parent=application)
+        controller=StartController(paths,ROOT,legacy_root=ROOT if not getattr(sys,'frozen',False) else install_root(),bgm=bgm,parent=application,creation_mode='virtual_test' if virtual_test else 'virtual')
         application.start_controller=controller
         if '--self-check' in sys.argv:
             from .start_runtime_check import attach

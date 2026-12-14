@@ -43,17 +43,25 @@ def scan_assets(c,root,user_asset_dir=None):
     return available
 
 
-def intake(c,root,*,rescan=True,user_asset_dir=None):
+def intake(c,root,*,rescan=True,user_asset_dir=None,candidate_provider=None):
     initialize_annual(c);day=current_game_date(c)
     if day is None or day.is_founding:return None
     runtime=c.execute('SELECT first_season FROM annual_runtime').fetchone()
-    if not day or not runtime or day.season<runtime[0] or not day.is_offseason or day.week>2:return None
+    if not day or not runtime or day.season<runtime[0] or not day.intake_open:return None
     event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.season,)).fetchone()
     if event and event['status']=='completed':return dict(event)
     if event is None:
         c.execute("INSERT INTO annual_intakes VALUES (?,1,'shortage',?,0,NULL,'')",(day.season,str(secrets.randbits(128))))
         event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.season,)).fetchone()
-    assets=scan_assets(c,root,user_asset_dir) if rescan else {r[0]:r[1] for r in c.execute('SELECT person_id,digest FROM annual_assets')}
+    from .virtual_world import is_virtual_world
+    if candidate_provider is None and is_virtual_world(c):
+        from .fictional_identity import annual_virtual_candidates
+        candidate_provider=annual_virtual_candidates
+    # Explicit opt-in provider for a later photo-free identity rollout. Existing
+    # UI/calendar callers keep the photo scanner and all game rules unchanged.
+    assets=(candidate_provider(c,day.season,event['seed']) if candidate_provider is not None else
+            scan_assets(c,root,user_asset_dir) if rescan else
+            {r[0]:r[1] for r in c.execute('SELECT person_id,digest FROM annual_assets')})
     # Any sign of previous exposure, employment, retirement or a contract excludes the ID.
     excluded={r[0] for r in c.execute('''SELECT person_id FROM initial_draft_candidates UNION SELECT person_id FROM annual_entries
         UNION SELECT person_id FROM professional_history UNION SELECT person_id FROM finance_contracts

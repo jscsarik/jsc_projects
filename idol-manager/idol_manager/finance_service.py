@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Forward-only integer accounting. Mutations share the calendar's transaction.
 
@@ -37,10 +38,25 @@ def cash(c,agency):
     if row is None:raise FinanceError('존재하지 않는 기획사입니다.')
     return row[0]
 def debt(c,agency):
-    return c.execute('SELECT COALESCE(SUM(outstanding_krw),0) FROM finance_debts WHERE agency_id=?',(agency,)).fetchone()[0]
+    return c.execute('SELECT COALESCE(SUM(outstanding_krw),0) FROM finance_debts WHERE agency_id=? AND kind!="release_scheduled"',(agency,)).fetchone()[0]
+
+def release_commitments(c,agency):
+    return c.execute('''SELECT COALESCE(SUM(MAX(0,p.total-COALESCE(
+        (SELECT SUM(amount) FROM market_installments WHERE plan_id=p.id),0))),0)
+        FROM market_release_plans p WHERE p.agency_id=? AND p.method='installments'
+        AND NOT EXISTS(SELECT 1 FROM finance_settlements WHERE id='market:release-prepay:'||p.id||':'||p.agency_id)''',(agency,)).fetchone()[0]
+
+def reclassify_release_commitments(c):
+    """DB34: retain old journals and payment plans; reverse future-debt classification."""
+    from .market_service import _settlement
+    rows=c.execute("SELECT agency_id,SUM(outstanding_krw) amount FROM finance_debts WHERE kind='release_scheduled' AND outstanding_krw>0 GROUP BY agency_id").fetchall()
+    for row in rows:
+        s=_settlement(c,row['agency_id'],'release-commitment-reclassification-v34')
+        journal(c,s,'release_commitment_reclassification',row['amount'],debt_delta=-row['amount'],description='납기 전 방출 분납금을 채무에서 별도 약정으로 재분류 · 납부 일정 및 과거 장부 유지')
+        c.execute("UPDATE finance_debts SET outstanding_krw=0 WHERE agency_id=? AND kind='release_scheduled'",(row['agency_id'],))
 
 def begin(c,agency,day,kind,*,season=None,week=None):
-    date=GameDate(day);season=date.season if season is None else season;week=date.week if week is None else week
+    date=game_date(c,day);season=date.season if season is None else season;week=date.week if week is None else week
     key=f'{agency}:{season}:{week}:{kind}'
     if c.execute('SELECT 1 FROM finance_settlements WHERE id=?',(key,)).fetchone():return None
     c.execute('INSERT INTO finance_settlements VALUES (?,1,?,?,?,?,?)',(key,agency,season,week,day,kind))
@@ -129,7 +145,7 @@ def payroll_activity(c,person,agency,start,end,rules):
     return len(first),second,dict(first_weeks=sorted(first),role_days={str(k):dict(Counter(v)) for k,v in roles.items()},known_days=sum(map(len,roles.values())))
 
 def settle_payroll(c,s,runtime,rules):
-    cycle=s['week']//4;start=regular_day(s['season'],s['week']-3);end=s['day']
+    cycle=s['week']//4;start=regular_day_for(c,s['season'],s['week']-3);end=s['day']
     # Never turn an upgrade into a backdated pay run, even when the old
     # growth history happens to cover previous weeks.
     partial_rollout=start<runtime['rollout_day']
@@ -162,7 +178,7 @@ def settle_payroll(c,s,runtime,rules):
 def settle_week(c,end):
     runtime=c.execute('SELECT * FROM finance_runtime WHERE game_id=1').fetchone()
     if runtime is None:return
-    date=GameDate(end);start=end-6
+    date=game_date(c,end);start=end-6
     if date.weekday()!=6 or not date.is_regular or start<runtime['rollout_day']:return
     rules=json.loads(runtime['rules_json']);ensure_pro_contracts(c,start,rules)
     for agency, in c.execute('SELECT id FROM agencies ORDER BY id').fetchall():
@@ -191,8 +207,8 @@ def advance_finance(c,day,tomorrow):
     runtime=c.execute('SELECT * FROM finance_runtime WHERE game_id=1').fetchone()
     if not runtime:return
     ensure_pro_contracts(c,day,json.loads(runtime['rules_json']))
-    if GameDate(day).weekday()==6:settle_week(c,day)
-    if GameDate(tomorrow).day_in_season==203:close_season(c,GameDate(day).season,day)
+    if game_date(c,day).weekday()==6:settle_week(c,day)
+    if game_date(c,tomorrow).day_in_season==203:close_season(c,game_date(c,day).season,day)
 
 class FinanceService:
     def __init__(self,database):self.database=database
@@ -216,7 +232,7 @@ class FinanceService:
                 JOIN people p ON p.id=x.person_id LEFT JOIN roster_memberships r ON r.person_id=x.person_id'''+(' WHERE '+' AND '.join(where) if where else '')+' ORDER BY p.name,x.start_day DESC',args))
     def dashboard(self,agency):
         with closing(self.database.connect()) as c,c:
-            c.execute('BEGIN');day=current_game_date(c);now=day.absolute_day if day else 0;date=day or GameDate(0)
+            c.execute('BEGIN');day=current_game_date(c);now=day.absolute_day if day else 0;date=day or game_date(c,0)
             balance=cash(c,agency);owed=debt(c,agency);runtime=c.execute('SELECT * FROM finance_runtime WHERE game_id=1').fetchone()
             rules=json.loads(runtime['rules_json']) if runtime else load_rules()
             entries=[dict(r) for r in c.execute('SELECT * FROM finance_ledger WHERE agency_id=? AND season=? ORDER BY id',(agency,date.season))]
@@ -231,23 +247,23 @@ class FinanceService:
             from .market_payroll import projected_salary
             pay_season=date.season+1 if date.is_offseason else date.season
             current_regular_week=date.week if date.is_regular else 1
-            next_week=next((w for w in rules['pay_weeks'] if w>=current_regular_week and regular_day(pay_season,w-3)>=rollout and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,pay_season,w)).fetchone()),None)
+            next_week=next((w for w in rules['pay_weeks'] if w>=current_regular_week and regular_day_for(c,pay_season,w-3)>=rollout and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,pay_season,w)).fetchone()),None)
             cycle=next_week//4 if next_week else 1
             next_pay=projected_salary(c,agency,pay_season,next_week) if next_week else 0
             forecast=[];projected=balance-owed
             forecast_start=now-now%7
             if c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,date.season,date.week)).fetchone():forecast_start+=7
             for offset in range(4):
-                future=GameDate(forecast_start+offset*7);sponsor=rules['sponsor_krw'] if future.is_regular and future.absolute_day>=rollout else 0;cost=weekly if future.is_regular and future.absolute_day>=rollout else 0
+                future=game_date(c,forecast_start+offset*7);sponsor=rules['sponsor_krw'] if future.is_regular and future.absolute_day>=rollout else 0;cost=weekly if future.is_regular and future.absolute_day>=rollout else 0
                 pay=projected_salary(c,agency,future.season,future.week) if future.is_regular and future.week in rules['pay_weeks'] else 0
                 if c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,future.season,future.week)).fetchone():sponsor=cost=pay=0
                 projected+=sponsor-cost-pay;forecast.append(dict(date=str(future),income=sponsor,operating=cost,payroll=pay,net=projected))
-            remaining=[w for w in range(1,25) if (date.is_regular and w>=date.week) and regular_day(date.season,w)>=rollout and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,date.season,w)).fetchone()]
-            unpaid_cycles=[w for w in remaining if w in rules['pay_weeks'] and regular_day(date.season,w-3)>=rollout]
+            remaining=[w for w in range(1,25) if (date.is_regular and w>=date.week) and regular_day_for(c,date.season,w)>=rollout and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,date.season,w)).fetchone()]
+            unpaid_cycles=[w for w in remaining if w in rules['pay_weeks'] and regular_day_for(c,date.season,w-3)>=rollout]
             remaining_salary=sum(projected_salary(c,agency,date.season,w) for w in unpaid_cycles)
             bonus_pending=bool(runtime and date.season not in json.loads(runtime['closed_seasons_json']) and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND kind='bonus'",(agency,date.season)).fetchone())
             end_projection=balance-owed+len(remaining)*(rules['sponsor_krw']-weekly)-remaining_salary+(rules['season_bonus_krw'] if bonus_pending else 0)
-            return dict(agency_id=agency,date=str(date),cash=balance,debt=owed,net=balance-owed,week_income=week_in,week_expense=week_out,
+            return dict(agency_id=agency,date=str(date),cash=balance,debt=owed,release_commitments=release_commitments(c,agency),net=balance-owed,week_income=week_in,week_expense=week_out,
                 season_income=season_in,season_expense=season_out,annual_payroll=annual,weekly_cost=weekly,next_pay_week=next_week,next_pay_season=pay_season,next_payroll=next_pay,
                 forecast=forecast,end_projection=end_projection,ledger=entries,rollout_day=runtime['rollout_day'] if runtime else None,
                 trainee_salary_unresolved=unresolved,forecast_notice='현재 소속·기본 계약 유지 가정. 보너스/감액·향후 계약 변동은 제외. 도입 전 회차는 소급 정산하지 않음.')

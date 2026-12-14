@@ -21,7 +21,7 @@ def stage_hint(d):
     if not d:return ''
     if d.is_founding:return (
         '창단 월요일: 최초 16라운드 드래프트를 완료해 주세요.',
-        '1~3라운드 지명 선수 3명의 계약을 진행해 주세요. 선수별 최대 3회 제안할 수 있습니다.',
+        '1~3라운드 지명 선수 3명의 계약기간(1~2시즌)을 선택해 주세요. 적정 연봉으로 100% 계약됩니다.',
         '1차 연습생 계약 신청 · 최대 2명. 하루 진행 시 접수 마감, 목요일에 추첨합니다.',
         '1차 연습생 계약 신청 결과를 확인해 주세요. FA 입찰·직접 협상이 가능합니다.',
         '2차 연습생 계약 신청 · 최대 2명. 하루 진행 시 접수 마감, 토요일에 추첨합니다.',
@@ -34,7 +34,7 @@ def stage_hint(d):
 def contract_reason(c,agency=None):
     if not waiting(c):return ''
     where=' AND agency_id=?' if agency else ''
-    if c.execute("SELECT 1 FROM founding_contracts WHERE status='pending'"+where,(agency,) if agency else ()).fetchone():return '창단 1~3라운드 계약 협상을 먼저 완료해 주세요. 실패한 계약의 프로 결원은 FA 직접 협상으로 보충합니다.'
+    if c.execute("SELECT 1 FROM founding_contracts WHERE status='pending'"+where,(agency,) if agency else ()).fetchone():return '창단 1~3라운드의 적정 연봉 자동 계약을 먼저 확정해 주세요. 계약기간은 1~2시즌입니다.'
     return ''
 def ready_reason(c):
     reason=contract_reason(c)
@@ -52,7 +52,6 @@ def ready_reason(c):
     return ''
 def prepare_ai(c,player,*,fill=True):
     from .market_service import MarketService,public_people,active_contract
-    from .market_rules import raised_offer
     class Bound(MarketService):
         @contextmanager
         def write(self):yield c
@@ -60,10 +59,8 @@ def prepare_ai(c,player,*,fill=True):
     for agency, in c.execute('SELECT id FROM agencies WHERE id!=? ORDER BY id',(player,)).fetchall():
         for row in c.execute("SELECT negotiation_id,person_id FROM founding_contracts WHERE agency_id=? AND status='pending' ORDER BY person_id",(agency,)).fetchall():
             basis=next(p['market'] for p in public_people(c,agency=agency) if p['id']==row['person_id'])
-            for attempt in range(3):
-                if c.execute('SELECT status FROM market_negotiations WHERE id=?',(row['negotiation_id'],)).fetchone()[0]!='open':break
-                previous=c.execute('SELECT annual FROM market_offers WHERE negotiation_id=? ORDER BY ordinal DESC LIMIT 1',(row['negotiation_id'],)).fetchone()
-                market.offer(row['negotiation_id'],raised_offer(previous[0]) if previous else basis,1,request_id=f'founding-ai:{row["person_id"]}:{attempt}')
+            if c.execute('SELECT status FROM market_negotiations WHERE id=?',(row['negotiation_id'],)).fetchone()[0]=='open':
+                market.offer(row['negotiation_id'],basis,1,request_id=f'founding-ai-auto:{row["person_id"]}')
         while fill and c.execute("SELECT COUNT(*) FROM roster_memberships WHERE agency_id=? AND career_status IN ('pro_pending','first_team','second_team')",(agency,)).fetchone()[0]<16:
             options=[p for p in public_people(c,available=True) if p['age']>=17 and not c.execute("SELECT 1 FROM market_negotiations WHERE person_id=? AND status='open'",(p['id'],)).fetchone()]
             if not options:raise ValueError('AI 창단 결원을 채울 FA 후보가 없습니다. 기존 지명과 계약을 보존하고 준비를 중단합니다.')

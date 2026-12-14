@@ -52,7 +52,7 @@ class TradeChat(QFrame):
     def list_proposals(self,*_):
         old=self.proposals.currentData();self.proposals.blockSignals(True);self.proposals.clear()
         for r in self.rows:
-            if r['agency_a']==self.agency.currentData():self.proposals.addItem(f"{GameDate(r['created_day'])} · {STATES.get(r['status'],r['status'])}",r['id'])
+            if r['agency_a']==self.agency.currentData():self.proposals.addItem(f"{self.service.database.date_at(r['created_day'])} · {STATES.get(r['status'],r['status'])}",r['id'])
         self.proposals.setCurrentIndex(max(0,self.proposals.findData(old)));self.proposals.blockSignals(False);self.render()
 
     def current(self):return next((r for r in self.rows if r['id']==self.proposals.currentData()),None)
@@ -63,7 +63,7 @@ class TradeChat(QFrame):
         if not r:self.summary.setText('도착한 트레이드 제안이 없습니다.');self.messages.clear();return
         people={p['id']:p['name'] for p in self.service.market.public_people()};t=r['terms'];amount=t.get('cash',0)
         extra=' / '.join(people.get(p,p) for p in t.get('trainees_a',())+t.get('trainees_b',())) or '없음'
-        self.summary.setText(f"{STATES.get(r['status'],r['status'])}\n우리 보냄: {people.get(t['pro_b'],t['pro_b'])} → 받음: {people.get(t['pro_a'],t['pro_a'])}\n현금: {'받음' if amount>=0 else '지급'} {abs(amount):,}원 · 추가 연습생: {extra}\n마감: {GameDate(r['deadline_day'])} · 역제안 {r['counter_count']}/3회")
+        self.summary.setText(f"{STATES.get(r['status'],r['status'])}\n우리 보냄: {people.get(t['pro_b'],t['pro_b'])} → 받음: {people.get(t['pro_a'],t['pro_a'])}\n현금: {'받음' if amount>=0 else '지급'} {abs(amount):,}원 · 추가 연습생: {extra}\n마감: {self.service.database.date_at(r['deadline_day'])} · 역제안 {r['counter_count']}/3회")
         self.update_message_theme()
         day=self.service.calendar.state().date
         active=bool(day and r['status'] in ('proposed','countered') and r['created_day']<=day.absolute_day<=r['deadline_day'])

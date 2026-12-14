@@ -27,14 +27,19 @@ class SlotJob(QRunnable):
 
 
 class StartController(QObject):
-    def __init__(self,paths,resource_root,*,legacy_root=None,bgm=None,parent=None):
+    def __init__(self,paths,resource_root,*,legacy_root=None,bgm=None,parent=None,creation_mode='virtual'):
         super().__init__(parent);self.paths=paths;self.root=resource_root;self.bgm=bgm
         if self.bgm is None:
             from .bgm import BgmManager
             self.bgm=BgmManager(resource_root,paths.config/'bgm_settings.json',self,music_folder=paths.assets/'audio/bgm')
         QApplication.instance().aboutToQuit.connect(self.bgm.shutdown)
         self.manager=SlotManager(paths,resource_root,legacy_root=legacy_root)
+        self.creation_mode=creation_mode
         self.title=StartMenu(self.manager);self.game=None;self.active=None;self.lease=None;self.monitor=None
+        if creation_mode=='virtual_test':
+            self.title.setWindowTitle('IDOL Manager · 가상 아이돌 테스트 전용')
+            self.title.new_button.setText('가상 아이돌 새 게임')
+            self.title.statusBar().showMessage('테스트 전용 프로필 · 기존 사용자 슬롯과 분리되어 있습니다.')
         self.pool=QThreadPool(self);self.job=None
         self.title.continue_requested.connect(self.continue_game)
         self.title.open_requested.connect(self.open_game);self.title.new_requested.connect(self.new_game)
@@ -62,7 +67,7 @@ class StartController(QObject):
     def new_game(self,identity):
         if self.job or self.game:return
         if not self.title.confirm_replace(identity,'덮어쓰기'):return
-        self._job(lambda:self.manager.create(identity,approved=True),open_after=identity)
+        self._job(lambda:self.manager.create(identity,approved=True,mode=self.creation_mode),open_after=identity)
     def import_game(self,source,identity):
         if self.job or self.game:return
         if not self.title.confirm_replace(identity,'가져오기 덮어쓰기'):return

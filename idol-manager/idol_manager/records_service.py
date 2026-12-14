@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Read-only history over persisted facts. No gameplay calls, writes or RNG.
 
@@ -68,6 +69,7 @@ FACTS='''WITH appearances AS (
  SELECT * FROM appearances WHERE (:season IS NULL OR season=:season) AND (:kind IS NULL OR kind=:kind)
  AND (:agency IS NULL OR agency_id=:agency) AND (:person IS NULL OR person_id=:person)
  AND (:people IS NULL OR person_id IN (SELECT value FROM json_each(:people)))
+ AND (:through IS NULL OR day<=:through)
 ), counts AS (
  SELECT j.kind,j.match_id,j.person_id,SUM(j.attempts) event_count,
  SUM(CASE WHEN phase IN('main','support') THEN attempts ELSE 0 END) n,
@@ -105,7 +107,7 @@ class RecordsService:
     @staticmethod
     def params(season=None,kind='regular',agency=None,person=None):
         if kind not in (*KINDS,None):raise ValueError('지원하지 않는 경기 구간입니다.')
-        return dict(season=season,kind=kind,agency=agency,person=person,people=None)
+        return dict(season=season,kind=kind,agency=agency,person=person,people=None,through=None)
 
     def seasons(self):
         with self.read() as c:
@@ -183,9 +185,12 @@ class RecordsService:
                     awards=awards[p['id']],debut=debut.get(p['id']) or (1 if p['id'] in founders else None)))
             return result
 
-    def content_players(self,*,season=None,kind='regular',agency=None,person=None):
+    def content_players(self,*,season=None,kind='regular',agency=None,person=None,current_only=False):
         with self.read() as c:
-            rows=self._totals(c,self.params(season,kind,agency,person),'person_id,kind,content_id,content_name')
+            params=self.params(season,kind,agency,person)
+            if current_only:
+                day=current_game_date(c);params['through']=day.absolute_day if day else -1
+            rows=self._totals(c,params,'person_id,kind,content_id,content_name')
             for r in rows:r['rate']=rate(r['successes'],r['attempts'])
             return rows
 
@@ -193,14 +198,35 @@ class RecordsService:
         """Year/team rows, optional year subtotals, and one weighted career row."""
         params=self.params(None,kind,None,person)
         with self.read() as c:
-            if person not in ProfileService.public_ids(c):return []
+            if not ProfileService.public_person(c,person):return []
             names=dict(c.execute('SELECT id,name FROM agencies'))
+            from .profile_career import season_roles,role_status
+            evidence=season_roles(c,person);now=current_game_date(c);params['through']=now.absolute_day if now else None
             rows=self._totals(c,params,'season,agency_id')
             years={r['season'] for r in rows}
             # Only dates with historical membership evidence, never today's team.
             roles=defaultdict(set)
-            for r in c.execute('SELECT absolute_day,agency_id,role FROM development_days WHERE person_id=?',(person,)):
-                year=r['absolute_day']//224+1;years.add(year);roles[(year,r['agency_id'])].add(r['role'])
+            from bisect import bisect_right
+            arrivals=defaultdict(list)
+            for move in c.execute('''SELECT absolute_day,to_agency FROM market_history
+                WHERE person_id=? AND to_agency IS NOT NULL AND from_agency IS NOT to_agency
+                ORDER BY absolute_day,rowid''',(person,)):
+                arrivals[move['to_agency']].append(move['absolute_day'])
+            contracts=[dict(r) for r in c.execute('''SELECT x.agency_id,x.start_day,x.end_day,t.start_season
+                FROM finance_contracts x LEFT JOIN market_terms t ON t.contract_id=x.id
+                WHERE x.person_id=? AND (x.end_day IS NULL OR x.end_day>x.start_day)''',(person,))]
+            for r in c.execute('SELECT absolute_day,agency_id,role FROM development_days WHERE person_id=? AND absolute_day<=?',(person,now.absolute_day if now else -1)):
+                # Offseason roster snapshots already show next season's signings.
+                # They must not invent a zero-game team row for the ending season.
+                day=r['absolute_day'];moves=arrivals[r['agency_id']];i=bisect_right(moves,day)-1
+                if game_date(c,day).is_offseason:
+                    year=game_date(c,day).season;start=season_start(c,year);cutoff=start+203
+                    own=[x for x in contracts if x['agency_id']==r['agency_id']]
+                    established=any(x['start_day']<cutoff and (x['end_day'] is None or x['end_day']>start) for x in own)
+                    future=(i>=0 and cutoff<=moves[i]) or any(x['start_season'] is not None and x['start_season']>year and cutoff<=x['start_day']<=day for x in own)
+                    if future and not established:continue
+                year=game_date(c,r['absolute_day']).season;years.add(year);roles[(year,r['agency_id'])].add(r['role'])
+            for key,data in evidence.items():roles[key].update(data['roles']);years.add(key[0])
             for year,agency in roles:
                 if not any(r['season']==year and r['agency_id']==agency for r in rows):
                     rows.append(dict(season=year,agency_id=agency,appearances=0,wins=0,losses=0,winning_idol=0,losing_idol=0,
@@ -212,17 +238,31 @@ class RecordsService:
                 entries=sorted((r for r in rows if r['season']==year),key=lambda r:r['agency_id'] or '')
                 for r in entries:
                     r.update(label=f'시즌 {year}',team=names.get(r['agency_id'],'기록 없음'),row_type='team',roles=sorted(roles.get((year,r['agency_id']),set())),rate=rate(r['successes'],r['attempts']))
+                    data=evidence.get((year,r['agency_id']),{})
+                    status,note=role_status(r['roles'],r['appearances'],data.get('debut',False))
+                    r.update(season_status=status,status_text=note)
+                    if status in ('trainee','unknown'):
+                        for key in numeric:r[key]=None
+                        r['rate']=None
                     result.append(r)
                 if len(entries)>1:
-                    subtotal={k:sum(r[k] or 0 for r in entries) if all(r.get(k) is not None for r in entries) else None for k in numeric}
+                    pro_entries=[r for r in entries if r['season_status']=='pro']
+                    subtotal={k:sum(r[k] or 0 for r in pro_entries) if pro_entries and all(r.get(k) is not None for r in pro_entries) else None for k in numeric}
                     subtotal.update(season=year,label=f'시즌 {year} 합계',team='전체 소속',row_type='subtotal',roles=[],rate=rate(subtotal['successes'],subtotal['attempts']))
+                    unknown=any(r['season_status']=='unknown' for r in entries)
+                    subtotal.update(season_status='pro' if pro_entries else 'unknown' if unknown else 'trainee',status_text='시즌 합계' if pro_entries else '신분 기록 없음' if unknown else '연습생 · 경기 기록 해당 없음')
                     result.append(subtotal)
+            pro_years={r['season'] for r in result if r.get('season_status')=='pro'}
             total=self._totals(c,params)
             if total:
-                total=total[0];total.update(label=f'통산 ({len(years)}시즌)',team='전체 소속',row_type='career',roles=[],rate=rate(total['successes'],total['attempts']))
-                result.append(total)
+                total=total[0];total.update(label=f'통산 (프로 {len(pro_years)}시즌)',team='전체 소속',row_type='career',roles=[],rate=rate(total['successes'],total['attempts']))
+                total.update(season_status='pro',status_text='실제 프로 경기 합계');result.append(total)
             elif years:
-                total={k:0 for k in numeric};total.update(label=f'통산 ({len(years)}시즌)',team='전체 소속',row_type='career',roles=[],rate=None);result.append(total)
+                total={k:0 for k in numeric};total.update(label=f'통산 (프로 {len(pro_years)}시즌)',team='전체 소속',row_type='career',roles=[],rate=None,season_status='pro' if pro_years else 'trainee',status_text='0경기 · 미출전' if pro_years else '연습생 · 경기 기록 해당 없음')
+                if not pro_years:
+                    for key in numeric:total[key]=None
+                    if any(r.get('season_status')=='unknown' for r in result):total.update(season_status='unknown',status_text='신분 기록 없음')
+                result.append(total)
             return result
 
     def content_catalog(self):
@@ -335,10 +375,10 @@ class RecordsService:
             for r in rows:r['rate']=rate(r['successes'],r['attempts'])
             awards=[dict(r) for r in c.execute('SELECT season,award_type,awarded_agency_id FROM individual_awards WHERE person_id=? ORDER BY season',(person,))]
             moves=[dict(r) for r in c.execute('SELECT absolute_day,from_agency,to_agency,kind FROM market_history WHERE person_id=? ORDER BY absolute_day',(person,))]
-            roles=[dict(r) for r in c.execute('SELECT (absolute_day/224)+1 season,agency_id,role,COUNT(*) days FROM development_days WHERE person_id=? GROUP BY season,agency_id,role',(person,))]
+            roles=[dict(r) for r in c.execute('SELECT season_of(absolute_day) season,agency_id,role,COUNT(*) days FROM development_days WHERE person_id=? GROUP BY season,agency_id,role',(person,))]
             growth=[]
             if person in ProfileService.public_ids(c):
-                for season in sorted({r['season'] for r in rows}|{r[0]//224+1 for r in c.execute('SELECT s.absolute_day FROM development_results r JOIN development_settlements s ON s.id=r.settlement_id WHERE r.person_id=?',(person,))}):
+                for season in sorted({r['season'] for r in rows}|{game_date(c,r[0]).season for r in c.execute('SELECT s.absolute_day FROM development_results r JOIN development_settlements s ON s.id=r.settlement_id WHERE r.person_id=?',(person,))}):
                     changes=ProfileService.growth(c,person,season)
                     growth.append(dict(season=season,start_ca=None,end_ca=None,changes=changes))
             return dict(seasons=rows,awards=awards,moves=moves,roles=roles,growth=growth)
@@ -347,14 +387,14 @@ class RecordsService:
         with self.read() as c:
             ledger=[dict(r) for r in c.execute('SELECT * FROM finance_ledger WHERE agency_id=? AND season=? ORDER BY absolute_day,id',(agency,season))]
             first=ledger[0] if ledger else None
-            finances=dict(start=first['cash_before'] if first and first['absolute_day']==(season-1)*224 else None,
+            finances=dict(start=first['cash_before'] if first and first['absolute_day']==season_start(c,season) else None,
                 income=sum(max(0,r['cash_delta']) for r in ledger) if ledger else None,expense=-sum(min(0,r['cash_delta']) for r in ledger) if ledger else None,
                 last_recorded_cash=ledger[-1]['cash_after'] if ledger else None,end=None,end_debt=None)
             # Contract intervals / day logs are evidence. Current roster is not history.
             people=[dict(r) for r in c.execute('''SELECT DISTINCT p.id,p.name,x.kind,x.start_day,x.end_day,x.annual_krw FROM finance_contracts x JOIN people p ON p.id=x.person_id
-                WHERE x.agency_id=? AND x.start_day<? AND (x.end_day IS NULL OR x.end_day>?)''',(agency,season*224,(season-1)*224))]
-            roles=[dict(r) for r in c.execute('SELECT DISTINCT p.id,p.name,d.role FROM development_days d JOIN people p ON p.id=d.person_id WHERE d.agency_id=? AND d.absolute_day>=? AND d.absolute_day<?',(agency,(season-1)*224,season*224))]
-            moves=[dict(r) for r in c.execute('SELECT person_id,absolute_day,kind,from_agency,to_agency FROM market_history WHERE (from_agency=? OR to_agency=?) AND absolute_day>=? AND absolute_day<?',(agency,agency,(season-1)*224,season*224))]
+                WHERE x.agency_id=? AND x.start_day<? AND (x.end_day IS NULL OR x.end_day>?)''',(agency,season_end(c,season),season_start(c,season)))]
+            roles=[dict(r) for r in c.execute('SELECT DISTINCT p.id,p.name,d.role FROM development_days d JOIN people p ON p.id=d.person_id WHERE d.agency_id=? AND d.absolute_day>=? AND d.absolute_day<?',(agency,season_start(c,season),season_end(c,season)))]
+            moves=[dict(r) for r in c.execute('SELECT person_id,absolute_day,kind,from_agency,to_agency FROM market_history WHERE (from_agency=? OR to_agency=?) AND absolute_day>=? AND absolute_day<?',(agency,agency,season_start(c,season),season_end(c,season)))]
             awards=[dict(r) for r in c.execute('SELECT person_id,award_type FROM individual_awards WHERE awarded_agency_id=? AND season=?',(agency,season))]
             special=[dict(r) for r in c.execute('SELECT e.week,r.stage,r.content_name,t.rank FROM special_team_results t JOIN special_rounds r ON r.id=t.round_id JOIN special_events e ON e.id=r.event_id WHERE e.season=? AND t.agency_id=? AND r.status=\'completed\'',(season,agency))]
             post=[dict(r) for r in c.execute('SELECT round_number,agency_a,agency_b,winner_id FROM final_series WHERE season=? AND (agency_a=? OR agency_b=?) ORDER BY round_number',(season,agency,agency))]

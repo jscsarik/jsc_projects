@@ -267,7 +267,7 @@ class SquadService:
             self._bump(connection,agency)
             sync_rosters(connection,current_game_date(connection).absolute_day)
             self._ensure_manual_log(connection,((first_id,'first_team','second_team'),(second_id,'second_team','first_team')))
-            if current_game_date(connection).weekday()==4 and len([p for p in self._members(connection,agency) if p.squad=='first_team'])!=5:
+            if current_game_date(connection).weekday()==4 and not current_game_date(connection).management_open and len([p for p in self._members(connection,agency) if p.squad=='first_team'])!=5:
                 raise SquadError('금요일 특별 교체는 1군 정확히 5명을 유지해야 합니다. 맞교환을 사용해 주세요.')
 
     def move(self, person_id, target_squad, *, expected_revision):
@@ -290,7 +290,7 @@ class SquadService:
             self._bump(connection,agency)
             sync_rosters(connection,current_game_date(connection).absolute_day)
             self._ensure_manual_log(connection,((person_id,source,target_squad),))
-            if current_game_date(connection).weekday()==4 and len([p for p in self._members(connection,agency) if p.squad=='first_team'])!=5:
+            if current_game_date(connection).weekday()==4 and not current_game_date(connection).management_open and len([p for p in self._members(connection,agency) if p.squad=='first_team'])!=5:
                 raise SquadError('금요일 특별 교체는 1군 정확히 5명을 유지해야 합니다. 맞교환을 사용해 주세요.')
 
     def promotion_reason(self):

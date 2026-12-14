@@ -136,7 +136,7 @@ class SlotManager:
         meta['thumbnail_signature']=preview_signature(info,self.image_root(slot))
         try:
             if old.get('thumbnail_signature')!=meta['thumbnail_signature'] or not (slot.directory/'thumbnail.png').is_file():
-                render_thumbnail(info,self.image_root(slot),slot.directory/'thumbnail.png')
+                render_thumbnail(info,self.image_root(slot),slot.directory/'thumbnail.png',database_path=slot.save)
         except Exception:
             # This is a cache failure, not a failed SQLite save.
             logger.warning('Slot %s thumbnail refresh failed',identity,exc_info=True)
@@ -222,15 +222,15 @@ class SlotManager:
         # A failed thumbnail never aborts DB creation/import.
         signature=None
         try:
-            render_thumbnail(info,self.image_root(slot),slot.directory/'thumbnail.png')
+            render_thumbnail(info,self.image_root(slot),slot.directory/'thumbnail.png',database_path=slot.save)
             signature=preview_signature(info,self.image_root(slot))
         except Exception:logger.warning('Staged preview unavailable',exc_info=True)
         try:atomic_json(slot.directory/'meta.json',dict(info,thumbnail_signature=signature))
         except OSError:logger.warning('Staged metadata cache unavailable',exc_info=True)
-    def create(self,identity,*,approved=False):
+    def create(self,identity,*,approved=False,mode='virtual'):
         def build(slot):
             from .service import GameService
-            service=GameService(self.root,slot.save,storage=slot)
+            service=GameService(self.root,slot.save,storage=slot,creation_mode=mode)
             service.new_game()
         return self._replace(identity,build,approved=approved)
     def import_legacy(self,source,identity,*,approved=False):

@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Read-only, ID-based public analysis. No RNG, PA, or gameplay writes."""
 from collections import Counter, defaultdict
@@ -19,7 +20,7 @@ class ProfileService:
 
     def content_statistics(self,person,*,season=None,kind=None):
         from .records_service import RecordsService
-        return RecordsService(self.database).content_players(season=season,kind=kind,person=person)
+        return RecordsService(self.database).content_players(season=season,kind=kind,person=person,current_only=True)
 
     @contextmanager
     def read(self):
@@ -40,10 +41,23 @@ class ProfileService:
         return ids
 
     @staticmethod
-    def identities(c):
-        return [dict(r) for r in c.execute('''SELECT p.id,p.name,p.photo_path,i.age,i.status,r.agency_id,r.career_status,
+    def public_person(c,person):
+        # Opening one profile must not build the public-ID set for the world.
+        for table,extra in (('professional_history',''),('roster_memberships',' AND agency_id IS NOT NULL'),
+                            ('draft_picks',''),('market_draft_rights',''),('development_days',' AND agency_id IS NOT NULL'),
+                            ('match_player_stats',''),('special_player_stats','')):
+            if c.execute(f'SELECT 1 FROM {table} WHERE person_id=?{extra} LIMIT 1',(person,)).fetchone():return True
+        for row in c.execute("SELECT details_json FROM condition_events WHERE person_id=? AND kind='roster'",(person,)):
+            details=json.loads(row[0])
+            if any(details.get(k) in ('first_team','second_team','trainee','pro_pending') for k in ('from','to')):return True
+        return False
+
+    @staticmethod
+    def identities(c,person=None):
+        sql='''SELECT p.id,p.name,p.photo_path,i.age,i.status,r.agency_id,r.career_status,
             a.name AS agency_name FROM people p JOIN idols i ON i.person_id=p.id
-            LEFT JOIN roster_memberships r ON r.person_id=p.id LEFT JOIN agencies a ON a.id=r.agency_id ORDER BY p.name,p.id''')]
+            LEFT JOIN roster_memberships r ON r.person_id=p.id LEFT JOIN agencies a ON a.id=r.agency_id'''
+        return [dict(r) for r in c.execute(sql+(' WHERE p.id=?' if person is not None else '')+' ORDER BY p.name,p.id',(person,) if person is not None else ())]
 
     @staticmethod
     def abilities(c, person, exact):
@@ -56,20 +70,44 @@ class ProfileService:
     def search(self, *, name='', agency=None, role=None, injured=None):
         with self.read() as c:
             public=self.public_ids(c);result=[];day=current_game_date(c)
+            from .retirement_records import retired_affiliations
+            retired=retired_affiliations(c)
             injury_days=dict(c.execute('SELECT person_id,injury_day FROM player_conditions'))
+            franchise_ids=None
+            if role=='franchise':
+                from .franchise import eligible
+                franchise_ids=eligible(c,agency)
+            selected=[]
             for row in self.identities(c):
                 exact=row['id'] in public
                 if not exact and row['status']=='unseen' and row['career_status'] not in ('fa','retired'):continue
                 status=row['career_status'] if row['career_status'] not in (None,'unassigned') else 'candidate'
-                if name.casefold() not in row['name'].casefold() or (agency and row['agency_id']!=agency) or (role and status!=role):continue
-                bounds=self.abilities(c,row['id'],exact)
+                former=retired.get(row['id'],{}).get('retired_from_agency')
+                if name.casefold() not in row['name'].casefold() or (agency and (former if status=='retired' else row['agency_id'])!=agency):continue
+                if franchise_ids is not None:
+                    if row['id'] not in franchise_ids:continue
+                elif role and status!=role:continue
+                selected.append(row)
+            # Read only public exact values; private candidates retain their
+            # saved estimated ranges. Chunk to support older SQLite limits.
+            bounds_by_person=defaultdict(dict);health_by_person={}
+            for exact in (False,True):
+                ids=[r['id'] for r in selected if (r['id'] in public)==exact]
+                for offset in range(0,len(ids),400):
+                    chunk=ids[offset:offset+400];placeholders=','.join('?' for _ in chunk)
+                    columns,table=('value,value','abilities') if exact else ('low,high','draft_estimates')
+                    for r in c.execute(f'SELECT person_id,skill,{columns} FROM {table} WHERE person_id IN ({placeholders})',chunk):bounds_by_person[r[0]][r[1]]=(r[2],r[3])
+                    if exact:health_by_person.update(c.execute(f'SELECT person_id,health FROM idols WHERE person_id IN ({placeholders})',chunk))
+            for row in selected:
+                exact=row['id'] in public;status=row['career_status'] if row['career_status'] not in (None,'unassigned') else 'candidate'
+                bounds=tuple(bounds_by_person[row['id']].get(s,(None,None)) for s in SKILLS)
                 condition=public_condition(c,row['id'],day.absolute_day) if exact and day else None
                 injury_day=injury_days.get(row['id'])
                 resting=bool(condition and ((condition.injured and injury_day is not None and injury_day<day.absolute_day-day.weekday()) or
                     (status=='second_team' and condition.return_not_before is not None and day.absolute_day<condition.return_not_before)))
                 if injured is not None and (condition is None or bool(condition.injured or resting)!=injured):continue
-                health=c.execute('SELECT health FROM idols WHERE person_id=?',(row['id'],)).fetchone()[0] if exact else None
-                result.append(dict(row,role=status,exact=exact,bounds=bounds,health=health,
+                health=health_by_person.get(row['id']) if exact else None
+                result.append(dict(row,**retired.get(row['id'],dict(retired_from_agency=None,retired_from_agency_name=None)),role=status,exact=exact,bounds=bounds,health=health,
                     average=sum((a+b)/2 for a,b in bounds)/8 if all(a is not None for a,b in bounds) else None,
                     injured=condition.injured if condition else None,injury_rest=resting,streak=condition.streak if condition else None,
                     risk_multiplier=registration_multiplier(condition.registration_weeks) if condition else None,
@@ -78,20 +116,24 @@ class ProfileService:
 
     def get(self,person,*,season=None):
         with self.read() as c:
-            identity=next((r for r in self.identities(c) if r['id']==person),None)
+            identity=next(iter(self.identities(c,person)),None)
             if identity is None:raise ValueError('해당 아이돌의 저장 기록을 찾을 수 없습니다.')
-            from .franchise import eligible,display_name
-            identity['franchise']=person in eligible(c,identity['agency_id']) if identity['agency_id'] else False
+            from .franchise import contract_service,display_name
+            franchise=contract_service(c,identity['agency_id']).get(person,{}) if identity['agency_id'] else {}
+            identity['franchise']=franchise.get('eligible',False)
+            identity['franchise_seasons']=franchise.get('seasons',0)
+            identity['franchise_regular_appearances']=franchise.get('regular_appearances',{})
+            identity['franchise_earned_season']=franchise.get('earned_season')
             identity['display_name']=display_name(identity['name'],identity['franchise'])
             date=current_game_date(c);season=season or (date.season if date else 1)
-            exact=person in self.public_ids(c);bounds=self.abilities(c,person,exact)
+            exact=self.public_person(c,person);bounds=self.abilities(c,person,exact)
             leader=[dict(r) for r in c.execute('SELECT squad FROM squad_leaders WHERE person_id=?',(person,))]
             draft=c.execute('''SELECT t.agency_id,a.name AS agency_name,t.round_number,k.pick_number FROM draft_picks k
                 JOIN draft_turns t ON t.pick_number=k.pick_number JOIN agencies a ON a.id=t.agency_id WHERE k.person_id=?''',(person,)).fetchone()
             health=c.execute('SELECT health FROM idols WHERE person_id=?',(person,)).fetchone()[0] if exact else None
             condition=self.condition(c,person,date.absolute_day,season,health) if exact and date else None
             if condition is not None:condition=extend_condition(c,person,date.absolute_day,health,identity['agency_id'],identity['career_status'],condition,bounds)
-            matches=self.matches(c,person,season) if exact else ()
+            matches=tuple(r for r in self.matches(c,person,season) if date is None or r['day']<=date.absolute_day) if exact else ()
             growth=self.growth(c,person,season) if exact else ()
             periods=[tuple(r) for r in c.execute('''SELECT s.period_start,s.period_end,r.role FROM development_results r
                 JOIN development_settlements s ON s.id=r.settlement_id WHERE r.person_id=? AND s.kind='growth' ''',(person,))] if exact else []
@@ -101,28 +143,36 @@ class ProfileService:
                     else 'confirmed' if selected=='first_team' else 'unsettled')
             valid=all(a is not None for a,b in bounds)
             average=(sum(a for a,b in bounds)/8,sum(b for a,b in bounds)/8) if valid else (None,None)
-            financial_contract=c.execute('''SELECT x.annual_krw,x.start_day,x.end_day,x.source,t.start_season,t.end_season FROM finance_contracts x LEFT JOIN market_terms t ON t.contract_id=x.id
-                WHERE x.person_id=? AND start_day<=? AND (end_day IS NULL OR end_day>?) ORDER BY start_day DESC LIMIT 1''',
-                (person,date.absolute_day,date.absolute_day)).fetchone() if exact and date and identity['agency_id'] else None
             from .awards import history
             personal_awards=history(c,person)
-            annual_drafts=[dict(r) for r in c.execute('''SELECT t.season,s.target_season,t.round_number,t.pick_number,t.agency_id,t.status,t.contract_kind,t.picked_age
-                FROM annual_turns t JOIN annual_sessions s ON s.season=t.season WHERE t.person_id=? ORDER BY t.season''',(person,))]
+            annual_drafts=[dict(r) for r in c.execute('''SELECT t.season,s.target_season,t.round_number,t.pick_number,t.agency_id,t.status,t.contract_kind,t.picked_age,t.negotiation_id,t.registration,t.pick_id,a.name agency_name
+                FROM annual_turns t JOIN annual_sessions s ON s.season=t.season JOIN agencies a ON a.id=t.agency_id WHERE t.person_id=? ORDER BY t.season''',(person,))]
             debut=c.execute("SELECT absolute_day FROM market_history WHERE person_id=? AND kind='debut' ORDER BY absolute_day,rowid LIMIT 1",(person,)).fetchone()
-            trainee_debut_season=GameDate(debut[0]).season if debut else None
-            return dict(identity=identity,exact=exact,bounds=bounds,average=average,health=health,leaders=leader,
+            from .profile_biography import professional_entry_season
+            trainee_debut_season=professional_entry_season(c,debut[0]) if debut else None
+            from .profile_biography import biography
+            financial_contract,entry=biography(c,person,identity,date,dict(draft) if draft else None,annual_drafts) if exact else (None,dict(rows=[('기본 정보 및 계약 현황','미지명 후보 · 계약 및 경력 정보 미공개')]))
+            from .postseason_operations import ring_history,appearance_history,training_status
+            rings=ring_history(c,person)
+            postseason=training_status(c,identity['agency_id'],date.absolute_day) if date and identity['agency_id'] else None
+            from .profile_career import project_career,season_roles
+            career=project_career(c,person,identity,entry,personal_awards,rings,date) if exact else {}
+            return dict(career=career,identity=identity,exact=exact,bounds=bounds,average=average,health=health,leaders=leader,
+                postseason_unified=bool(postseason and postseason['status']=='alive' and identity['career_status'] in ('first_team','second_team')),
+                biography=entry,
+                championship_rings=rings,postseason_appearances=appearance_history(c,person,season=season) if exact else [],
                 annual_drafts=annual_drafts,trainee_debut_season=trainee_debut_season,
                 awards=personal_awards,award_totals=dict(Counter(a['award_type'] for a in personal_awards)),
                 draft=dict(draft) if draft else None,season=season,date=str(date) if date else '게임 시작 전',
                 condition=condition,matches=matches,statistics=self.statistics(matches),growth=growth,
-                contract=dict(status='미계약' if not exact else '회계 계약 등록' if financial_contract else '소속·경력 공개 · 계약 세부 기록 없음',
+                contract=dict(status='미계약' if not exact else entry['status'],
                     start=financial_contract['start_day'] if financial_contract else None,
                     end=financial_contract['end_day'] if financial_contract else None,
                     salary=financial_contract['annual_krw'] if financial_contract else None,
                     start_season=financial_contract['start_season'] if financial_contract else None,
                     end_season=financial_contract['end_season'] if financial_contract else None,
                     market_salary=None,market_value=None,renewed=None),
-                seasons=tuple(sorted({season,*[r[0] for r in c.execute('SELECT season FROM season_schedules')]},reverse=True)))
+                seasons=tuple(sorted({season,*[item['season'] for item in career.get('role_seasons',[])],*[r[0] for r in c.execute('SELECT season FROM season_schedules')]},reverse=True)))
 
     @staticmethod
     def condition(c,person,day,season,health):
@@ -131,7 +181,7 @@ class ProfileService:
         events=[dict(r) for r in c.execute('''SELECT absolute_day,kind,occurred,details_json FROM condition_events
             WHERE person_id=? AND occurred=1 ORDER BY absolute_day DESC,rowid DESC''',(person,))]
         # Only proven daily registrations and logged transitions are counted.
-        start=(season-1)*DAYS_PER_SEASON;end=min(day,season*DAYS_PER_SEASON-1)
+        start=season_start(c,season);end=min(day,season_end(c,season)-1)
         proven={r['absolute_day']:r['role'] for r in c.execute('SELECT absolute_day,role FROM development_days WHERE person_id=? AND absolute_day BETWEEN ? AND ?',(person,start,end))}
         known=row['history_known_since'] if row else day
         for d in range(max(start,known),end+1):
@@ -175,7 +225,7 @@ class ProfileService:
             FROM match_player_stats p JOIN scheduled_matches m ON m.id=p.match_id WHERE p.person_id=? AND m.season=?''',(person,season)):
             agencies=[a[0] for a in c.execute('SELECT agency_id FROM match_participants WHERE match_id=?',(r['match_id'],))]
             events=[dict(e) for e in c.execute('SELECT phase,skill,success FROM match_events WHERE match_id=? AND person_id=?',(r['match_id'],person))]
-            records.append(dict(id=r['match_id'],kind='regular',day_order=r['day_order'],day=regular_day(season,r['week'],r['weekday']),
+            records.append(dict(id=r['match_id'],kind='regular',day_order=r['day_order'],day=regular_day_for(c,season,r['week'],r['weekday']),
                 content=r['content_name'],agency_id=r['agency_id'],opponents=[names[a] for a in agencies if a!=r['agency_id']],outcome=r['outcome'],events=events,growth_eligible=True,
                 winning_idol=bool(r['winning_idol']),losing_idol=bool(r['losing_idol'])))
         for r in c.execute('''SELECT p.round_id,p.agency_id,r.content_name,r.input_json,e.week,e.weekday,t.rank,r.event_id
@@ -184,7 +234,7 @@ class ProfileService:
             teams=[a[0] for a in c.execute('SELECT agency_id FROM special_team_results WHERE round_id=?',(r['round_id'],))]
             events=[dict(e) for e in c.execute('SELECT phase,skill,success FROM special_judgments WHERE round_id=? AND person_id=?',(r['round_id'],person))]
             inputs=json.loads(r['input_json'] or '{}');squad=inputs.get('conditions',{}).get('squads',{}).get(person)
-            records.append(dict(id=r['round_id'],kind='special',event_id=r['event_id'],day=regular_day(season,r['week'],r['weekday']),content=r['content_name'],
+            records.append(dict(id=r['round_id'],kind='special',event_id=r['event_id'],day=regular_day_for(c,season,r['week'],r['weekday']),content=r['content_name'],
                 agency_id=r['agency_id'],opponents=[names[a] for a in teams if a!=r['agency_id']],outcome=f'{r["rank"]}위',events=events,growth_eligible=squad=='first_team'))
         for r in c.execute("SELECT id,kind,absolute_day,content_json,result_json,events_json FROM final_contests WHERE status='completed' AND season=?",(season,)):
             summary=json.loads(r['result_json']);player=next((p for p in summary.get('players',[]) if p['person_id']==person),None)
@@ -236,7 +286,7 @@ class ProfileService:
             WHERE r.person_id=? AND s.absolute_day>=? AND s.absolute_day<?
             AND s.absolute_day>COALESCE((SELECT appeared_day FROM annual_entries WHERE person_id=r.person_id),-1)
             ORDER BY s.absolute_day DESC,s.kind''',
-            (person,(season-1)*DAYS_PER_SEASON,season*DAYS_PER_SEASON)):
+            (person,season_start(c,season),season_end(c,season))):
             # Only applied public changes; never return trial probabilities, rolls or eligibility derived from PA.
             changes=[dict(kind=t[0],skill=t[1],applied=t[2]) for t in c.execute('''SELECT json_extract(trial_json,'$.kind'),
                 json_extract(trial_json,'$.skill'),json_extract(trial_json,'$.applied') FROM development_trials

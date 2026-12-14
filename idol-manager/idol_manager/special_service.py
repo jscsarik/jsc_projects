@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Atomic, resumable special sessions and isolated standings/individual records."""
 from collections import Counter
@@ -50,7 +51,7 @@ class SpecialService:
             c.execute('BEGIN');day=current_game_date(c)
             result=[]
             for row in c.execute('SELECT * FROM special_events ORDER BY season,week'):
-                published=bool(day and regular_day(row['season'],row['week'],0)<=day.absolute_day)
+                published=bool(day and regular_day_for(c,row['season'],row['week'],0)<=day.absolute_day)
                 today=bool(day and day.is_regular and (day.season,day.week,day.weekday())==(row['season'],row['week'],6))
                 result.append(dict(id=row['id'],season=row['season'],week=row['week'],
                     event_type=row['event_type'] if published else '월요일 공개 예정',published=published,today=today,status=row['status']))
@@ -131,7 +132,7 @@ class SpecialService:
             agency=player[0] if player else None
             agencies=json.loads(row['agencies_json'])
             if agency not in agencies or row['status']=='completed':return dict(options=(),count=0,first_count=0,fixed=None,agency=agency)
-            event=self._event(c,row['event_id']);day=regular_day(event['season'],event['week'],6)
+            event=self._event(c,row['event_id']);day=regular_day_for(c,event['season'],event['week'],6)
             leaders=self._leaders(c,agency);options=[];fixed=None
             if row['input_json']:
                 contest=ContestInput.from_dict(json.loads(row['input_json']));team=next(t for t in contest.teams if t.agency_id==agency)
@@ -161,7 +162,7 @@ class SpecialService:
                 return contest,int(row['seed'])
             agencies=json.loads(row['agencies_json'])
             if set(lineups or {})-set(agencies):raise MatchError('이번 단계 참가 기획사의 선수만 지정할 수 있습니다.')
-            event=self._event(c,row['event_id']);day=regular_day(event['season'],event['week'],6)
+            event=self._event(c,row['event_id']);day=regular_day_for(c,event['season'],event['week'],6)
             main=tuple(json.loads(row['main_json']));teams=[];probabilities={};leader_counts={}
             context={'public':{},'injury_probabilities':{},'squads':{}}
             for agency in agencies:
@@ -252,7 +253,7 @@ class SpecialService:
                     unresolved=error;c.execute("UPDATE special_rounds SET status='blocked',error=? WHERE id=?",(str(error),round_id))
                 else:
                     self._store(c,row,result,json.loads(session['groups_json']))
-                    event=self._event(c,row['event_id']);day=regular_day(event['season'],event['week'],6)
+                    event=self._event(c,row['event_id']);day=regular_day_for(c,event['season'],event['week'],6)
                     commit_appearance_conditions(c,result.players,contest.conditions,seed,day,f'special:{round_id}',seed_label='special-injury-v1')
                     self._create_final(c,row['event_id'])
                     if c.execute("SELECT COUNT(*) FROM special_rounds WHERE event_id=? AND status='completed'",(row['event_id'],)).fetchone()[0]==3:

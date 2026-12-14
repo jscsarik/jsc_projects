@@ -7,7 +7,17 @@ from .config import SKILLS
 from .agencies import Agency, INITIAL_FUNDS_KRW
 from .domain import Person, PublicIdol, generate_attributes
 from .migrations import initialize_rosters, migrate_database
-from .game_clock import initialize_game_clock
+from .game_clock import initialize_game_clock,calendar_for,GameDate,regular_day
+
+class CalendarConnection(sqlite3.Connection):pass
+
+def bind_calendar(connection,calendar):
+    # Capture only immutable metadata, never the connection itself (no cycle).
+    connection.season_calendar=calendar
+    connection.create_function('regular_day',3,lambda s,w,d:regular_day(s,w,d,calendar=calendar),deterministic=True)
+    connection.create_function('season_of',1,lambda day:GameDate(day,calendar).season,deterministic=True)
+    connection.create_function('season_day',1,lambda day:GameDate(day,calendar).day_in_season,deterministic=True)
+    connection.create_function('season_start',1,calendar.start,deterministic=True)
 
 
 class Database:
@@ -17,12 +27,20 @@ class Database:
         self.last_backup_path = migrate_database(path)
 
     def connect(self):
-        connection = sqlite3.connect(self.path, timeout=15)
+        connection = sqlite3.connect(self.path, timeout=15,factory=CalendarConnection)
         connection.row_factory = sqlite3.Row
-        from .game_clock import regular_day
-        connection.create_function('regular_day',3,regular_day,deterministic=True)
+        bind_calendar(connection,calendar_for(connection))
         connection.execute("PRAGMA foreign_keys = ON")
         return connection
+
+    def date_at(self,day):
+        from .game_clock import game_date
+        if not hasattr(self,'_date_calendar'):
+            with closing(self.connect()) as c:self._date_calendar=c.season_calendar
+        return GameDate(day,self._date_calendar)
+
+    def regular_day(self,season,week,weekday=0):
+        return regular_day(season,week,weekday,calendar=self.date_at(0).calendar)
 
     @staticmethod
     def _upsert_people(connection, people: tuple[Person, ...]):
@@ -50,12 +68,16 @@ class Database:
         with closing(self.connect()) as connection:
             return connection.execute("SELECT 1 FROM game WHERE id=1").fetchone() is not None
 
-    def create_game(self, people: tuple[Person, ...], settings: dict, rng: random.Random | None = None,*,founding_protocol=2):
-        if not people:
+    def create_game(self, people: tuple[Person, ...], settings: dict, rng: random.Random | None = None,*,founding_protocol=2,person_factory=None,virtual_seed=None):
+        if not people and person_factory is None:
             raise ValueError("등록할 사진이 없습니다. assets/idols 폴더에 사진을 넣어 주세요.")
         rng = rng or random.Random()
         # One transaction: failures preserve the previous game in its entirety.
         with closing(self.connect()) as connection, connection:
+            from .season30_schema import initialize_new_world
+            initialize_new_world(connection)
+            self.__dict__.pop('_date_calendar',None)
+            if person_factory is not None:people=person_factory(connection)
             people=self._upsert_people(connection, people)
             candidates = {p.id for p in rng.sample(list(people), min(settings["initial_candidates"], len(people)))}
             # Remove the explicitly replaced game's draft before its candidate
@@ -79,6 +101,8 @@ class Database:
             from .trainee_recruitment import initialize_rng
             initialize_rng(connection,rng.getrandbits(256))
             initialize_game_clock(connection)
+            from .postseason_operations import adopt
+            adopt(connection)
             initialize_rosters(connection)
             from .conditions import initialize_conditions
             initialize_conditions(connection)
@@ -93,8 +117,14 @@ class Database:
             initialize_finance(connection,new_game=True)
             from .market_service import initialize_market
             initialize_market(connection)
+            from .offseason_policy import adopt as adopt_offseason
+            adopt_offseason(connection)
             from .annual_schema import initialize_annual
             initialize_annual(connection)
+            if virtual_seed is not None:
+                from .virtual_world import assign_appearances
+                connection.execute("INSERT INTO virtual_world VALUES (1,'virtual_test',?)",(str(virtual_seed),))
+                assign_appearances(connection,people,seed=virtual_seed)
 
     def public_roster(self) -> list[PublicIdol]:
         return self.initial_draft_candidates()

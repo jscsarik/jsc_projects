@@ -10,6 +10,9 @@ def attach(controller,paths):
     marker=paths.root/'start-menu-qa.json'
     options=json.loads(marker.read_text(encoding='utf8')) if marker.is_file() else {}
     if options.get('qa_only') is not True:raise ValueError('--self-check에는 임시 QA 사용자 폴더의 start-menu-qa.json 승인이 필요합니다.')
+    if options.get('kind')=='virtual_release':
+        from .release_runtime_check import attach as release_attach
+        return release_attach(controller,paths,options)
     controller.exit_decision=lambda:'save'
     result=dict(success=False,frozen=bool(getattr(sys,'frozen',False)),executable=sys.executable,
         resource_root=str(controller.root),user_root=str(paths.root),steps=[])

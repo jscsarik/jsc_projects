@@ -1,6 +1,6 @@
 """Draft decisions use published DTOs only. No database or secret input."""
 import json
-from .market_rules import raised_offer
+from .market_rules import draft_raised_offer,draft_salary
 from .finance_policy import RESERVE_WEEKS
 
 
@@ -26,6 +26,6 @@ def choose(candidates,own,style='balanced'):
 
 def offer_amount(person,offers,style):
     # Same market salary / acceptance function as the player; no success bonus.
-    baseline=person['market'] or 30000000
-    if offers:return raised_offer(offers[-1]['annual'])
+    baseline=draft_salary(person['market'] or 30000000)
+    if offers:return draft_raised_offer(offers[-1]['annual'])
     return max(10000,round(baseline*({'stable':.95,'balanced':1.0,'aggressive':1.05}[style])/10000)*10000)

@@ -1,3 +1,4 @@
+from .game_clock import game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Additional read-only condition facts; all probabilities reuse engine rules."""
 import json
@@ -14,7 +15,7 @@ def extend_condition(c,person,day,health,agency,squad,condition,bounds):
     injuries=[dict(r) for r in c.execute("SELECT absolute_day,kind,details_json FROM condition_events WHERE person_id=? AND occurred=1 AND kind IN('match','first_rest','second') ORDER BY absolute_day DESC,rowid DESC",(person,))]
     fatigue=any(d>=start and d-1 in recent and d-2 in recent for d in recent)
     injured_week=any(start<=r['absolute_day']<=day for r in injuries)
-    current=GameDate(day);active=current.is_regular or current.is_postseason
+    current=game_date(c,day);active=current.is_regular or current.is_postseason
     condition['weekly_growth']=dict(active=active,three_consecutive_days=fatigue,injury_occurred=injured_week,
         rise_restricted=active and (fatigue or injured_week),conditional_first_team=True)
     condition['base_probabilities']={kind:injury_probability(health,1,kind) for kind in ('match','first_rest','second')}
@@ -40,13 +41,13 @@ def extend_condition(c,person,day,health,agency,squad,condition,bounds):
     if agency and squad=='first_team':
         for r in c.execute('''SELECT m.season,m.week,m.weekday FROM scheduled_matches m JOIN match_participants p ON p.match_id=m.id
             WHERE p.agency_id=? AND m.status!='completed' ''',(agency,)):
-            d=regular_day(r['season'],r['week'],r['weekday'])
+            d=regular_day_for(c,r['season'],r['week'],r['weekday'])
             if d>=day:next_days.append((d,'정규 경기'))
         for r in c.execute("SELECT absolute_day,agencies_json,kind FROM final_contests WHERE status!='completed' AND absolute_day>=?",(day,)):
             if agency in json.loads(r['agencies_json']):next_days.append((r['absolute_day'],'포스트시즌' if r['kind']=='post' else '동률 결정전(피로 제외)'))
     if agency and squad in ('first_team','second_team'):
         for r in c.execute("SELECT season,week,weekday FROM special_events WHERE status!='completed'"):
-            d=regular_day(r['season'],r['week'],r['weekday'])
+            d=regular_day_for(c,r['season'],r['week'],r['weekday'])
             if d>=day:next_days.append((d,'특별전(선발 시)'))
     next_match=min(next_days,key=lambda r:r[0]) if next_days else None
     condition['next_match']=None if next_match is None else dict(day=next_match[0],kind=next_match[1],
