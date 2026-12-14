@@ -1419,7 +1419,7 @@
     },
     {
       "path": "tools/package_friend_release.py",
-      "sha256": "f9e5d24cdfa4af54b09bfc8312bf0cf795202a89916b8907c03dbd5bf7fec2be"
+      "sha256": "5c6fb532775b1ad5247cbe5c53f1a2a3e14667216dc5aa190469f6387e3d95b7"
     },
     {
       "path": "tools/publish_latest.py",

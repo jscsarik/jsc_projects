@@ -45,7 +45,7 @@ def main():
     archive=ROOT/f'dist/IDOL_Manager-{version}-PrivateVirtual-Windows-x64.zip'
     if archive.exists():raise ValueError('이미 존재하는 배포 ZIP을 덮어쓰지 않습니다.')
     temporary=archive.with_name(archive.name+'.'+uuid.uuid4().hex+'.tmp')
-    report=ROOT/'reports'/('friend_release_'+version.replace('.','_'));report.mkdir(exist_ok=True)
+    report=ROOT/'reports'/('friend_release_'+version.replace('.','_'));report.mkdir(parents=True,exist_ok=True)
     if not (source/'IDOL_Manager.exe').is_file():raise ValueError('Build the release EXE first')
     if executable_version(source/'IDOL_Manager.exe')!=version:raise ValueError('소스와 EXE 버전이 다릅니다. 빌드한 뒤 배포하세요.')
     if not (source/'VERSION.txt').exists():(source/'VERSION.txt').write_text(version,encoding='utf-8')
