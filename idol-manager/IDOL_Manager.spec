@@ -1,4 +1,4 @@
-# PyInstaller onedir. Only owned code/config; user photos/music and QA data excluded.
+# PyInstaller onedir. Include existing idol photos for the photo release.
 from pathlib import Path
 import os,sys,json
 # Avoid collecting incompatible DLLs from unrelated developer tools (Poppler ICU).
@@ -17,7 +17,7 @@ pixel_data += [(str(metadata/'parts.json'),'assets/pixel_idols/customize_v001')]
 pixel_data += [(str(pixel/name),'assets/pixel_idols/customize_v001') for name in ('palette.json','hair_fit.json','combination_rules.json')]
 
 a=Analysis([str(root/'main.py')],pathex=[str(root)],binaries=[],
-    datas=pixel_data+[(str(root/'config'),'config')]+[(str(root/folder),folder) for folder in ('assets/agencies','assets/title','assets/audio/bgm/title') if (root/folder).is_dir()],hiddenimports=collect_submodules('idol_manager'),
+    datas=pixel_data+[(str(root/'config'),'config')]+[(str(root/folder),folder) for folder in ('assets/idols','assets/agencies','assets/title','assets/audio/bgm/title') if (root/folder).is_dir()],hiddenimports=collect_submodules('idol_manager'),
     hookspath=[],runtime_hooks=[],excludes=['apsw','unittest','pytest','tkinter'],noarchive=False)
 # The game does not render PDF or provide a virtual keyboard. Avoid unrelated
 # image/input plugins and their optional Qt modules in the redistributable.

@@ -1,6 +1,6 @@
 """Atomically publish a complete local ZIP; Drive Desktop handles syncing."""
 from pathlib import Path,PurePosixPath
-import argparse,hashlib,json,os,shutil,uuid,zipfile
+import argparse,hashlib,json,os,re,shutil,uuid,zipfile
 ROOT=Path(__file__).resolve().parents[1]
 
 def validate_archive(path):
@@ -24,7 +24,7 @@ def digest(path):
     return h.hexdigest()
 
 def publish(archive,directory=None,*,filename='IDOL_Manager_Latest.zip'):
-    if filename not in ('IDOL_Manager_Latest.zip','IDOL_Manager_PrivateTest_Latest.zip'):
+    if filename not in ('IDOL_Manager_Latest.zip','IDOL_Manager_PrivateTest_Latest.zip') and not re.fullmatch(r'IDOL_Manager-\d+\.\d+\.\d+-(?:Photos|PrivateVirtual)-Windows-x64\.zip',filename):
         raise ValueError('지원하지 않는 배포 파일명입니다.')
     source=Path(archive).resolve();directory=Path(directory or ROOT/'releases').resolve()
     directory.mkdir(parents=True,exist_ok=True)
@@ -52,6 +52,23 @@ def publish_release(archive,*,root=ROOT):
     drive=publish(local['path'],destination)
     if local['sha256']!=drive['sha256']:raise ValueError('Google Drive 배포 해시 불일치')
     return dict(**local,google_drive=drive)
+
+
+def publish_versioned_release(archive,*,root=ROOT):
+    """Add a named version without changing or replacing older distributions."""
+    archive=Path(archive);root=Path(root);name=archive.name
+    if not re.fullmatch(r'IDOL_Manager-\d+\.\d+\.\d+-(?:Photos|PrivateVirtual)-Windows-x64\.zip',name):raise ValueError('버전 번호가 포함된 배포 파일명만 허용합니다.')
+    if validate_archive(archive)!=name.split('-')[1]:raise ValueError('ZIP 파일명과 내부 버전이 다릅니다.')
+    drive=Path(json.loads((root/'packaging/publish_destination.json').read_text(encoding='utf8'))['google_drive_directory'])
+    directories=(root/'releases',drive)
+    if not all(p.is_dir() for p in directories):raise OSError('기존 배포 폴더에 접근할 수 없습니다.')
+    checksum=digest(archive)
+    for directory in directories:
+        target=directory/name
+        if target.exists() and digest(target)!=checksum:raise ValueError('같은 버전의 다른 배포본은 덮어쓰지 않습니다: '+str(target))
+    copies=[publish(archive,directory,filename=name) for directory in directories]
+    for directory in directories:(directory/(name+'.sha256')).write_text(checksum+'  '+name+'\n',encoding='utf8')
+    return dict(local=copies[0],google_drive=copies[1],cloud_sync_confirmed=False)
 
 
 def publish_private_release(archive,*,root=ROOT):

@@ -12,6 +12,11 @@ from .storage import user_paths,install_root
 from .start_controller import StartController
 
 
+def new_game_mode(arguments):
+    if '--virtual-test' in arguments:return 'virtual_test'
+    return 'virtual' if '--virtual' in arguments else 'photo'
+
+
 def run() -> int:
     if sys.platform=='win32':
         import ctypes
@@ -19,7 +24,7 @@ def run() -> int:
     application = QApplication(sys.argv)
     application.setWindowIcon(QIcon(str(ROOT/'assets/title/logo.png')))
     application.setApplicationName("IDOL Manager")
-    application.setApplicationVersion('0.38.0')
+    application.setApplicationVersion('0.38.1')
     application.setOrganizationName("IDOL Manager")
     try:
         virtual_test='--virtual-test' in sys.argv
@@ -40,7 +45,7 @@ def run() -> int:
             enable(application,paths)
         bgm=BgmManager(ROOT,paths.config/'bgm_settings.json',parent=application,music_folder=paths.assets/'audio/bgm')
         application.aboutToQuit.connect(bgm.shutdown)
-        controller=StartController(paths,ROOT,legacy_root=ROOT if not getattr(sys,'frozen',False) else install_root(),bgm=bgm,parent=application,creation_mode='virtual_test' if virtual_test else 'virtual')
+        controller=StartController(paths,ROOT,legacy_root=ROOT if not getattr(sys,'frozen',False) else install_root(),bgm=bgm,parent=application,creation_mode=new_game_mode(sys.argv))
         application.start_controller=controller
         if '--self-check' in sys.argv:
             from .start_runtime_check import attach

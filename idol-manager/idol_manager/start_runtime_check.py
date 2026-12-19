@@ -13,6 +13,9 @@ def attach(controller,paths):
     if options.get('kind')=='virtual_release':
         from .release_runtime_check import attach as release_attach
         return release_attach(controller,paths,options)
+    if options.get('kind')=='photo_release':
+        from .photo_release_check import attach as photo_attach
+        return photo_attach(controller,paths,options)
     controller.exit_decision=lambda:'save'
     result=dict(success=False,frozen=bool(getattr(sys,'frozen',False)),executable=sys.executable,
         resource_root=str(controller.root),user_root=str(paths.root),steps=[])

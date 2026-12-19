@@ -17,6 +17,10 @@ class PublishLatestTests(unittest.TestCase):
         self.assertEqual(result['version'],'0.31.1')
         self.assertEqual(self.latest.read_bytes(),self.archive.read_bytes())
         self.assertEqual(list(self.releases.glob('*.tmp')),[])
+    def test_private_latest_preserves_normal_latest(self):
+        result=publish(self.archive,self.releases,filename='IDOL_Manager_PrivateTest_Latest.zip')
+        self.assertEqual(self.latest.read_bytes(),b'previous-good-release')
+        self.assertEqual(Path(result['path']).read_bytes(),self.archive.read_bytes())
     def configure_drive(self):
         import json
         (self.root/'packaging').mkdir()

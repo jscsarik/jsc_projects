@@ -38,11 +38,11 @@ def remove_staging(staging):
     shutil.rmtree(staging,onexc=retry_readonly)
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--build-dir',type=Path,default=ROOT/'dist/release_ai_trades/IDOL_Manager');parser.add_argument('--no-publish',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--build-dir',type=Path,default=ROOT/'dist/release_ai_trades/IDOL_Manager');parser.add_argument('--no-publish',action='store_true');parser.add_argument('--edition',choices=('photo','virtual'),default='photo');args=parser.parse_args()
     version=re.search(r"setApplicationVersion\(['\"]([^'\"]+)", (ROOT/'idol_manager/app.py').read_text(encoding='utf-8')).group(1)
     source=args.build_dir.resolve()
     staging=ROOT/'build'/('friend_release_'+uuid.uuid4().hex);stage=staging/'IDOL_Manager'
-    archive=ROOT/f'dist/IDOL_Manager-{version}-PrivateVirtual-Windows-x64.zip'
+    archive=ROOT/f'dist/IDOL_Manager-{version}-{"Photos" if args.edition=="photo" else "PrivateVirtual"}-Windows-x64.zip'
     if archive.exists():raise ValueError('이미 존재하는 배포 ZIP을 덮어쓰지 않습니다.')
     temporary=archive.with_name(archive.name+'.'+uuid.uuid4().hex+'.tmp')
     report=ROOT/'reports'/('friend_release_'+version.replace('.','_'));report.mkdir(parents=True,exist_ok=True)
@@ -52,7 +52,7 @@ def main():
     if (source/'VERSION.txt').read_text(encoding='utf-8-sig').strip()!=version:raise ValueError('Unexpected EXE version')
     forbidden={'.db','.sqlite','.sqlite3','.py','.pyc','.log'}
     for p in source.rglob('*'):
-        if p.is_file() and (p.suffix.lower() in forbidden or p.is_symlink() or 'assets/idols/' in p.relative_to(source).as_posix()):raise ValueError('Unexpected build file: '+str(p))
+        if p.is_file() and (p.suffix.lower() in forbidden or p.is_symlink() or (args.edition!='photo' and 'assets/idols/' in p.relative_to(source).as_posix())):raise ValueError('Unexpected build file: '+str(p))
     shutil.copytree(source,stage)
     # Collect notices from the actual build environment, independently of old
     # dist folders that may have been safely cleaned since the last release.
@@ -69,7 +69,7 @@ def main():
     for source_license in (ROOT/'packaging/licenses').glob('*.txt'):shutil.copy2(source_license,licenses/source_license.name)
     (stage/'THIRD_PARTY_NOTICES.txt').write_text(json.dumps(packages,ensure_ascii=False,indent=2)+'\n\nPython/Qt/PySide/Shiboken/PyInstaller 런타임을 포함합니다. 관련 라이선스 원문은 LICENSES 폴더에 있습니다.\n기획사 로고·타이틀·음악을 포함한 비공개 시험 배포판이며 공개 배포 승인을 의미하지 않습니다.\n',encoding='utf8')
     media=[]
-    for category in ('agencies','title','audio'):
+    for category in (('idols',) if args.edition=='photo' else ())+('agencies','title','audio'):
         allowed={'.mp3','.wav'} if category=='audio' else SUPPORTED_EXTENSIONS
         for p in sorted((ROOT/'assets'/category).rglob('*')):
             if not p.is_file() or p.suffix.lower() not in allowed:continue
@@ -87,10 +87,12 @@ def main():
 Python을 별도로 설치할 필요가 없습니다.
 압축 파일 안에서 바로 실행하지 마세요.
 EXE만 옮기지 말고 _internal과 LICENSES 등 같은 폴더의 파일을 함께 유지하세요.
-비공개 기능 검증용입니다. 픽셀 아이돌과 기획사 로고, 타이틀, 음악이 포함됩니다. 실사 아이돌 사진은 제외했습니다.
+{'기존 아이돌 사진을 사용하는 사진 기반 배포판입니다. 신규 픽셀 비주얼을 기본 적용하지 않습니다.' if args.edition=='photo' else '픽셀 아이돌을 사용하는 가상 모드 배포판입니다.'}
+기획사 로고, 타이틀 및 음악이 포함됩니다.
 개인 세이브, 개발용 DB, 백업, 테스트 자료는 포함하지 않았습니다.
 
-이번 버전: 비시즌 1주·전체 30주 일정, 가상 아이돌·예명·외형 편집, 프로필 계약·급여·경력 표, 프랜차이즈 필터, 은퇴 이후 능력치 고정을 포함합니다.
+이번 버전: 기존 사진 기반 신규 게임, 비시즌 1주·전체 30주 일정, 프로필 계약·급여·경력 표, 프랜차이즈 필터, 은퇴 이후 능력치 고정을 포함합니다.
+기존 세이브는 저장된 사진/가상 모드를 유지합니다. 이미지나 게임 화면 디자인을 새로 제작하지 않았습니다.
 저장 구조는 DB{SCHEMA_VERSION}입니다. 기존 저장본은 진행 중인 32주 시즌을 마친 뒤 30주로 전환됩니다.
 저장본을 불러올 때 필요한 버전 변환 전에 백업을 생성합니다. DB{SCHEMA_VERSION}로 저장된 파일은 이를 지원하지 않는 이전 실행 파일에서 열 수 없습니다.
 은퇴 이후 능력치 변화 방지는 이번 실행 파일부터 적용됩니다. 과거 은퇴자의 수치를 자동으로 되돌리지는 않습니다.
@@ -120,8 +122,8 @@ BGM은 게임 상단의 ♪ BGM에서 음소거·볼륨·재생을 조절할 수
     with zipfile.ZipFile(temporary) as z:
         if z.testzip() is not None:raise ValueError('ZIP CRC failure')
     os.replace(temporary,archive)
-    from tools.publish_latest import publish_release
-    published=None if args.no_publish else publish_release(archive)
+    from tools.publish_latest import publish_versioned_release
+    published=None if args.no_publish else publish_versioned_release(archive)
     summary=dict(version=version,archive=str(archive),bytes=archive.stat().st_size,sha256=digest(archive),
         images=scan_idols(stage/'_internal').image_count,people=len(scan_idols(stage/'_internal').people),
         bgm={k:len(v) for k,v in scan_music(stage/'_internal',extra_folder=report/'empty_music').items()},

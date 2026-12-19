@@ -24,8 +24,8 @@ def main():
     (profile/'config').mkdir(exist_ok=True);(profile/'config/bgm_settings.json').write_text('{"enabled":false,"muted":true}',encoding='utf8')
     env=os.environ.copy();env['IDOL_MANAGER_USER_DATA']=str(profile);env.pop('PYTHONPATH',None);env.pop('PYTHONHOME',None)
     if args.exe:
-        command=[str(args.exe.resolve()),'--self-check'];env['PATH']=os.pathsep.join([os.environ.get('SystemRoot','C:/Windows'),str(Path(os.environ.get('SystemRoot','C:/Windows'))/'System32')])
-    else:command=[str(ROOT/'.venv/Scripts/python.exe'),str(ROOT/'main.py'),'--self-check']
+        command=[str(args.exe.resolve()),'--self-check','--virtual'];env['PATH']=os.pathsep.join([os.environ.get('SystemRoot','C:/Windows'),str(Path(os.environ.get('SystemRoot','C:/Windows'))/'System32')])
+    else:command=[str(ROOT/'.venv/Scripts/python.exe'),str(ROOT/'main.py'),'--self-check','--virtual']
     done=subprocess.run(command,cwd=profile,env=env,timeout=300,creationflags=subprocess.CREATE_NO_WINDOW)
     result=json.loads((profile/'logs/release-check.json').read_text(encoding='utf8'))
     assert result['success'] and done.returncode==0,result
