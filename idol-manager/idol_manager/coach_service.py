@@ -41,10 +41,10 @@ def tasks(c,day,agency):
         current=sheet(c,agency)
         add('연습생 신청을 선택해 주세요. 신청 없이 마감할 수도 있습니다.','market:5',current['submitted'] or current['closed'])
     if day.draft_open:
-        annual=c.execute('SELECT status FROM annual_sessions WHERE season=?',(day.season,)).fetchone()
+        annual=c.execute('SELECT status FROM annual_sessions WHERE season=?',(day.recruitment_season,)).fetchone()
         add('연간 통합 드래프트를 진행해 주세요.','annual',annual and annual[0]=='completed')
     from .market_service import _entry_day
-    for purpose,text,target in (('founding','상위 지명자 계약 협상을 완료해 주세요.','market:1'),('fa','FA 계약 및 결원 보충을 확인해 주세요.','market:0'),('renew','비시즌 재계약을 확인해 주세요.','market:3'),('debut','17세 이상 연습생의 프로 데뷔를 검토해 주세요.','market:5')):
+    for purpose,text,target in (('founding','상위 지명자 계약 협상을 완료해 주세요.','market:1'),('fa','FA 계약 및 결원 보충을 확인해 주세요.','market:0'),('renew','원소속 우선 재계약을 확인해 주세요.','market:3'),('debut','대기 기간을 마친 17세 이상 연습생의 프로 데뷔를 검토해 주세요.','market:5')):
         try:_entry_day(c,agency,purpose)
         except ValueError:continue
         if purpose=='founding':

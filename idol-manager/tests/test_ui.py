@@ -50,9 +50,9 @@ class UITests(unittest.TestCase):
     def test_new_game_button_search_sort_reopen_and_no_private_data(self):
         for name in ("가원.png", "나연.jpg", "아이돌.webp"):
             self.image(name)
-        window = MainWindow(GameService(self.root))
+        window = MainWindow(GameService(self.root,creation_mode="photo"))
         self.addCleanup(window.close)
-        window.show()
+        window.show();window.reload()
         self.assertEqual(window.model.rowCount(), 0)
         QTest.mouseClick(window.new_button, Qt.MouseButton.LeftButton)
         self.wait_until(lambda: window.job is None)
@@ -75,7 +75,7 @@ class UITests(unittest.TestCase):
         for column in range(4):
             for role in (Qt.ItemDataRole.ToolTipRole, Qt.ItemDataRole.UserRole):
                 self.assertIsNone(window.model.index(0, column).data(role))
-        self.assertEqual(window.model.rows, GameService(self.root).database.public_roster())
+        self.assertEqual(window.model.rows, GameService(self.root,creation_mode="photo").database.public_roster())
         self.wait_until(lambda: len(window.thumbnails.pending) == 0)
 
     def test_thumbnail_unicode_formats_cache_invalidation_missing_and_corrupt(self):
@@ -108,7 +108,7 @@ class UITests(unittest.TestCase):
 
     def test_application_entrypoint_restart_across_processes(self):
         self.image("재실행 확인.png")
-        service = GameService(self.root)
+        service = GameService(self.root,creation_mode="photo")
         service.new_game()
         with closing(service.database.connect()) as connection:
             before = [tuple(row) for row in connection.execute("SELECT * FROM abilities ORDER BY skill")]
@@ -123,7 +123,7 @@ os.environ['IDOL_MANAGER_USER_DATA']=str(Path(sys.argv[1])/'user_data')
 app.ROOT = Path(sys.argv[1])
 original_show = app.MainWindow.show
 def show_and_quit(window):
-    original_show(window)
+    original_show(window);window.reload()
     assert window.model.rowCount() == 1
     QTimer.singleShot(200, QApplication.instance().quit)
 app.MainWindow.show = show_and_quit
@@ -141,16 +141,18 @@ raise SystemExit(app.run())
     def test_agency_selector_roster_labels_search_and_blind_candidates(self):
         for number in range(8):
             self.image(f"가상 인물{number}.png")
-        service = GameService(self.root)
+        service = GameService(self.root,creation_mode="photo")
         service.new_game()
         candidates = service.initial_draft_candidates()
         with closing(service.database.connect()) as connection, connection:
             for person, status in zip(candidates[:3], ("first_team", "second_team", "trainee")):
+                if status=="trainee":
+                    connection.execute("UPDATE idols SET age=20 WHERE person_id=?",(person.id,))
                 connection.execute("UPDATE roster_memberships SET agency_id='ador',career_status=? WHERE person_id=?", (status, person.id))
             connection.execute("UPDATE roster_memberships SET agency_id='sm',career_status='first_team' WHERE person_id=?", (candidates[3].id,))
         window = MainWindow(service)
         self.addCleanup(window.close)
-        window.show()
+        window.show();window.reload()
         self.assertEqual(window.roster_selector.count(), 11)
         self.assertEqual(window.model.rowCount(), 4)
         window.roster_selector.setCurrentIndex(window.roster_selector.findData("ador"))
@@ -186,11 +188,11 @@ raise SystemExit(app.run())
             reader.setAutoTransform(True)
             reader.setScaledSize(reader.size().scaled(44, 52, Qt.AspectRatioMode.KeepAspectRatio))
             self.assertFalse(reader.read().isNull(), person.photo_path)
-        service = GameService(ROOT, self.root / "data" / "game.sqlite3")
+        service = GameService(ROOT, self.root / "data" / "game.sqlite3",creation_mode="photo")
         service.new_game()
         window = MainWindow(service)
         self.addCleanup(window.close)
-        window.show()
+        window.show();window.reload()
         QTest.qWait(300)
         self.assertEqual(window.model.rowCount(), 200)
         self.assertEqual(service.database.counts(), (len(scan.people), 200))

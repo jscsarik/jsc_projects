@@ -17,7 +17,7 @@ def fit(p,identity):
     if not s:return young*.35 if kind=='development' else young*.08
     if kind=='balanced':return .65*sum(s)/8+.35*min(s)
     if kind=='development':return .7*quality(p)+.3*young
-    values=[s[i] for i in FIELDS[identity['field']]]
+    values=[s[i] for i in FIELDS.get(identity.get('field'),range(8))]
     return .6*sum(values)/len(values)+.4*min(values)
 
 def coverage_gain(p,own):
@@ -61,7 +61,7 @@ def applications(candidates,own,identity):
     return tuple(chosen)
 
 
-def rank_recruits(candidates,own):
+def rank_recruits(candidates,own,identity=None):
     """Rank public FA projections by value plus marginal professional coverage.
 
     Reserves count toward depth; unpromoted trainees do not disguise a first-
@@ -72,5 +72,5 @@ def rank_recruits(candidates,own):
     known=[public_view(p) for p in pros]
     team=[sum(p['skills'][i] for p in pros)/max(1,len(pros)) for i in range(8)]
     def score(p):
-        return player_value(p,team)+2*coverage_gain(public_view(p),known)
+        return player_value(p,team)+2*coverage_gain(public_view(p),known)+(.35*fit(public_view(p),identity) if identity else 0)
     return sorted(candidates,key=lambda p:(-score(p),p['id']))

@@ -64,6 +64,7 @@ class TrainingPage(QWidget):
         self.notice=QLabel();self.notice.setWordWrap(True);self.notice.setMinimumWidth(0);layout.addWidget(self.notice)
         hint=QLabel('화요일: 2군 집중 훈련 선택·확정 / 월요일: 지난주 월~일 성장 정산\n2군 기본 훈련 주 10만원(기존 정규 시즌 정산) · 집중 훈련 주 15만원 추가(확정 시 지급) · 1군 집중 훈련 미지원')
         hint.setWordWrap(True);layout.addWidget(hint)
+        self.camp_button=QPushButton('중간 정비 · 연습생 훈련소');self.camp_button.clicked.connect(self.open_camp);layout.addWidget(self.camp_button)
         self.table=make_table();self.table.setProperty('fitAllColumns',True);self.table.setWordWrap(True);layout.addWidget(self.table,1)
         self.table.setProperty('columnPreferences',[52,100,48,55,*([48]*8),85,80,80,170])
         self.table.setIconSize(QSize(44,52));self.table.verticalHeader().setDefaultSectionSize(58)
@@ -86,6 +87,11 @@ class TrainingPage(QWidget):
         self.reload()
 
     def agency(self):return self.service.draft_session.player_agency()
+    def open_camp(self):
+        if not self.agency():return
+        from .trainee_camp_dialog import TraineeCampDialog
+        dialog=TraineeCampDialog(self.service,self.agency(),self.thumbnails,self)
+        dialog.exec();self.reload()
     def current_person(self):
         row=self.table.currentRow()
         return self.table.item(row,0).data(Qt.ItemDataRole.UserRole) if row>=0 and self.table.item(row,0) else None

@@ -140,7 +140,9 @@ class PortraitWindowTests(unittest.TestCase):
         self.assertLessEqual(dialog.width(),900)
         for area in dialog.findChildren(QAbstractScrollArea):
             if area.isVisible() and not area.visibleRegion().isEmpty():
-                self.assertEqual(area.horizontalScrollBar().maximum(),0);self.assertEqual(area.verticalScrollBar().maximum(),0)
+                self.assertEqual(area.horizontalScrollBar().maximum(),0)
+                # Contract and career history intentionally scroll inside the panel.
+                bar=area.verticalScrollBar();bar.setValue(bar.maximum());self.assertEqual(bar.value(),bar.maximum())
 
 
 

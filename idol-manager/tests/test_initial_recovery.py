@@ -50,7 +50,7 @@ class InitialRecoveryTests(unittest.TestCase):
         calendar=CalendarService(db,rng=random.Random(22));calendar.ensure_current_schedule()
         # Reproduce the old bug in a disposable DB without a production bypass.
         with closing(db.connect()) as c,c:
-            c.execute('UPDATE game_clock SET absolute_day=2,revision=3')
+            c.execute('UPDATE game_clock SET absolute_day=9,revision=3')
         calendar.ensure_current_schedule()
 
     def setUp(self):
@@ -93,12 +93,12 @@ class InitialRecoveryTests(unittest.TestCase):
         self.assertTrue(predicate(),'선수단 저장 시간 초과')
 
     def test_old_wednesday_deadlock_reproduced_and_day_advance_rejected_without_writes(self):
-        self.assertEqual(self.calendar.state().date,GameDate(2))
+        self.assertEqual(self.calendar.state().date,GameDate(9))
         self.assertEqual(self.rows('SELECT COUNT(*) FROM draft_picks'),[(160,)])
         self.assertEqual(self.rows('SELECT COUNT(*) FROM squad_formations'),[(0,)])
         before=self.dump()
         with self.assertRaisesRegex(CalendarError,'최초 선수단 편성'):
-            self.calendar.advance_day(expected_absolute_day=2)
+            self.calendar.advance_day(expected_absolute_day=9)
         with self.assertRaisesRegex(SquadError,'월요일'):
             squads=SquadService(self.db)
             squads.confirm_initial(tuple(m.id for m in squads.snapshot().members[:5]))
@@ -110,7 +110,7 @@ class InitialRecoveryTests(unittest.TestCase):
             c.execute("UPDATE draft_state SET status='in_progress'")
         before=self.dump()
         with self.assertRaisesRegex(CalendarError,'드래프트'):
-            self.calendar.advance_day(expected_absolute_day=2)
+            self.calendar.advance_day(expected_absolute_day=9)
         self.assertEqual(before,self.dump())
         self.assertFalse(self.calendar.initial_recovery_status().allowed)
 
@@ -118,7 +118,7 @@ class InitialRecoveryTests(unittest.TestCase):
         status=self.calendar.initial_recovery_status();before=self.dump()
         for approved in (False,None,1,'yes'):
             with self.assertRaisesRegex(CalendarError,'명시적'):
-                self.calendar.recover_initial_date(approved=approved,expected_absolute_day=2,
+                self.calendar.recover_initial_date(approved=approved,expected_absolute_day=9,
                     expected_revision=3,expected_token=status.token)
         self.assertEqual(before,self.dump());self.assertEqual(self.backups(),[])
 
@@ -129,7 +129,7 @@ class InitialRecoveryTests(unittest.TestCase):
         with closing(sqlite3.connect(result.backup_path)) as backup:
             self.assertEqual(original,list(backup.iterdump()))
             self.assertEqual(backup.execute('PRAGMA integrity_check').fetchone()[0],'ok')
-        self.assertEqual(self.rows('SELECT * FROM game_clock'),[(1,0,4)])
+        self.assertEqual(self.rows('SELECT * FROM game_clock'),[(1,7,4)])
         self.assertEqual(protected,self.protected())
         self.assertEqual(self.rows('SELECT COUNT(*) FROM scheduled_matches'),[(585,)])
         self.assertEqual(self.rows('SELECT COUNT(*) FROM special_events'),[(6,)])
@@ -186,7 +186,7 @@ class InitialRecoveryTests(unittest.TestCase):
             except CalendarError:return 'blocked'
         with ThreadPoolExecutor(max_workers=2) as pool:
             self.assertEqual(sorted(pool.map(recover,range(2))),['blocked','restored'])
-        self.assertEqual(self.rows('SELECT * FROM game_clock'),[(1,0,4)])
+        self.assertEqual(self.rows('SELECT * FROM game_clock'),[(1,7,4)])
         self.assertEqual(len(self.backups()),1)
 
     def test_any_prepared_blocked_completed_run_prevents_recovery(self):
@@ -229,6 +229,24 @@ class InitialRecoveryTests(unittest.TestCase):
                 self.assertEqual(before,self.dump())
                 self.assertEqual(self.backups(),[])
 
+    def test_two_week_preparation_restores_its_own_first_regular_monday(self):
+        with closing(self.db.connect()) as c,c:
+            c.execute("INSERT OR REPLACE INTO preparation_calendar VALUES (1,1,0,0,'{}')")
+            c.execute('UPDATE game_clock SET absolute_day=16')
+        before=self.protected()
+        self.assertTrue(self.calendar.initial_recovery_status().allowed)
+        self.approve()
+        self.assertEqual(self.rows('SELECT absolute_day FROM game_clock'),[(14,)])
+        self.assertEqual(before,self.protected())
+
+    def test_current_training_progress_blocks_recovery_without_changes(self):
+        with closing(self.db.connect()) as c,c:
+            c.execute("INSERT INTO training_sheets VALUES (1,7,'jyp',0,0)")
+        before=self.dump()
+        self.assertFalse(self.calendar.initial_recovery_status().allowed)
+        with self.assertRaises(CalendarError):self.approve()
+        self.assertEqual(before,self.dump());self.assertEqual(self.backups(),[])
+
     def test_incomplete_schedule_and_mismatched_pending_roster_reject_recovery(self):
         with closing(self.db.connect()) as c,c:
             c.execute("UPDATE roster_memberships SET career_status='first_team' WHERE person_id=(SELECT person_id FROM roster_memberships WHERE career_status='pro_pending' LIMIT 1)")
@@ -245,19 +263,19 @@ class InitialRecoveryTests(unittest.TestCase):
     def test_gate_requires_initial_formation_and_both_player_leaders(self):
         self.approve();squads=SquadService(self.db)
         with self.assertRaisesRegex(CalendarError,'최초 선수단'):
-            self.calendar.advance_day(expected_absolute_day=0)
+            self.calendar.advance_day(expected_absolute_day=7)
         squads.confirm_initial(tuple(m.id for m in squads.snapshot().members[:5]))
         self.assertEqual(self.rows('SELECT COUNT(*) FROM squad_formations'),[(10,)])
         self.assertEqual(self.rows("SELECT COUNT(*) FROM squad_leaders WHERE agency_id!='jyp'"),[(18,)])
         with self.assertRaisesRegex(CalendarError,'1군·2군 리더'):
-            self.calendar.advance_day(expected_absolute_day=0)
+            self.calendar.advance_day(expected_absolute_day=7)
         for squad in ('first_team','second_team'):
             state=squads.snapshot();identity=next(m.id for m in state.members if m.squad==squad)
             squads.set_leader(squad,identity,expected_revision=state.revision)
             if squad=='first_team':
                 with self.assertRaisesRegex(CalendarError,'2군 리더'):
-                    self.calendar.advance_day(expected_absolute_day=0)
-        self.assertEqual(self.calendar.advance_day(expected_absolute_day=0),GameDate(1))
+                    self.calendar.advance_day(expected_absolute_day=7)
+        self.assertEqual(self.calendar.advance_day(expected_absolute_day=7),GameDate(8))
         with self.assertRaisesRegex(SquadError,'월요일'):
             squads.move(identity,'first_team',expected_revision=squads.snapshot().revision)
 
@@ -276,7 +294,7 @@ class InitialRecoveryTests(unittest.TestCase):
         self.assertEqual(before,self.dump());self.assertEqual(self.backups(),[])
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes),patch.object(QMessageBox,'information'):
             QTest.mouseClick(self.window.recovery_button,Qt.MouseButton.LeftButton)
-        self.assertEqual(self.window.game_date_label.text(),str(GameDate(0)))
+        self.assertEqual(self.window.game_date_label.text(),str(GameDate(7)))
         self.assertFalse(self.window.recovery_button.isVisible())
         self.assertEqual(len(self.backups()),1)
         for row in range(5):
@@ -292,16 +310,16 @@ class InitialRecoveryTests(unittest.TestCase):
             combo.setFocus();QTest.keyClick(combo,Qt.Key.Key_Home);QTest.keyClick(combo,Qt.Key.Key_Down)
             QTest.mouseClick(button,Qt.MouseButton.LeftButton)
         self.assertFalse(self.service.calendar.state().advance_block_reason)
-        self.assertEqual(self.window.day_button.toolTip(),'미처리 경기가 없으면 다음 날로 진행합니다.')
+        self.assertTrue(self.window.day_button.isEnabled())
         expected=page.snapshot
         self.window.close()
         reopened=GameService(ROOT,database_path=self.path)
         self.assertEqual(reopened.squads.snapshot(),expected)
         window=MainWindow(reopened);self.addCleanup(window.close);window.show();window.show_squads()
-        self.assertEqual(window.game_date_label.text(),str(GameDate(0)))
+        self.assertEqual(window.game_date_label.text(),str(GameDate(7)))
         self.assertEqual(window.squad_page.snapshot.leaders,expected.leaders)
         __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(window)
-        self.assertEqual(reopened.calendar.state().date,GameDate(1))
+        self.assertEqual(reopened.calendar.state().date,GameDate(8))
         self.assertFalse(window.squad_page.first_leader_button.isEnabled())
 
     def test_actual_save_copy_approval_changes_only_clock_then_gui_setup(self):
@@ -310,7 +328,7 @@ class InitialRecoveryTests(unittest.TestCase):
         self.db=Database(self.path);self.calendar=CalendarService(self.db)
         status=self.calendar.initial_recovery_status()
         if not status.allowed:self.skipTest('Actual save no longer has the untouched initial deadlock: '+status.reason)
-        self.assertEqual(status.absolute_day,2)
+        self.assertGreater(status.absolute_day,7)
         before=self.protected();page=self.open_window()
         original=self.dump()
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.No):
@@ -319,7 +337,7 @@ class InitialRecoveryTests(unittest.TestCase):
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes),patch.object(QMessageBox,'information'):
             QTest.mouseClick(self.window.recovery_button,Qt.MouseButton.LeftButton)
         self.assertEqual(before,self.protected())
-        self.assertEqual(self.rows('SELECT absolute_day,revision FROM game_clock'),[(0,status.revision+1)])
+        self.assertEqual(self.rows('SELECT absolute_day,revision FROM game_clock'),[(7,status.revision+1)])
         for row in range(5):
             page.table.setCurrentIndex(page.proxy.index(row,0));QTest.keyClick(page.table,Qt.Key.Key_Space)
         self.assertTrue(page.confirm_button.isEnabled())

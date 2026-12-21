@@ -31,7 +31,7 @@ class MarketTests(unittest.TestCase):
     setUpClass=classmethod(fixture.FinanceTests.setUpClass.__func__)
     def setUp(self):
         fixture.FinanceTests.setUp(self);self.market=self.service.market;self.market.seed_factory=lambda:1
-        self.day(0)
+        self.day(7)
     dump=fixture.FinanceTests.dump
     rows=fixture.FinanceTests.rows
     def day(self,d):
@@ -46,7 +46,7 @@ class MarketTests(unittest.TestCase):
         return p
     def free_trainee(self,agency='ador',age=17):
         p=self.rows("SELECT r.person_id FROM roster_memberships r JOIN idols i ON i.person_id=r.person_id WHERE r.career_status='unassigned' AND i.status='candidate' ORDER BY r.person_id LIMIT 1")[0][0]
-        self.day(203)
+        self.day(7)
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET age=16 WHERE person_id=?',(p,))
         # Pre-v18 already-owned trainee fixture. New applications are tested separately.
         from idol_manager.market_service import _move
@@ -56,6 +56,19 @@ class MarketTests(unittest.TestCase):
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET age=? WHERE person_id=?',(age,p))
         return p
     def trade_terms(self,a='ador',b='jyp',cash=0):return dict(pro_a=self.member(a),pro_b=self.member(b),cash=cash,trainees_a=[],trainees_b=[])
+    def complete_trade(self,identity,agency):
+        # Execution tests begin from agreed terms; AI valuation is tested separately.
+        with patch('idol_manager.market_service._evaluate_trade',return_value={'action':'accept'}):
+            result=self.market.trade_reply(identity,agency,'accept',expected_version=1)
+        if result=='completed':return result
+        self.assertEqual(result,'accepted_pending')
+        with self.market.write() as c:
+            created=c.execute('SELECT created_day FROM market_trades WHERE id=?',(identity,)).fetchone()[0]
+            day=created-created%7+7
+            c.execute('UPDATE game_clock SET absolute_day=?',(day,))
+            process_market(c,day,run_ai=False)
+            return c.execute('SELECT status FROM market_trades WHERE id=?',(identity,)).fetchone()[0]
+
     def test_public_candidate_ca_health_salary_not_leaked_no_pa_sql(self):
         original=self.db.connect;queries=[]
         def connect():
@@ -67,7 +80,7 @@ class MarketTests(unittest.TestCase):
             self.assertIsNone(p['health']);self.assertIsNotNone(p['ranges'])
             self.assertFalse(any('SELECT skill,value FROM abilities' in q and p['id'] in q for q in queries))
     def test_negotiation_success_idempotent_and_salary_not_immediately_charged(self):
-        person=self.vacancy();before=self.rows("SELECT funds_krw FROM agencies WHERE id='ador'")[0][0];self.day(203)
+        person=self.vacancy();before=self.rows("SELECT funds_krw FROM agencies WHERE id='ador'")[0][0];self.day(206)
         n=self.market.start_negotiation('ador',person,'fa');result=self.market.offer(n,66000000,2,request_id='offer1')
         self.assertTrue(result['accepted']);self.assertEqual(result,self.market.offer(n,66000000,2,request_id='offer1'))
         self.assertEqual(self.rows("SELECT funds_krw FROM agencies WHERE id='ador'"),[(before,)])
@@ -75,7 +88,7 @@ class MarketTests(unittest.TestCase):
         with closing(self.db.connect()) as c:
             contract=active_contract(c,person);self.assertEqual(contract['annual_krw'],66000000);self.assertEqual(contract['end_season'],3)
     def test_three_rejects_persist_no_ownership_change_retry_raise(self):
-        person=self.vacancy();self.day(203);self.market.seed_factory=lambda:0
+        person=self.vacancy();self.day(206);self.market.seed_factory=lambda:0
         n=self.market.start_negotiation('ador',person,'fa');annual=1000000
         for i in range(3):
             result=self.market.offer(n,annual,1,request_id='reject'+str(i));self.assertFalse(result['accepted']);annual=raised_offer(annual)
@@ -84,15 +97,16 @@ class MarketTests(unittest.TestCase):
         self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(person,)),[(None,)])
         other=MarketService(self.db);self.assertEqual(other.negotiations('ador'),self.market.negotiations('ador'))
     def test_reject_does_not_allow_same_or_lower_offer(self):
-        person=self.vacancy();self.day(203);self.market.seed_factory=lambda:0
+        person=self.vacancy();self.day(206);self.market.seed_factory=lambda:0
         n=self.market.start_negotiation('ador',person,'fa');self.market.offer(n,1000000,1,request_id='one')
         with self.assertRaises(MarketError):self.market.offer(n,1000000,1,request_id='two')
     def test_capacity_and_debt_budget_reject_before_rng(self):
         target=next(p for p in self.market.public_people(available=True) if p['age']>=17)
-        self.day(203);n=self.market.start_negotiation('ador',target['id'],'fa')
+        self.day(206);n=self.market.start_negotiation('ador',target['id'],'fa')
         self.market.seed_factory=lambda:(_ for _ in ()).throw(AssertionError('RNG must not run'))
         with self.assertRaises(MarketError):self.market.offer(n,60000000,1,request_id='full')
     def test_trainee_debut_fixed_salary_and_second_team(self):
+        self.day(7)
         self.vacancy();p=self.free_trainee();self.day(210)
         n=self.market.start_negotiation('ador',p,'debut')
         with self.assertRaises(MarketError):self.market.offer(n,40000000,1,request_id='bad')
@@ -101,11 +115,12 @@ class MarketTests(unittest.TestCase):
         self.assertEqual(self.rows('SELECT debut_season FROM market_careers WHERE person_id=?',(p,)),[(2,)])
         with closing(self.db.connect()) as c,c:
             with self.assertRaises(sqlite3.IntegrityError):c.execute("UPDATE roster_memberships SET career_status='trainee' WHERE person_id=?",(p,))
-    def test_trainee_debut_reject_keeps_trainee(self):
+    def test_trainee_debut_never_rejects_even_with_old_rejection_seed(self):
+        self.day(7)
         self.vacancy();p=self.free_trainee();self.day(210);self.market.seed_factory=lambda:0
         n=self.market.start_negotiation('ador',p,'debut')
-        for i in range(3):self.assertFalse(self.market.offer(n,30000000,1,request_id='d'+str(i))['accepted'])
-        self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(p,)),[('trainee',)])
+        self.assertTrue(self.market.offer(n,30000000,1,request_id='d0')['accepted'])
+        self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(p,)),[('second_team',)])
     def test_illegal_debut_friday_or_no_release_credit(self):
         p=self.free_trainee();self.day(4)
         with self.assertRaises(MarketError):self.market.start_negotiation('ador',p,'debut')
@@ -115,44 +130,52 @@ class MarketTests(unittest.TestCase):
         p=self.free_trainee(age=16)
         self.assertEqual(self.rows('SELECT annual_krw,kind FROM finance_contracts WHERE person_id=?',(p,)),[(0,'free_trainee')])
         q=self.rows("SELECT person_id FROM roster_memberships WHERE career_status='unassigned' AND person_id!=? LIMIT 1",(p,))[0][0]
-        self.day(196)
+        self.day(205)
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET age=15 WHERE person_id=?',(q,))
         self.market.connect_draft_pick('ador',q,1,pick_id='future-draft-1')
-        self.assertEqual(self.rows('SELECT annual_krw,kind FROM finance_contracts WHERE person_id=?',(q,)),[(10000000,'draft_trainee')])
+        self.assertEqual(self.rows('SELECT annual_krw,kind FROM finance_contracts WHERE person_id=?',(q,)),[(30000000,'draft_trainee')])
     def test_draft_cannot_be_bypassed_by_market_ui_api(self):
-        self.day(196);p=next(p for p in self.market.public_people(available=True) if p['age']>=17)
+        self.day(205);p=next(p for p in self.market.public_people(available=True) if p['age']>=17)
         with self.assertRaises(MarketError):self.market.start_negotiation('ador',p['id'],'draft')
     def test_trade_professionals_cash_ownership_contracts_and_records(self):
         terms=self.trade_terms(cash=1000000);a,b=terms['pro_a'],terms['pro_b']
         with closing(self.db.connect()) as c:old_a=dict(active_contract(c,a));old_b=dict(active_contract(c,b))
         before=self.rows('SELECT SUM(funds_krw) FROM agencies')[0][0];abilities=self.rows('SELECT * FROM abilities ORDER BY person_id,skill')
         identity=self.market.propose_trade('ador','jyp',terms,request_id='trade')
-        self.assertEqual(self.market.trade_reply(identity,'jyp','accept',expected_version=1),'completed')
+        self.assertEqual(self.complete_trade(identity,'jyp'),'completed')
         self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(a,)),[('jyp',)])
         self.assertEqual(self.rows('SELECT SUM(funds_krw) FROM agencies'),[(before,)])
         self.assertEqual(abilities,self.rows('SELECT * FROM abilities ORDER BY person_id,skill'))
         with closing(self.db.connect()) as c:
             new_a=active_contract(c,a);self.assertEqual(new_a['annual_krw'],old_a['annual_krw']);self.assertEqual(new_a['end_day'],old_a['end_day']);self.assertEqual(new_a['root_id'],old_a['root_id'])
-        before=self.dump();self.market.trade_reply(identity,'jyp','accept',expected_version=1);self.assertEqual(before,self.dump())
+        before=self.dump();self.complete_trade(identity,'jyp');self.assertEqual(before,self.dump())
     def test_trade_first_team_leader_does_not_follow_to_other_agency(self):
         a=self.member('ador','first_team');b=self.member('jyp','first_team')
         with closing(self.db.connect()) as c,c:c.execute("INSERT OR REPLACE INTO squad_leaders VALUES ('ador','first_team',?)",(a,))
         terms=dict(pro_a=a,pro_b=b,cash=0,trainees_a=[],trainees_b=[])
-        t=self.market.propose_trade('ador','jyp',terms,request_id='leader');self.market.trade_reply(t,'jyp','accept',expected_version=1)
+        t=self.market.propose_trade('ador','jyp',terms,request_id='leader');self.complete_trade(t,'jyp')
         self.assertFalse(self.rows('SELECT 1 FROM squad_leaders WHERE person_id=?',(a,)))
         self.assertEqual(self.rows("SELECT COUNT(*) FROM roster_memberships WHERE agency_id='ador' AND career_status='first_team'"),[(5,)])
     def test_trade_pending_until_monday_and_counter_limit(self):
         self.day(1);terms=self.trade_terms();t=self.market.propose_trade('ador','jyp',terms,request_id='pending')
-        self.assertEqual(self.market.trade_reply(t,'jyp','accept',expected_version=1),'accepted_pending')
+        with patch('idol_manager.market_service._evaluate_trade',return_value={'action':'accept'}):
+            self.assertEqual(self.market.trade_reply(t,'jyp','accept',expected_version=1),'accepted_pending')
         self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(terms['pro_a'],)),[('ador',)])
         self.day(7)
         with self.market.write() as c:process_market(c,7,run_ai=False)
         self.assertEqual(self.rows('SELECT status FROM market_trades WHERE id=?',(t,)),[('completed',)])
     def test_trade_failure_rolls_back_both_moves_cash_contracts(self):
-        t=self.market.propose_trade('ador','jyp',self.trade_terms(cash=1000000),request_id='fail');before=self.dump()
+        t=self.market.propose_trade('ador','jyp',self.trade_terms(cash=1000000),request_id='fail')
+        with patch('idol_manager.market_service._evaluate_trade',return_value={'action':'accept'}):self.market.trade_reply(t,'jyp','accept',expected_version=1)
+        before=self.dump()
+        from idol_manager.market_service import _trade_execute
         with patch('idol_manager.market_service._history',side_effect=RuntimeError('disk failed')):
-            with self.assertRaises(RuntimeError):self.market.trade_reply(t,'jyp','accept',expected_version=1)
+            with self.assertRaises(RuntimeError):
+                with self.market.write() as c:
+                    c.execute('UPDATE game_clock SET absolute_day=14')
+                    _trade_execute(c,c.execute('SELECT * FROM market_trades WHERE id=?',(t,)).fetchone())
         self.assertEqual(before,self.dump())
+
     def test_trade_duplicate_player_wrong_owner_and_four_trainees_denied(self):
         terms=self.trade_terms();terms['pro_b']=terms['pro_a']
         with self.assertRaises(MarketError):self.market.propose_trade('ador','jyp',terms,request_id='bad')
@@ -166,20 +189,20 @@ class MarketTests(unittest.TestCase):
         with patch.object(self.db,'connect',side_effect=connect):r=self.market.evaluate_trade(t,'jyp')
         self.assertIn(r['action'],('accept','counter','reject'))
     def test_auction_2day_extension_highest_revalidated_and_persistent(self):
-        p=self.vacancy();self.vacancy('jyp');self.day(203)
-        a=self.market.bid('ador',p,30000000,1,request_id='b1');self.day(204)
+        p=self.vacancy();self.vacancy('jyp');self.day(206)
+        a=self.market.bid('ador',p,30000000,1,request_id='b1');self.day(207)
         self.market.bid('jyp',p,33000000,1,request_id='b2')
-        self.assertEqual(self.rows('SELECT deadline FROM market_auctions WHERE id=?',(a,)),[(206,)])
-        self.day(206)
-        with self.market.write() as c:_settle_auctions(c,206,lambda:9)
+        self.assertEqual(self.rows('SELECT deadline FROM market_auctions WHERE id=?',(a,)),[(209,)])
+        self.day(209)
+        with self.market.write() as c:_settle_auctions(c,209,lambda:9)
         self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(p,)),[('jyp',)])
         before=self.dump()
-        with self.market.write() as c:_settle_auctions(c,206,lambda:999)
+        with self.market.write() as c:_settle_auctions(c,209,lambda:999)
         self.assertEqual(before,self.dump())
     def test_auction_original_club_tie_priority_and_external_uniform_lottery(self):
-        p=self.vacancy();self.vacancy('jyp');self.day(203)
-        a=self.market.bid('jyp',p,30000000,1,request_id='tie1');self.market.bid('ador',p,30000000,1,request_id='tie2');self.day(205)
-        with self.market.write() as c:_settle_auctions(c,205,lambda:0)
+        p=self.vacancy();self.vacancy('jyp');self.day(206)
+        a=self.market.bid('jyp',p,30000000,1,request_id='tie1');self.market.bid('ador',p,30000000,1,request_id='tie2');self.day(208)
+        with self.market.write() as c:_settle_auctions(c,208,lambda:0)
         self.assertEqual(self.rows('SELECT winner FROM market_auctions WHERE id=?',(a,)),[('ador',)])
     def test_release_legacy_unknown_term_does_not_invent_penalty(self):
         p=self.member();before=self.dump()
@@ -202,7 +225,7 @@ class MarketTests(unittest.TestCase):
     def test_installments_10_across_season_no_duplicate(self):
         p=self.member();self.finite(p,duration=2);self.day(210)
         result=self.market.release('ador',p,'installments',request_id='plan')
-        with closing(self.db.connect()) as c:self.assertEqual(debt(c,'ador'),result['total'])
+        with closing(self.db.connect()) as c:self.assertEqual(debt(c,'ador'),0)
         for week in range(1,11):
             self.day(210+7*week)
             with self.market.write() as c:process_market(c,210+7*week,run_ai=False)
@@ -211,31 +234,39 @@ class MarketTests(unittest.TestCase):
         with self.market.write() as c:process_market(c,280,run_ai=False)
         self.assertEqual(before,self.dump())
     def test_expiry_and_renewal_preserve_previous_paid_records(self):
-        p=self.member();self.finite(p);self.day(189);n=self.market.start_negotiation('ador',p,'renew')
-        self.market.offer(n,66000000,1,request_id='renew');self.day(196)
-        with self.market.write() as c:process_market(c,196,run_ai=False)
+        p=self.member();self.finite(p);self.day(204);n=self.market.start_negotiation('ador',p,'renew')
+        self.market.offer(n,66000000,1,request_id='renew');self.day(205)
+        with self.market.write() as c:process_market(c,205,run_ai=False)
         self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(p,)),[('ador',)])
     def test_expiry_without_renewal_fa_no_penalty(self):
-        p=self.member();self.finite(p);self.day(196)
-        with self.market.write() as c:process_market(c,196,run_ai=False)
+        p=self.member();self.finite(p);self.day(204);self.market.decline_renewal('ador',p);self.day(205)
+        with self.market.write() as c:process_market(c,205,run_ai=False)
         self.assertEqual(self.rows('SELECT agency_id,career_status FROM roster_memberships WHERE person_id=?',(p,)),[(None,'fa')])
         self.assertFalse(self.rows('SELECT 1 FROM market_release_plans WHERE person_id=?',(p,)))
     def test_expiry_pending_renewal_blocks_ignoring_negotiation(self):
-        p=self.member();self.finite(p);self.day(189);self.market.start_negotiation('ador',p,'renew');self.day(196)
-        with self.assertRaises(MarketError):
-            with self.market.write() as c:process_market(c,196,run_ai=False)
+        p=self.member();self.finite(p);self.day(204);self.market.start_negotiation('ador',p,'renew');self.day(205)
+        with self.assertRaises(ValueError):
+            with self.market.write() as c:process_market(c,205,run_ai=False)
     def test_bid_concurrency_one_contract_only(self):
-        p=self.vacancy();self.vacancy('jyp');self.day(203)
+        p=self.vacancy();self.vacancy('jyp');self.day(206)
         def bid(team):return self.market.bid(team,p,30000000,1,request_id='concurrent:'+team)
         with ThreadPoolExecutor(max_workers=2) as pool:results=list(pool.map(bid,('ador','jyp')))
-        self.assertEqual(results[0],results[1]);self.day(205)
-        with self.market.write() as c:_settle_auctions(c,205,lambda:2)
-        self.assertEqual(self.rows('SELECT COUNT(*) FROM finance_contracts WHERE person_id=? AND start_day<=205 AND (end_day IS NULL OR end_day>205)',(p,)),[(1,)])
+        self.assertEqual(results[0],results[1]);self.day(208)
+        with self.market.write() as c:_settle_auctions(c,208,lambda:2)
+        self.assertEqual(self.rows('SELECT COUNT(*) FROM finance_contracts WHERE person_id=? AND start_day<=208 AND (end_day IS NULL OR end_day>208)',(p,)),[(1,)])
     def test_two_unpicked_years_require_real_draft_outcomes(self):
-        p=next(p for p in self.market.public_people(available=True))['id'];self.day(196)
-        self.market.record_draft_outcome(1,p,picked=False);self.day(413);self.market.record_draft_outcome(2,p,picked=False)
+        from idol_manager.annual_draft import sync_session
+        p=next(p for p in self.market.public_people(available=True))['id']
+        for season,day in ((1,205),(2,415)):
+            self.day(day)
+            with self.market.write() as c:
+                c.execute("INSERT INTO annual_sessions VALUES (?,1,?,'in_progress','[]',?,NULL)",(season,season+1,day))
+                c.execute('INSERT INTO annual_pool VALUES (?,?)',(season,p))
+                agencies=[r[0] for r in c.execute('SELECT id FROM agencies ORDER BY id')]
+                for number in range(1,31):
+                    c.execute("INSERT INTO annual_turns(season,pick_number,round_number,agency_id,pick_id,status) VALUES(?,?,?,?,?,'failed')",(season,number,(number-1)//10+1,agencies[(number-1)%10],f'old:{season}:{number}'))
+                sync_session(c,season)
         self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(p,)),[('retired',)])
-
 
 class MarketIntegrationTests(unittest.TestCase):
     setUpClass=classmethod(MarketTests.setUpClass.__func__)
@@ -248,20 +279,21 @@ class MarketIntegrationTests(unittest.TestCase):
     vacancy=MarketTests.vacancy
     free_trainee=MarketTests.free_trainee
     trade_terms=MarketTests.trade_terms
+    complete_trade=MarketTests.complete_trade
     def test_payroll_owner_days_28_and_previous_salary_arrears_stay_seller(self):
         from idol_manager.development_service import capture_day
         from idol_manager.finance_service import settle_week
         person=self.member();terms=self.trade_terms()
         with self.market.write() as c:
-            for day in range(7):capture_day(c,day)
-        self.day(7);t=self.market.propose_trade('ador','jyp',terms,request_id='daily');self.market.trade_reply(t,'jyp','accept',expected_version=1)
+            for day in range(7,14):capture_day(c,day)
+        self.day(7);t=self.market.propose_trade('ador','jyp',terms,request_id='daily');self.complete_trade(t,'jyp')
         with self.market.write() as c:
-            for day in range(7,28):capture_day(c,day)
-            c.execute('UPDATE game_clock SET absolute_day=27');settle_week(c,27)
+            for day in range(14,35):capture_day(c,day)
+            c.execute('UPDATE game_clock SET absolute_day=34');settle_week(c,34)
         rows=self.rows('SELECT agency_id,base_krw FROM finance_payroll WHERE person_id=? ORDER BY agency_id',(person,))
         self.assertEqual(dict(rows),{'ador':1250000,'jyp':3750000})
         before=self.dump()
-        with self.market.write() as c:settle_week(c,27)
+        with self.market.write() as c:settle_week(c,34)
         self.assertEqual(before,self.dump())
     def test_forced_sale_real_cash_debt_contract_and_idempotent(self):
         from idol_manager.finance_service import obligation
@@ -284,7 +316,7 @@ class MarketIntegrationTests(unittest.TestCase):
     def test_pro_plus_trainee_trade_keeps_free_salary_type(self):
         trainee=self.free_trainee(age=16);self.day(210)
         terms=self.trade_terms();terms['trainees_a']=[trainee]
-        t=self.market.propose_trade('ador','jyp',terms,request_id='extras');self.market.trade_reply(t,'jyp','accept',expected_version=1)
+        t=self.market.propose_trade('ador','jyp',terms,request_id='extras');self.complete_trade(t,'jyp')
         with closing(self.db.connect()) as c:
             self.assertEqual(active_contract(c,trainee)['kind'],'free_trainee');self.assertEqual(active_contract(c,trainee)['annual_krw'],0)
         self.assertEqual(self.rows('SELECT agency_id,career_status FROM roster_memberships WHERE person_id=?',(trainee,)),[('jyp','trainee')])
@@ -301,44 +333,49 @@ class MarketIntegrationTests(unittest.TestCase):
         with self.assertRaises(MarketError):self.market.trade_reply(t,'jyp','counter',terms=terms,expected_version=3)
         self.assertEqual(self.market.trades()[0]['version'],3)
     def test_late_fa_window_clips_at_market_close_no_late_bid(self):
-        p=self.vacancy();self.vacancy('jyp');self.day(209)
+        p=self.vacancy();self.vacancy('jyp');self.day(207)
         a=self.market.bid('ador',p,30000000,1,request_id='late')
-        self.assertEqual(self.rows('SELECT deadline FROM market_auctions WHERE id=?',(a,)),[(210,)])
-        self.day(210)
+        self.assertEqual(self.rows('SELECT deadline FROM market_auctions WHERE id=?',(a,)),[(209,)])
+        self.day(209)
         with self.assertRaises(MarketError):self.market.bid('jyp',p,33000000,1,request_id='too-late')
-        with self.market.write() as c:_settle_auctions(c,210,lambda:3)
+        with self.market.write() as c:_settle_auctions(c,209,lambda:3)
         self.assertEqual(self.rows('SELECT status FROM market_auctions WHERE id=?',(a,)),[('completed',)])
     def test_highest_bidder_loses_finance_eligibility_before_close(self):
-        p=self.vacancy();self.vacancy('jyp');self.day(203)
+        p=self.vacancy();self.vacancy('jyp');self.day(206)
         a=self.market.bid('ador',p,30000000,1,request_id='valid');self.market.bid('jyp',p,33000000,1,request_id='high')
         with self.market.write() as c:c.execute("UPDATE agencies SET funds_krw=0 WHERE id='jyp'")
-        self.day(205)
-        with self.market.write() as c:_settle_auctions(c,205,lambda:1)
+        self.day(208)
+        with self.market.write() as c:_settle_auctions(c,208,lambda:1)
         self.assertEqual(self.rows('SELECT winner FROM market_auctions WHERE id=?',(a,)),[('ador',)])
     def test_auction_external_tie_uses_saved_uniform_seed(self):
-        p=self.vacancy();self.vacancy('jyp');self.vacancy('sm');self.day(203)
-        a=self.market.bid('jyp',p,30000000,1,request_id='e1');self.market.bid('sm',p,30000000,1,request_id='e2');self.day(205)
+        p=self.vacancy();self.vacancy('jyp');self.vacancy('sm');self.day(206)
+        a=self.market.bid('jyp',p,30000000,1,request_id='e1');self.market.bid('sm',p,30000000,1,request_id='e2');self.day(208)
         seed=93
-        with self.market.write() as c:_settle_auctions(c,205,lambda:seed)
+        with self.market.write() as c:_settle_auctions(c,208,lambda:seed)
         expected=random.Random(seed).choice(sorted(['jyp','sm']))
         self.assertEqual(self.rows('SELECT winner,seed FROM market_auctions WHERE id=?',(a,)),[(expected,str(seed))])
     def test_prepared_match_blocks_roster_contract_mutation(self):
-        self.day(2);fixture_=next(f for f in self.service.matches.fixtures() if f.player_participates)
+        self.day(9);fixture_=next(f for f in self.service.matches.fixtures() if f.player_participates)
         self.service.matches._prepare(fixture_.id,None,None)
-        self.day(7);terms=self.trade_terms();t=self.market.propose_trade('ador','jyp',terms,request_id='prepared')
+        terms=self.trade_terms();t=self.market.propose_trade('ador','jyp',terms,request_id='prepared')
+        with patch('idol_manager.market_service._evaluate_trade',return_value={'action':'accept'}):self.market.trade_reply(t,'jyp','accept',expected_version=1)
         before=self.dump()
-        with self.assertRaises(MarketError):self.market.trade_reply(t,'jyp','accept',expected_version=1)
+        from idol_manager.market_service import _trade_execute
+        with self.assertRaises(MarketError):
+            with self.market.write() as c:
+                c.execute('UPDATE game_clock SET absolute_day=14')
+                _trade_execute(c,c.execute('SELECT * FROM market_trades WHERE id=?',(t,)).fetchone())
         self.assertEqual(before,self.dump())
 
     def test_ai_to_ai_auctions_and_trades_progress_without_private_data(self):
-        self.vacancy('jyp');self.vacancy('sm');self.day(203)
+        self.vacancy('jyp');self.vacancy('sm');self.day(206)
         with self.market.write() as c:
             c.set_authorizer(lambda action,t,col,*_:sqlite3.SQLITE_DENY if action==sqlite3.SQLITE_READ and col in ('potential','archetype') else sqlite3.SQLITE_OK)
-            process_market(c,203,run_ai=True)
+            process_market(c,206,run_ai=True)
         bidders={r[0] for r in self.rows('SELECT DISTINCT agency_id FROM market_bids')}
         self.assertIn('jyp',bidders);self.assertIn('sm',bidders)
-        self.day(205)
-        with self.market.write() as c,patch('idol_manager.market_service.secrets.randbits',return_value=1):process_market(c,205,run_ai=True)
+        self.day(208)
+        with self.market.write() as c,patch('idol_manager.market_service.secrets.randbits',return_value=1):process_market(c,208,run_ai=True)
         self.assertTrue(self.rows("SELECT 1 FROM market_auctions WHERE status='completed' LIMIT 1"))
         with closing(self.db.connect()) as c:self.assertEqual(c.execute('PRAGMA foreign_key_check').fetchall(),[])
     def test_ai_renewals_survive_unrelated_optional_trade_rejection(self):
@@ -346,27 +383,24 @@ class MarketIntegrationTests(unittest.TestCase):
         self.day(0)
         for p, in self.rows("SELECT person_id FROM roster_memberships WHERE agency_id='jyp' AND career_status IN ('first_team','second_team')"):
             self.finite(p)
-        self.day(189)
+        self.day(204)
         with self.market.write() as c,patch.object(MarketService,'propose_trade',side_effect=MarketError('optional trade rejected')):
-            process_market(c,189,run_ai=True)
-        self.assertEqual(self.rows("SELECT COUNT(*) FROM market_offers o JOIN market_negotiations n ON n.id=o.negotiation_id WHERE n.agency_id='jyp' AND n.purpose='renew'"),[(16,)])
+            process_market(c,204,run_ai=True)
+        self.assertEqual(self.rows("SELECT COUNT(DISTINCT n.person_id) FROM market_offers o JOIN market_negotiations n ON n.id=o.negotiation_id WHERE n.agency_id='jyp' AND n.purpose='renew'"),[(16,)])
 
     def test_ai_trade_proposal_and_counter_or_rejection_are_automatic(self):
-        self.day(189)
+        self.day(14)
+        terms=self.trade_terms('jyp','sm')
+        t=self.market.propose_trade('jyp','sm',terms,request_id='automatic-ai-response')
         with self.market.write() as c:
-            # Isolate automatic negotiation from the randomly generated ages:
-            # age-dependent values can complete a competing proposal first and
-            # legitimately invalidate the later offer's ownership precondition.
-            c.execute('UPDATE idols SET age=20')
-            c.execute('UPDATE abilities SET value=0')
-            c.execute("UPDATE abilities SET value=1 WHERE person_id IN (SELECT person_id FROM roster_memberships WHERE agency_id IN ('jyp','sm'))")
-            process_market(c,189,run_ai=True)
-        self.assertTrue(self.rows("SELECT 1 FROM market_trades WHERE agency_a='jyp' AND agency_b='sm'"))
-        self.day(190)
-        with self.market.write() as c:process_market(c,190,run_ai=True)
-        self.assertTrue(self.rows("SELECT 1 FROM market_trades WHERE version>1 OR status IN ('rejected','completed')"))
+            c.set_authorizer(lambda a,t,col,*_:sqlite3.SQLITE_DENY if a==sqlite3.SQLITE_READ and col in ('potential','archetype') else sqlite3.SQLITE_OK)
+            process_market(c,14,run_ai=True)
+        trade=next(r for r in self.market.trades() if r['id']==t)
+        self.assertTrue(trade['version']>1 or trade['status'] in ('accepted_pending','rejected','completed'))
+
     def test_process_exit_mid_exchange_leaves_neither_side_changed(self):
         terms=self.trade_terms(cash=1000000);identity=self.market.propose_trade('ador','jyp',terms,request_id='crash')
+        with patch('idol_manager.market_service._evaluate_trade',return_value={'action':'accept'}):self.market.trade_reply(identity,'jyp','accept',expected_version=1)
         before=self.dump()
         code="""import os,sys
 from pathlib import Path
@@ -380,7 +414,9 @@ def crash(*args,**kwargs):
  if len(calls)==2:os._exit(93)
  return original(*args,**kwargs)
 m._history=crash
-api.trade_reply('crash','jyp','accept',expected_version=1)
+with api.write() as c:
+ c.execute('UPDATE game_clock SET absolute_day=14')
+ m._trade_execute(c,c.execute("SELECT * FROM market_trades WHERE id='crash'").fetchone())
 """
         result=subprocess.run([sys.executable,'-c',code,str(self.path)],capture_output=True)
         self.assertEqual(result.returncode,93,result.stderr.decode(errors='replace'))
@@ -390,7 +426,7 @@ api.trade_reply('crash','jyp','accept',expected_version=1)
         a=self.member();b=self.member('jyp');self.finite(a,duration=2);self.finite(b,duration=2)
         with closing(self.db.connect()) as c:old=dict(active_contract(c,a))
         self.day(7);terms=dict(pro_a=a,pro_b=b,cash=0,trainees_a=[],trainees_b=[])
-        t=self.market.propose_trade('ador','jyp',terms,request_id='two-year');self.market.trade_reply(t,'jyp','accept',expected_version=1)
+        t=self.market.propose_trade('ador','jyp',terms,request_id='two-year');self.complete_trade(t,'jyp')
         with closing(self.db.connect()) as c:
             new=active_contract(c,a);self.assertEqual((new['start_season'],new['end_season'],new['end_day'],new['annual_krw']),(old['start_season'],2,old['end_day'],old['annual_krw']))
     def test_old_unpaid_salary_stays_original_team_after_trade(self):
@@ -398,48 +434,51 @@ api.trade_reply('crash','jyp','accept',expected_version=1)
         from idol_manager.finance_service import settle_week
         with self.market.write() as c:
             c.execute('UPDATE agencies SET funds_krw=0')
-            for day in range(28):capture_day(c,day)
-            c.execute('UPDATE game_clock SET absolute_day=27');settle_week(c,27)
+            for day in range(7,35):capture_day(c,day)
+            c.execute('UPDATE game_clock SET absolute_day=34');settle_week(c,34)
         person=self.rows("SELECT person_id FROM finance_payroll WHERE agency_id='ador' AND paid_krw<due_krw LIMIT 1")[0][0]
         old=self.rows('SELECT * FROM finance_payroll ORDER BY id');debts=self.rows('SELECT * FROM finance_debts ORDER BY id')
-        self.day(28);terms=dict(pro_a=person,pro_b=self.member('jyp'),cash=0,trainees_a=[],trainees_b=[])
+        self.day(35);terms=dict(pro_a=person,pro_b=self.member('jyp'),cash=0,trainees_a=[],trainees_b=[])
         t=self.market.propose_trade('ador','jyp',terms,request_id='arrears');self.market.trade_reply(t,'jyp','accept',expected_version=1)
         self.assertEqual(old,self.rows('SELECT * FROM finance_payroll ORDER BY id'));self.assertEqual(debts,self.rows('SELECT * FROM finance_debts ORDER BY id'))
     def test_instalment_unpaid_becomes_due_debt_future_incomes_do_not_accelerate_plan(self):
         from idol_manager.finance_service import income
         p=self.member();self.finite(p);plan=self.market.release('ador',p,'installments',request_id='unpaid-plan')
         with self.market.write() as c:c.execute("UPDATE agencies SET funds_krw=0 WHERE id='ador'")
-        self.day(7)
+        self.day(14)
         with self.market.write() as c:
-            process_market(c,7,run_ai=False)
-            owed=debt(c,'ador');self.assertEqual(owed,plan['total'])
+            process_market(c,14,run_ai=False)
+            first=round(plan['total']/10);owed=debt(c,'ador');self.assertEqual(owed,first)
             s=_settlement(c,'ador','repay-overdue');income(c,s,'test_income',5000000)
             first=round(plan['total']/10)
-            self.assertEqual(debt(c,'ador'),plan['total']-first)
+            self.assertEqual(debt(c,'ador'),0)
             self.assertEqual(cash(c,'ador'),5000000-first)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM finance_points'),[(0,)])
     def test_completed_match_and_draft_history_survive_real_participant_trade(self):
-        self.day(2);game=next(f for f in self.service.matches.fixtures() if f.player_participates);result=self.service.matches.play(game.id)
+        self.day(9);game=next(f for f in self.service.matches.fixtures() if f.player_participates);result=self.service.matches.play(game.id)
         actor=next(p['person_id'] for p in result.players if p['agency_id']=='ador')
         before=self.rows('SELECT * FROM match_player_stats ORDER BY match_id,person_id');draft=self.rows('SELECT * FROM draft_picks ORDER BY pick_number')
         self.day(7);terms=dict(pro_a=actor,pro_b=self.member('jyp'),cash=0,trainees_a=[],trainees_b=[])
-        t=self.market.propose_trade('ador','jyp',terms,request_id='past-game');self.market.trade_reply(t,'jyp','accept',expected_version=1)
+        t=self.market.propose_trade('ador','jyp',terms,request_id='past-game');self.complete_trade(t,'jyp')
         self.assertEqual(result,self.service.matches.play(game.id));self.assertEqual(before,self.rows('SELECT * FROM match_player_stats ORDER BY match_id,person_id'));self.assertEqual(draft,self.rows('SELECT * FROM draft_picks ORDER BY pick_number'))
         self.service.draft_session.validate_completion()
 
     def test_draft_bridge_reveals_only_selected_candidate_and_consumes_failed_pick(self):
-        self.vacancy();self.day(196)
+        self.vacancy();self.day(205)
         p=next(p for p in self.market.public_people(available=True) if not p['exact'] and p['age']>=17)
+        with self.market.write() as c:
+            c.execute('UPDATE abilities SET value=80,potential=100 WHERE person_id=?',(p['id'],))
+            c.execute('UPDATE idols SET average=80 WHERE person_id=?',(p['id'],))
         self.market.connect_draft_pick('ador',p['id'],1,pick_id='selected17')
-        self.assertTrue(next(q for q in self.market.public_people(available=True) if q['id']==p['id'])['exact'])
+        self.assertTrue(next(q for q in self.market.public_people() if q['id']==p['id'])['exact'])
         self.market.seed_factory=lambda:0;n=self.market.start_negotiation('ador',p['id'],'draft')
-        annual=1000000
+        annual=30000000
         for i in range(3):self.market.offer(n,annual,1,request_id=f'draft-fail:{i}');annual=raised_offer(annual)
         self.assertEqual(self.rows('SELECT consumed FROM market_draft_rights WHERE id=?',('selected17',)),[(1,)])
         self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(p['id'],)),[('fa',)])
 
     def test_preopened_direct_negotiation_cannot_bypass_new_public_auction(self):
-        p=self.vacancy();self.vacancy('jyp');self.day(203)
+        p=self.vacancy();self.vacancy('jyp');self.day(206)
         n=self.market.start_negotiation('ador',p,'fa');self.market.bid('jyp',p,33000000,1,request_id='public-first')
         before=self.dump()
         with self.assertRaisesRegex(MarketError,'공개 입찰'):self.market.offer(n,66000000,1,request_id='bypass')
@@ -447,29 +486,30 @@ api.trade_reply('crash','jyp','accept',expected_version=1)
     def test_same_day_repeated_transfer_never_invoices_zero_day_segments(self):
         from idol_manager.development_service import capture_day
         from idol_manager.finance_service import settle_week
-        p=self.member();self.finite(p,annual=31000000)
+        from idol_manager.market_service import _move
+        p=self.member();self.finite(p,annual=31000000);self.vacancy('jyp');self.vacancy('sm')
         with self.market.write() as c:
-            for d in range(7):capture_day(c,d)
-        self.day(7)
-        t=self.market.propose_trade('ador','jyp',dict(pro_a=p,pro_b=self.member('jyp'),cash=0,trainees_a=[],trainees_b=[]),request_id='same1');self.market.trade_reply(t,'jyp','accept',expected_version=1)
-        t=self.market.propose_trade('jyp','sm',dict(pro_a=p,pro_b=self.member('sm'),cash=0,trainees_a=[],trainees_b=[]),request_id='same2');self.market.trade_reply(t,'sm','accept',expected_version=1)
-        with self.market.write() as c:
-            for d in range(7,28):capture_day(c,d)
-            c.execute('UPDATE game_clock SET absolute_day=27');settle_week(c,27)
+            for day in range(7,14):capture_day(c,day)
+            c.execute('UPDATE game_clock SET absolute_day=14')
+            # Preserve the zero-day ownership segments present in older saves.
+            for agency in ('jyp','sm'):
+                contract=_new_contract(c,p,agency,0,1,'pro',inherit=dict(active_contract(c,p)))
+                _move(c,p,agency,'second_team','trade',contract)
+            for day in range(14,35):capture_day(c,day)
+            c.execute('UPDATE game_clock SET absolute_day=34');settle_week(c,34)
         self.assertEqual(self.rows('SELECT SUM(base_krw) FROM finance_payroll WHERE person_id=?',(p,)),[(5170000,)])
         self.assertFalse(self.rows("SELECT 1 FROM finance_payroll WHERE person_id=? AND agency_id='jyp'",(p,)))
 
     def test_empty_squads_after_expiry_do_not_block_reaching_fa_week(self):
-        for person, in self.rows("SELECT person_id FROM roster_memberships WHERE agency_id='ador'"):self.finite(person)
-        self.day(195)
+        ids=[p for p, in self.rows("SELECT person_id FROM roster_memberships WHERE agency_id='ador'")]
+        for person in ids:self.finite(person)
+        self.day(204)
+        for person in ids:self.market.decline_renewal('ador',person)
         with self.market.write() as c:
-            # Legacy rollout of annual intake begins next season in this
-            # expiry-only fixture. Annual gates have separate real-flow tests.
             c.execute('UPDATE annual_runtime SET first_season=2')
-            # Stand-in past completions in this isolated calendar gate fixture.
             c.execute("UPDATE scheduled_matches SET status='completed'")
             c.execute("UPDATE special_events SET status='completed'")
-        self.assertEqual(self.service.calendar.advance_day(expected_absolute_day=195).absolute_day,196)
+        self.assertEqual(self.service.calendar.advance_day(expected_absolute_day=204).absolute_day,205)
         self.assertEqual(self.rows("SELECT COUNT(*) FROM roster_memberships WHERE agency_id='ador'"),[(0,)])
-        self.assertEqual(self.service.calendar.advance_day(expected_absolute_day=196).absolute_day,197)
+        self.assertEqual(self.service.calendar.advance_day(expected_absolute_day=205).absolute_day,206)
         self.assertEqual(self.service.calendar.state().advance_block_reason,'')

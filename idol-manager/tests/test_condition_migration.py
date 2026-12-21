@@ -36,8 +36,8 @@ class ConditionMigrationTests(unittest.TestCase):
             self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],SCHEMA_VERSION)
             for table,(columns,rows) in before.items():
                 columns_sql=','.join(f'"{column}"' for column in columns)
-                from tests.migration_fixtures import current_rows
-                self.assertEqual(sorted(tuple(r) for r in c.execute(f'SELECT {columns_sql} FROM "{table}"')),current_rows(table,rows),table)
+                from tests.migration_fixtures import migrated_rows
+                self.assertEqual(sorted(tuple(r) for r in c.execute(f'SELECT {columns_sql} FROM "{table}"')),migrated_rows(c,table,rows,columns),table)
             self.assertEqual(c.execute('SELECT COUNT(*) FROM condition_events').fetchone()[0],0)
             self.assertEqual(c.execute('SELECT SUM(injured) FROM player_conditions').fetchone()[0],0)
             proven=c.execute('''SELECT COUNT(*) FROM (SELECT DISTINCT p.person_id,(m.season-1)*196+(m.week-1)*7+m.weekday

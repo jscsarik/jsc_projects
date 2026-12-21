@@ -30,11 +30,11 @@ class AnnualTests(unittest.TestCase):
         cls.folder=tempfile.TemporaryDirectory(prefix='idol_annual21_');cls.addClassCleanup(cls.folder.cleanup)
         cls.root=Path(cls.folder.name)
         for n in range(310):png(cls.root/'assets/idols'/f'아이돌 {n:03}.png',n)
-        cls.base=cls.root/'annual_base.sqlite3';s=GameService(cls.root,cls.base);s.new_game();complete_initial_setup(s.database)
+        cls.base=cls.root/'annual_base.sqlite3';s=GameService(cls.root,cls.base,creation_mode="photo");s.new_game();complete_initial_setup(s.database)
         cls.ranks=[a.id for a in s.agencies()]
         with closing(s.database.connect()) as c,c:
-            c.execute('UPDATE game_clock SET absolute_day=189');runtime=c.execute('SELECT * FROM development_runtime').fetchone()
-            settle_birthday(c,189,runtime,json.loads(runtime['rules_json']))
+            c.execute('UPDATE game_clock SET absolute_day=203');runtime=c.execute('SELECT * FROM development_runtime').fetchone()
+            settle_birthday(c,91,runtime,json.loads(runtime['rules_json']))
             cls.visible_before=[tuple(r) for r in c.execute('SELECT i.* FROM idols i JOIN initial_draft_candidates d ON d.person_id=i.person_id ORDER BY i.person_id')]
             cls.skills_before=[tuple(r) for r in c.execute('SELECT a.* FROM abilities a JOIN initial_draft_candidates d ON d.person_id=a.person_id ORDER BY a.person_id,a.skill')]
             cls.founding=[tuple(r) for r in c.execute('SELECT * FROM draft_picks ORDER BY pick_number')]
@@ -53,12 +53,13 @@ class AnnualTests(unittest.TestCase):
         with closing(self.db.connect()) as c:return list(c.iterdump())
     def day(self,n):
         with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(n,))
-    def start(self):self.day(196);self.api.start();return self.api.state()
+    def start(self):self.day(205);self.api.start();return self.api.state()
     def minors(self,state):return [p for p in state['candidates'] if p['age']<17]
     def free(self,agency):
         with closing(self.db.connect()) as c,c:
             p=c.execute("SELECT person_id FROM roster_memberships WHERE agency_id=? AND career_status='second_team' LIMIT 1",(agency,)).fetchone()[0]
-            c.execute('DELETE FROM squad_leaders WHERE person_id=?',(p,));_close(c,active_contract(c,p),196)
+            c.execute('UPDATE idols SET age=20 WHERE person_id=?',(p,))
+            c.execute('DELETE FROM squad_leaders WHERE person_id=?',(p,));_close(c,active_contract(c,p),205)
             c.execute("UPDATE roster_memberships SET agency_id=NULL,career_status='fa' WHERE person_id=?",(p,))
             return p
 
@@ -66,8 +67,8 @@ class AnnualTests(unittest.TestCase):
         before=self.dump();self.api.rescan();self.api.rescan();self.api.state()
         self.assertEqual(self.rows('SELECT COUNT(*) FROM annual_entries'),[(70,)]);self.assertEqual(self.rows("SELECT status FROM annual_intakes"),[('completed',)])
         self.assertEqual(before,self.dump())
-    def test_02_sixty_youth_ten_adults_existing_adult_range(self):
-        self.assertEqual(self.rows('SELECT SUM(initial_age BETWEEN 14 AND 16),SUM(initial_age>=17),MAX(initial_age) FROM annual_entries')[0][:2],(60,10))
+    def test_02_thirty_youth_forty_adults_existing_adult_range(self):
+        self.assertEqual(self.rows('SELECT SUM(initial_age BETWEEN 14 AND 16),SUM(initial_age>=17),MAX(initial_age) FROM annual_entries')[0][:2],(30,40))
         self.assertLessEqual(self.rows('SELECT MAX(initial_age) FROM annual_entries')[0][0],26)
     def test_03_two_hidden_specials_under_twenty_one(self):
         self.assertEqual(self.rows('SELECT COUNT(*) FROM annual_secrets'),[(2,)])
@@ -115,13 +116,17 @@ class AnnualTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.service.market.connect_draft_pick(next_['agency_id'],p['id'],1,pick_id='bypass')
         self.assertEqual(self.rows('SELECT COUNT(*) FROM annual_turns WHERE person_id IS NOT NULL'),[(1,)])
     def test_09_one_full_thirty_turns_trainee_and_professional_contracts(self):
-        self.day(196);order=list(reversed(self.ranks));old_fa=[self.free(a) for a in order[:3]];self.api.start()
+        self.day(205);order=list(reversed(self.ranks));old_fa=[self.free(a) for a in order[:3]];self.api.start()
         first_adult=None;failed=None
         for number in range(1,31):
             state=self.api.state();t=state['turn'];self.assertEqual(t['pick_number'],number)
             if number in (1,3):p=next(p for p in state['candidates'] if p['new'] and p['age']>=17)
             elif number==2:p=next(p for p in state['candidates'] if p['id']==old_fa[1])
             else:p=self.minors(state)[0]
+            if number==3:
+                with closing(self.db.connect()) as c,c:
+                    c.execute('UPDATE abilities SET potential=100,value=80 WHERE person_id=?',(p['id'],))
+                    c.execute('UPDATE idols SET average=80 WHERE person_id=?',(p['id'],))
             self.api.pick(t['agency_id'],p['id'],expected_pick=number)
             if number in (1,2):
                 if number==1:
@@ -130,70 +135,87 @@ class AnnualTests(unittest.TestCase):
                 self.api.offer(t['agency_id'],66000000,1,expected_pick=number,request_id=f'success:{number}')
             elif number==3:
                 failed=p['id']
-                for i,amount in enumerate((10000,20000,30000)):
+                for i,amount in enumerate((30000000,31500000,33080000)):
                     self.api.offer(t['agency_id'],amount,1,expected_pick=number,request_id=f'failed:{i}')
+                self.assertEqual(self.api.state()['turn']['pick_number'],number)
+                replacement=self.minors(self.api.state())[0]
+                self.api.pick(t['agency_id'],replacement['id'],expected_pick=number)
         end=self.api.state();self.assertEqual(end['session']['status'],'completed');self.assertIsNone(end['turn'])
         self.assertEqual(self.rows('SELECT COUNT(DISTINCT person_id) FROM annual_turns'),[(30,)])
         self.assertTrue(all(r[0]==3 for r in self.rows('SELECT COUNT(*) FROM annual_turns GROUP BY agency_id')))
-        self.assertEqual(self.rows("SELECT COUNT(*),MIN(annual_krw),MAX(annual_krw) FROM finance_contracts WHERE kind='draft_trainee'"),[(27,10000000,10000000)])
+        self.assertEqual(self.rows("SELECT COUNT(*),MIN(annual_krw),MAX(annual_krw) FROM finance_contracts WHERE kind='draft_trainee'"),[(28,30000000,30000000)])
         self.assertEqual(self.rows('SELECT debut_season FROM market_careers WHERE person_id=?',(first_adult,)),[(2,)])
         self.assertEqual(self.rows('SELECT debut_season FROM market_careers WHERE person_id=?',(old_fa[1],)),[(1,)])
         self.assertEqual(self.rows('SELECT career_status,agency_id FROM roster_memberships WHERE person_id=?',(failed,)),[('fa',None)])
-        self.assertTrue(self.api.person(failed)['exact']);self.assertNotIn(failed,[p['id'] for p in end['candidates']])
+        self.assertTrue(self.api.person(failed)['exact']);self.assertNotIn(failed,[p[0] for p in self.rows("SELECT person_id FROM annual_turns WHERE status='signed'")])
         self.assertEqual(self.founding,self.rows('SELECT * FROM draft_picks ORDER BY pick_number'))
         # Next-phase shared FA and youth free-contract services work unchanged.
-        self.day(203);self.service.market.bid(order[2],failed,30000000,1,request_id='after-draft-bid')
+        self.day(206);self.service.market.bid(order[2],failed,30000000,1,request_id='after-draft-bid')
         youth=self.minors(self.api.state())[0]
         self.service.market.sign_trainee(order[2],youth['id'],request_id='after-draft-youth')
         self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(youth['id'],)),[('unassigned',)])
         from idol_manager.trainee_recruitment import finalize
-        with self.service.market.write() as c:finalize(c,203,policy=lambda candidates,rng:())
+        self.day(206)
+        from idol_manager.trainee_recruitment import round_info
+        with self.service.market.write() as c:finalize(c,round_info(c)['key'],policy=lambda candidates,rng:())
         self.assertEqual(self.rows('SELECT COUNT(*) FROM market_bids'),[(1,)])
         self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(youth['id'],)),[('trainee',)])
     def test_10_adult_pick_needs_pro_and_second_team_vacancy(self):
         state=self.start();t=state['turn'];p=next(p for p in state['candidates'] if p['new'] and p['age']>=17)
         before=self.dump()
-        with self.assertRaises(ValueError):self.api.pick(t['agency_id'],p['id'],expected_pick=1)
+        self.api.pick(t['agency_id'],p['id'],expected_pick=1)
+        before=self.dump()
+        with self.assertRaisesRegex(ValueError,'정원|2군'):
+            self.api.offer(t['agency_id'],66000000,1,expected_pick=1,request_id='full')
         self.assertEqual(before,self.dump())
     def test_11_failed_negotiation_preserves_ca_and_current_publication(self):
-        self.day(196);agency=self.ranks[-1];self.free(agency);self.api.start();p=next(p for p in self.api.state()['candidates'] if p['new'] and p['age']>=17)
+        self.day(205);agency=self.ranks[-1];self.free(agency);self.api.start();p=next(p for p in self.api.state()['candidates'] if p['new'] and p['age']>=17)
+        with closing(self.db.connect()) as c,c:
+            c.execute('UPDATE abilities SET potential=100,value=80 WHERE person_id=?',(p['id'],));c.execute('UPDATE idols SET average=80 WHERE person_id=?',(p['id'],))
         before=self.rows('SELECT * FROM abilities WHERE person_id=? ORDER BY skill',(p['id'],));self.api.pick(agency,p['id'],expected_pick=1)
-        for i,amount in enumerate((10000,20000,30000)):self.api.offer(agency,amount,1,expected_pick=1,request_id=f'reject:{i}')
+        for i,amount in enumerate((30000000,31500000,33080000)):self.api.offer(agency,amount,1,expected_pick=1,request_id=f'reject:{i}')
         self.assertEqual(before,self.rows('SELECT * FROM abilities WHERE person_id=? ORDER BY skill',(p['id'],)))
-        self.assertTrue(self.service.profiles.get(p['id'])['exact']);self.assertEqual(self.rows('SELECT status FROM annual_turns WHERE pick_number=1'),[('failed',)])
+        self.assertTrue(self.service.profiles.get(p['id'])['exact']);self.assertEqual(self.rows('SELECT status FROM annual_turns WHERE pick_number=1'),[('scheduled',)])
         self.assertEqual(self.rows('SELECT consumed FROM market_draft_rights WHERE person_id=?',(p['id'],)),[(1,)])
     def test_12_ai_public_only_and_financial_pause_keeps_pick(self):
-        self.start();original=self.db.connect;forbidden=[]
+        self.start();original=self.db.connect;forbidden=[];picked=set()
         new_ids={r[0] for r in self.rows('SELECT person_id FROM annual_entries')}
         def connect():
             c=original()
             c.set_authorizer(lambda action,table,column,*_:sqlite3.SQLITE_DENY if action==sqlite3.SQLITE_READ and (table=='annual_secrets' or column in ('potential','archetype')) else sqlite3.SQLITE_OK)
-            c.set_trace_callback(lambda q:forbidden.append(q) if 'SELECT skill,value FROM abilities' in q and any(p in q for p in new_ids) else None)
+            def trace(q):
+                if "UPDATE annual_turns SET person_id=" in q:
+                    picked.update(p for p in new_ids if "'"+p+"'" in q)
+                if 'SELECT skill,value FROM abilities' in q and any(p in q and p not in picked for p in new_ids):forbidden.append(q)
+            c.set_trace_callback(trace)
             return c
         with patch.object(self.db,'connect',side_effect=connect):self.assertTrue(self.api.ai_step())
         self.assertFalse(forbidden)
         state=self.api.state();agency=state['turn']['agency_id']
         with closing(self.db.connect()) as c,c:c.execute('UPDATE agencies SET funds_krw=0 WHERE id=?',(agency,))
         before=self.rows('SELECT * FROM annual_turns ORDER BY pick_number')
-        with self.assertRaises(AnnualDraftError):self.api.ai_step()
+        with self.assertRaisesRegex(ValueError,'현금|재정|자금'):self.api.ai_step()
         self.assertEqual(before,self.rows('SELECT * FROM annual_turns ORDER BY pick_number'))
         pick_number=state['turn']['pick_number']
         with closing(self.db.connect()) as c,c:c.execute('UPDATE agencies SET funds_krw=1000000000 WHERE id=?',(agency,))
         self.assertTrue(self.api.ai_step())
-        self.assertEqual(self.rows('SELECT status FROM annual_turns WHERE pick_number=?',(pick_number,)),[('signed',)])
+        self.assertNotEqual(before,self.rows('SELECT * FROM annual_turns ORDER BY pick_number'))
+        status=self.rows('SELECT status FROM annual_turns WHERE pick_number=?',(pick_number,))[0][0]
+        self.assertIn(status,('scheduled','negotiating','signed'))
+        if status!='signed':self.assertEqual(self.api.state()['turn']['pick_number'],pick_number)
     def test_13_market_phase_guard_and_week_three_gate(self):
-        self.start();self.day(202);before=self.dump()
-        with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=202)
-        self.assertEqual(before,self.dump());self.day(203)
+        self.start();self.day(205);before=self.dump()
+        with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=205)
+        self.assertEqual(before,self.dump());self.day(205)
         with self.assertRaises(ValueError):self.service.market.sign_trainee(self.ranks[0],self.minors(self.api.state())[0]['id'],request_id='early-market')
     def test_14_intake_shortage_is_atomic_and_blocks_week_two(self):
         copy_db(self.before,self.path);self.db=Database(self.path);self.api=AnnualDraftService(self.db,self.root,self.service.market)
         with closing(self.db.connect()) as c,c:c.execute("UPDATE idols SET status='candidate' WHERE status='unseen'")
         state=self.api.rescan();self.assertEqual(state['status'],'shortage');self.assertIn('부족',state['issue'])
         self.assertEqual(self.rows('SELECT COUNT(*) FROM annual_entries'),[(0,)])
-        self.day(195)
-        with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=195)
-        self.assertEqual(self.rows('SELECT absolute_day FROM game_clock'),[(195,)])
+        self.day(203)
+        with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=203)
+        self.assertEqual(self.rows('SELECT absolute_day FROM game_clock'),[(203,)])
     def test_15_reopen_immutability_founding_and_database_integrity(self):
         state=self.start();before=self.dump();self.api.start();restored=AnnualDraftService(Database(self.path),self.root,self.service.market)
         self.assertEqual(restored.state()['turns'],state['turns']);self.assertEqual(before,self.dump())

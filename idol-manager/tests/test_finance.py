@@ -5,11 +5,12 @@ from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 import json,sqlite3,unittest,subprocess,sys
 from idol_manager.service import GameService
-from idol_manager.database import Database
+from idol_manager.database import Database,bind_calendar
 from idol_manager.finance_service import (FinanceService,FinanceError,salary_parts,role_week,settle_week,
     initialize_finance,close_season,begin,income,obligation,cash,debt)
 from idol_manager.development_service import capture_day
 from idol_manager.league import standings
+from idol_manager.game_clock import regular_day_for,postseason_start,SeasonCalendar
 from tests import test_match_ui as fixture
 
 class FinanceTests(unittest.TestCase):
@@ -22,8 +23,8 @@ class FinanceTests(unittest.TestCase):
     def dump(self):
         with closing(self.db.connect()) as c:return list(c.iterdump())
     def week(self,w,season=1):
-        end=(season-1)*217+w*7-1
         with closing(self.db.connect()) as c,c:
+            end=regular_day_for(c,season,w,6)
             c.execute('BEGIN IMMEDIATE')
             for d in range(end-6,end+1):capture_day(c,d)
             c.execute('UPDATE game_clock SET absolute_day=?',(end,));settle_week(c,end)
@@ -65,25 +66,45 @@ class FinanceTests(unittest.TestCase):
         self.assertTrue(all(r['first_weeks']==0 and r['bonus_krw']==0 for r in rows))
         self.assertEqual(sum(r['reduction_krw']>0 for r in rows),11)
         self.assertTrue(all(r['due_krw']==r['paid_krw'] for r in rows))
+
+    def test_complete_payroll_on_legacy_and_both_current_calendar_layouts(self):
+        # The calendar layout may differ by save. Keep the six-pay/24-week
+        # accounting assertions identical rather than weakening old expectations.
+        for calendar in (SeasonCalendar(1),SeasonCalendar(),SeasonCalendar(0,1,1,0)):
+            with self.subTest(calendar=calendar),closing(self.db.connect()) as c:
+                bind_calendar(c,calendar);c.execute('BEGIN IMMEDIATE')
+                try:
+                    for week in range(1,25):
+                        start=regular_day_for(c,1,week)
+                        for day in range(start,start+7):capture_day(c,day)
+                        settle_week(c,start+6)
+                    self.assertEqual(c.execute("SELECT SUM(amount) FROM finance_ledger WHERE agency_id='ador' AND kind='weekly_sponsor'").fetchone()[0],240000000)
+                    self.assertEqual(c.execute('SELECT COUNT(*) FROM finance_payroll').fetchone()[0],960)
+                    self.assertEqual(c.execute("SELECT SUM(base_krw) FROM finance_payroll WHERE agency_id='ador'").fetchone()[0],480000000)
+                    before=c.execute('SELECT COUNT(*) FROM finance_ledger').fetchone()[0]
+                    for day in (calendar.maintenance_start(1)+6,calendar.postseason_start(1)+6):settle_week(c,day)
+                    self.assertEqual(c.execute('SELECT COUNT(*) FROM finance_ledger').fetchone()[0],before)
+                finally:c.rollback()
     def test_real_three_week_first_bonus_and_second_offset_survive_injury(self):
         from idol_manager.finance_service import payroll_activity,load_rules
         people=[r[0] for r in self.rows("SELECT person_id FROM roster_memberships WHERE agency_id='ador' AND career_status='first_team' ORDER BY person_id")]
         person=people[0]
         for week in (1,2,3):
             with closing(self.db.connect()) as c,c:
-                c.execute('UPDATE game_clock SET absolute_day=?',((week-1)*7+2,))
+                c.execute('UPDATE game_clock SET absolute_day=?',(regular_day_for(c,1,week,2),))
                 c.execute('UPDATE player_conditions SET injured=0')
             self.service.calendar.ensure_current_schedule()
             match=next(f for f in self.service.matches.fixtures() if f.player_participates)
             needed=self.service.matches.selection(match.id).selection_count
             self.service.matches.play(match.id,lineups={'ador':tuple(people[:needed])})
         with closing(self.db.connect()) as c,c:
-            for d in range(28):capture_day(c,d)
+            start=regular_day_for(c,1,1);end=regular_day_for(c,1,4,6)
+            for d in range(start,end+1):capture_day(c,d)
             c.execute("UPDATE development_days SET role='second_team' WHERE person_id=? AND absolute_day%7!=2",(person,))
             c.execute('UPDATE player_conditions SET injured=1 WHERE person_id=?',(person,))
-            first,second,facts=payroll_activity(c,person,'ador',0,27,load_rules())
+            first,second,facts=payroll_activity(c,person,'ador',start,end,load_rules())
             self.assertEqual((first,second),(3,4))
-            settle_week(c,27)
+            settle_week(c,end)
         row=next(r for r in self.finance.payroll('ador') if r['person_id']==person)
         self.assertEqual((row['first_weeks'],row['bonus_krw'],row['reduction_krw'],row['due_krw']),(3,500000,500000,5000000))
 
@@ -101,7 +122,7 @@ class FinanceTests(unittest.TestCase):
         self.week(4)
         with closing(self.db.connect()) as c,c:
             c.execute('BEGIN IMMEDIATE');c.execute("UPDATE agencies SET funds_krw=0 WHERE id='ador'")
-            s=begin(c,'ador',34,'weekly');paid,unpaid=obligation(c,s,'fixed_obligation',15000000)
+            s=begin(c,'ador',regular_day_for(c,1,5,6),'weekly');paid,unpaid=obligation(c,s,'fixed_obligation',15000000)
             self.assertEqual((paid,unpaid),(0,15000000));income(c,s,'weekly_sponsor',10000000)
             self.assertEqual((cash(c,'ador'),debt(c,'ador')),(0,5000000))
             income(c,s,'season_bonus',10000000)
@@ -129,9 +150,10 @@ class FinanceTests(unittest.TestCase):
         self.assertEqual(before,self.dump())
     def test_concurrent_same_week_once(self):
         with closing(self.db.connect()) as c,c:
-            for d in range(7):capture_day(c,d)
+            start=regular_day_for(c,1,1);end=start+6
+            for d in range(start,end+1):capture_day(c,d)
         def run():
-            with closing(self.db.connect()) as c,c:c.execute('BEGIN IMMEDIATE');settle_week(c,6)
+            with closing(self.db.connect()) as c,c:c.execute('BEGIN IMMEDIATE');settle_week(c,end)
         with ThreadPoolExecutor(max_workers=2) as pool:list(pool.map(lambda _:run(),range(2)))
         self.assertEqual(self.rows("SELECT COUNT(*) FROM finance_settlements WHERE kind='weekly'"),[(10,)])
     def test_cash_journal_reconciles_and_adjustments_not_income(self):
@@ -178,25 +200,27 @@ class FinanceTests(unittest.TestCase):
         # arrange a quiet Sunday to exercise the transaction boundary itself.
         with closing(self.db.connect()) as c,c:
             c.execute("UPDATE scheduled_matches SET status='completed' WHERE week=1")
-            c.execute('UPDATE game_clock SET absolute_day=6')
+            end=regular_day_for(c,1,1,6)
+            c.execute('UPDATE game_clock SET absolute_day=?',(end,))
         before=self.dump()
         with patch('idol_manager.finance_service.journal',side_effect=ValueError('accounting failure')):
-            with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=6)
+            with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=end)
         self.assertEqual(before,self.dump())
-        self.service.calendar.advance_day(expected_absolute_day=6)
-        self.assertEqual(self.rows('SELECT absolute_day FROM game_clock'),[(7,)])
+        self.service.calendar.advance_day(expected_absolute_day=end)
+        self.assertEqual(self.rows('SELECT absolute_day FROM game_clock'),[(end+1,)])
         self.assertEqual(self.rows("SELECT COUNT(*) FROM finance_ledger WHERE kind='weekly_sponsor'"),[(10,)])
 
     def test_bonus_only_after_final_completion_once_and_debt_first(self):
         with closing(self.db.connect()) as c,c:
-            close_season(c,1,183)
+            day=postseason_start(c,1)
+            close_season(c,1,day+1)
             self.assertFalse(c.execute("SELECT 1 FROM finance_settlements WHERE kind='bonus'").fetchone())
             c.execute("INSERT INTO season_finals(season,status,frozen_json,standings_json) VALUES (1,'completed','{}','[]')")
-            s=begin(c,'ador',182,'weekly');c.execute("UPDATE agencies SET funds_krw=0 WHERE id='ador'");obligation(c,s,'prior_obligation',15000000)
-            close_season(c,1,183)
+            s=begin(c,'ador',day,'weekly');c.execute("UPDATE agencies SET funds_krw=0 WHERE id='ador'");obligation(c,s,'prior_obligation',15000000)
+            close_season(c,1,day+1)
             self.assertEqual((cash(c,'ador'),debt(c,'ador')),(985000000,0))
         before=self.dump()
-        with closing(self.db.connect()) as c,c:close_season(c,1,188)
+        with closing(self.db.connect()) as c,c:close_season(c,1,day+6)
         self.assertEqual(before,self.dump())
         self.assertEqual(self.rows("SELECT COUNT(*) FROM finance_ledger WHERE kind='season_bonus'"),[(10,)])
 
@@ -207,10 +231,12 @@ from pathlib import Path
 from idol_manager.database import Database
 from idol_manager.finance_service import settle_week
 from idol_manager.development_service import capture_day
+from idol_manager.game_clock import regular_day_for
 c=Database(Path(sys.argv[1])).connect()
 c.execute('BEGIN IMMEDIATE')
-for d in range(7):capture_day(c,d)
-settle_week(c,6)
+start=regular_day_for(c,1,1)
+for d in range(start,start+7):capture_day(c,d)
+settle_week(c,start+6)
 os._exit(57)
 """
         result=subprocess.run([sys.executable,'-c',code,str(self.path)],capture_output=True)

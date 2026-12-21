@@ -48,6 +48,11 @@ class ThemeTests(unittest.TestCase):
         dialog=ProfileDialog(self.service,w.thumbnails,[person],w);self.addCleanup(dialog.close)
         dialog.show();dialog.panels[0].tabs.setCurrentIndex(1);QTest.qWait(100)
         dialog.grab().save(str(out/'dark_profile.png'))
+        dialog.panels[0].tabs.setCurrentIndex(0);QTest.qWait(80)
+        for caption,value in dialog.panels[0].biography_cells:
+            self.assertLess(value.palette().color(QPalette.ColorRole.Window).lightness(),110)
+            self.assertGreater(value.palette().color(QPalette.ColorRole.WindowText).lightness(),170)
+        dialog.grab().save(str(out/'dark_profile_overview.png'))
         self.assertGreater(dialog.palette().color(QPalette.ColorRole.WindowText).lightness(),170)
         for popup in (QMessageBox(QMessageBox.Icon.Question,'확인','저장하겠습니까?',parent=w),QInputDialog(w)):
             popup.show();QTest.qWait(30)

@@ -21,14 +21,15 @@ class Release27Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             base=Path(folder);legacy=base/'old install';resources=base/'bundle';resources.mkdir()
             png(legacy/'assets/idols/경로 검증.png',1)
-            original=GameService(legacy);source=original.database.path
+            original=GameService(legacy,creation_mode="photo");source=original.database.path
             digest=hashlib.sha256(source.read_bytes()).hexdigest()
             paths=UserPaths(base/'user');import_save(source,paths)
             current=GameService(resources,storage=paths)
             self.assertEqual(current.root,resources)
             self.assertEqual(current.image_root,legacy)
             self.assertEqual(current.calendar.root,legacy)
-            self.assertEqual(current.scan.image_count,1)
+            # Loading a save does not rescan photos; explicit intake still can.
+            self.assertEqual(current.scan.image_count,0)
             with closing(current.database.connect()) as c:self.assertEqual(len(scan_assets(c,current.calendar.root)),1)
             self.assertEqual(hashlib.sha256(source.read_bytes()).hexdigest(),digest)
     def test_closed_dialog_cleanup_never_dereferences_layout_parents(self):

@@ -61,7 +61,7 @@ class ScheduleAwareLineup:
         selected=max(combinations(range(len(players)),count),key=rank)
         return tuple(players[i] for i in selected)
 
-    def select_for_match(self,players,required,main_skills,leader_id,conditions,day,future):
+    def select_for_match(self,players,required,main_skills,leader_id,conditions,day,future,*,appearance_priority=None):
         players=tuple(sorted(players,key=lambda p:p.id))
         if not players:return ()
         last=tuple(conditions[p.id].last_day for p in players)
@@ -84,6 +84,7 @@ class ScheduleAwareLineup:
                         run=projected_streak(last_days[i],streaks[i],fixture.absolute_day)
                         factor=1-fatigue_penalty(run)
                         score+=base_scores[step][i]*factor;team_factor*=factor
+                        if step==0 and appearance_priority:score+=appearance_priority.get(players[i].id,0)*factor
                         days[i]=fixture.absolute_day;runs[i]=run
                     if has_teamwork and len(selected)>=3:
                         score+=synergy(tuple(fixture.main_skills),selected)*team_factor

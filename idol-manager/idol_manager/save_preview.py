@@ -140,8 +140,8 @@ def render_thumbnail(info,root,target,*,database_path=None):
             painter.drawText(QRect(16,18,170,70),Qt.AlignmentFlag.AlignCenter|Qt.TextFlag.TextWordWrap,info['agency_name'])
         painter.setPen(QColor('#f0f5ff'));painter.setFont(QFont('Malgun Gothic',10,QFont.Weight.Bold))
         painter.drawText(QRect(16,94,170,58),Qt.TextFlag.TextWordWrap,info['agency_name'])
-        labels={'founding':'창단 준비','regular':'정규','postseason':'포스트시즌','offseason':'비시즌','legacy':'이전 저장'}
-        caption=('시즌 '+str(info['season'])+' · ' if info['season'] else '')+labels[info['phase']]
+        labels={'founding':'창단 준비','preparation':'시즌 준비','maintenance':'중간 정비','regular':'정규','postseason':'포스트시즌','offseason':'비시즌','legacy':'이전 저장'}
+        caption=('시즌 '+str(info['season'])+' · ' if info['season'] else '')+labels.get(info['phase'],'저장 기록')
         if info['week']:caption+=' '+str(info['week'])+'주차'
         painter.fillRect(QRect(0,190,400,35),QColor('#243955'));painter.setFont(QFont('Malgun Gothic',10))
         painter.drawText(QRect(14,194,375,25),Qt.AlignmentFlag.AlignVCenter,caption+(' · '+str(info['league_rank'])+'위' if info['league_rank'] else ''))

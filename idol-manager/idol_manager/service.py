@@ -57,6 +57,8 @@ class GameService:
         self.development = DevelopmentService(self.database)
         from .training_service import TrainingService
         self.training = TrainingService(self.database)
+        from .trainee_camp import TraineeCampService
+        self.trainee_camp = TraineeCampService(self.database)
         self.profiles = ProfileService(self.database)
         from .customization import CustomizationService
         self.customization = CustomizationService(self.database)
@@ -64,6 +66,8 @@ class GameService:
         self.records = RecordsService(self.database)
         self.finance = FinanceService(self.database)
         self.market = MarketService(self.database)
+        from .midseason_market import MidseasonMarket
+        self.midseason_market = MidseasonMarket(self.database)
         from .trainee_recruitment import RecruitmentService
         from .founding import FoundingService
         self.recruitment=RecruitmentService(self.database);self.founding=FoundingService(self.database)

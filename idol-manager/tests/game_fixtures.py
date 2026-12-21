@@ -31,6 +31,8 @@ def legacy_save(database,*,schedule=False):
     from contextlib import closing
     with closing(database.connect()) as c,c:
         c.execute('DELETE FROM founding_setup')
+        # These fixtures explicitly represent saves predating the new calendar.
+        c.execute('DELETE FROM preparation_calendar')
     from idol_manager.calendar_service import CalendarService
     if schedule:CalendarService(database).initialize()
 

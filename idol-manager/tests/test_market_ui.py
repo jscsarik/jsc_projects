@@ -18,7 +18,7 @@ class MarketUITests(unittest.TestCase):
     member=fixture.MarketTests.member
     vacancy=fixture.MarketTests.vacancy
     def setUp(self):
-        fixture.MarketTests.setUp(self);self.vacancy();self.day(203)
+        fixture.MarketTests.setUp(self);self.vacancy();self.day(206)
         from PySide6.QtGui import QFont
         self.app.setFont(QFont("Malgun Gothic",10))
         self.warnings=[]
@@ -30,9 +30,9 @@ class MarketUITests(unittest.TestCase):
             self.assertTrue(QTest.qWaitForWindowExposed(self.window,5000));self.window.raise_();self.window.activateWindow();self.assertTrue(QTest.qWaitForWindowActive(self.window,5000))
         QTest.mouseClick(self.window.market_menu,Qt.MouseButton.LeftButton);QTest.qWait(80);self.page=self.window.market_page
     def test_market_tabs_read_only_docks_and_no_hidden_candidate_exact_values(self):
-        self.assertIs(self.window.pages.currentWidget(),self.page);self.assertEqual(self.page.tabs.count(),7)
+        self.assertIs(self.window.pages.currentWidget(),self.page);self.assertEqual(self.page.tabs.count(),8)
         before=self.dump()
-        for index in range(7):self.page.tabs.setCurrentIndex(index);self.app.processEvents()
+        for index in range(8):self.page.tabs.setCurrentIndex(index);self.app.processEvents()
         self.page.reload();self.assertEqual(before,self.dump())
         for table in (self.page.fa_table,self.page.negotiation_table,self.page.trade_table,self.page.renew_table,self.page.release_table,self.page.trainee_table,self.page.history_table):self.assertTrue(hasattr(table,'dock_panel'))
         self.assertFalse(self.warnings)

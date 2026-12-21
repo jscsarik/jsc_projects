@@ -79,7 +79,7 @@ def public_condition(connection,person,day):
             ORDER BY absolute_day DESC LIMIT 1""",(person,day)).fetchone()
         if reset:
             start=game_date(connection,reset[0]);current=game_date(connection,day)
-            crosses_maintenance=start.day_in_season<91<=current.day_in_season
+            crosses_maintenance=start.day_in_season<current.maintenance_start<=current.day_in_season
             if start.season==current.season and (start.is_regular or start.is_postseason) and not crosses_maintenance and row['squad_since']<=reset[0]:
                 weeks=max(weeks,day//7-reset[0]//7+1)
     last=row['last_appearance_day']

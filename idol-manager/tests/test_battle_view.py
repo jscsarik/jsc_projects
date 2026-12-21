@@ -1,5 +1,6 @@
 import os
 from collections import Counter
+from contextlib import closing
 from dataclasses import replace
 from pathlib import Path
 import tempfile
@@ -7,11 +8,11 @@ import unittest
 from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
-from PySide6.QtCore import Qt,QSize,QAbstractAnimation
+from PySide6.QtCore import Qt,QSize,QAbstractAnimation,QEvent
 from PySide6.QtGui import QImage,QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
-from idol_manager.ui.battle_view import BattleView
+from idol_manager.ui.battle_view import CardBattleView as BattleView
 from idol_manager.ui.thumbnails import ThumbnailCache
 from idol_manager.match_types import Judgment
 from idol_manager.match_replay import ReplayFrame
@@ -97,7 +98,32 @@ class BattleViewTests(unittest.TestCase):
 class VisualReplayTests(unittest.TestCase):
     setUpClass=classmethod(fixture.MatchUITests.setUpClass.__func__)
     setUp=fixture.MatchUITests.setUp
-    open=fixture.MatchUITests.open
+    def open(self,root=None,path=None):
+        from idol_manager.service import GameService
+        from idol_manager.ui.main_window import MainWindow
+        self.service=GameService(root or self.base,database_path=path or self.path)
+        self.service.matches.seed_factory=lambda:42
+        # These photo UI tests must use a real date from the stored calendar;
+        # the old fixed "day 2" predates the current founding week.
+        with closing(self.service.database.connect()) as c,c:
+            row=c.execute("SELECT season,week,weekday FROM scheduled_matches WHERE day_order=1 ORDER BY match_order LIMIT 1").fetchone()
+            day=self.service.database.regular_day(*row)
+            c.execute('UPDATE game_clock SET absolute_day=?',(day,))
+        self.service.calendar.ensure_current_schedule()
+        self.window=MainWindow(self.service)
+        # This suite compares presentation-only DB snapshots. The independent
+        # coach report generator legitimately persists reports on game finish.
+        self.window.coach_panel.timer.stop()
+        coach_refresh=patch.object(self.window.coach_panel,'refresh',return_value=None);coach_refresh.start()
+        self.window.show();self.window.show_matches()
+        self.page=self.window.match_page
+        def cleanup():
+            coach_refresh.stop()
+            self.window.close();self.window.deleteLater()
+            self.app.sendPostedEvents(None,QEvent.Type.DeferredDelete);self.app.processEvents()
+        self.addCleanup(cleanup)
+        return self.page
+
     rows=fixture.MatchUITests.rows
     dump=fixture.MatchUITests.dump
     wait=fixture.MatchUITests.wait
@@ -116,12 +142,18 @@ class VisualReplayTests(unittest.TestCase):
         self.assertEqual(len(people),10)
         for width,height in ((800,700),(1280,720),(1920,1080)):
             self.window.resize(width,height);QTest.qWait(150);self.window.portrait_layout.refresh();QTest.qWait(80)
-            for card in self.page.battle.cards.values():
-                self.assertTrue(card.isVisible());parent=card.parentWidget()
-                while parent is not None:
-                    rect=QRect(card.mapTo(parent,QPoint()),card.size())
-                    self.assertTrue(parent.rect().contains(rect),f'{width}x{height}: {rect} clipped by {type(parent).__name__} {parent.rect()}')
-                    parent=parent.parentWidget()
+            stage=self.page.battle.legacy
+            self.assertTrue(stage.is_photo_collage)
+            self.assertEqual(len(stage.layout_rects),10)
+            for cell in stage.layout_rects.values():
+                self.assertGreater(cell.area,0)
+                self.assertGreaterEqual(cell.x,0)
+                self.assertLessEqual(cell.x+cell.width,1.000001)
+            parent=stage.parentWidget()
+            while parent is not None:
+                rect=QRect(stage.mapTo(parent,QPoint()),stage.size())
+                self.assertTrue(parent.rect().contains(rect),f'{width}x{height}: stage clipped by {type(parent).__name__}')
+                parent=parent.parentWidget()
 
     def test_pause_resume_tabs_log_score_and_repeated_skip_do_not_change_database(self):
         self.open()
@@ -159,7 +191,7 @@ class VisualReplayTests(unittest.TestCase):
         for p in result.players:
             card=self.page.battle.cards[p['person_id']]
             self.assertEqual(card.successes,p['base_successes']+p['leader_successes']+p['deathmatch_successes'])
-            self.assertEqual(card.flash.state(),QAbstractAnimation.State.Stopped)
+        self.assertEqual(self.page.battle.legacy.animation.state(),QAbstractAnimation.State.Stopped)
         self.assertEqual(self.service.matches.result(result.match_id),result)
 
     def test_missing_all_photos_and_zero_players_are_safe(self):

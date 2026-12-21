@@ -6,6 +6,8 @@ from .game_clock import current_game_date,game_date,season_start,season_end
 PRO={'first_team','second_team','pro_pending','pro'}
 EVENTS={'age_unaffiliated_retirement':'33세 이상 미소속 은퇴','founding_auto_contract':'창단 드래프트 계약','founding_contract':'창단 드래프트 계약','draft_trainee':'드래프트 연습생 계약','trainee':'연습생 영입','debut':'프로 데뷔','renew':'재계약','fa':'FA 계약','trade':'트레이드','release':'프로 방출','expiry':'계약 만료','trainee_termination':'연습생 계약 해지','forced_sale':'이적','renewal_declined':'재계약 포기','negotiation_failed':'계약 협상 결렬','draft_contract_failed':'드래프트 계약 결렬','draft_contract_abandoned':'드래프트 계약 포기','founding_contract_failed':'창단 계약 결렬','two_drafts_unselected':'은퇴','release_prepayment':'방출 위약금 상환'}
 
+EVENTS['midseason_transfer']='중간 이적시장 계약'
+
 def season_roles(c,person):
     """Intervals are evidence of membership, never inferred from zero games.
 

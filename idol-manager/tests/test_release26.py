@@ -48,20 +48,23 @@ class AwardVacancyTests(unittest.TestCase):
 
 class MarketReleaseTests(unittest.TestCase):
     setUpClass=classmethod(fixture.MarketTests.setUpClass.__func__)
-    def setUp(self):fixture.MarketTests.setUp(self)
+    def setUp(self):
+        fixture.MarketTests.setUp(self)
+        # This fixture covers pre-annual-recruitment saves in their first season.
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE annual_runtime SET first_season=2')
     rows=fixture.MarketTests.rows;dump=fixture.MarketTests.dump;day=fixture.MarketTests.day;member=fixture.MarketTests.member
     finite=fixture.MarketTests.finite;vacancy=fixture.MarketTests.vacancy
     def test_open_fa_auction_or_negotiation_cannot_be_stolen_as_trainee(self):
-        self.vacancy();self.vacancy('jyp');self.day(203)
+        self.vacancy();self.vacancy('jyp');self.day(206)
         person=self.rows("SELECT i.person_id FROM idols i JOIN roster_memberships r ON r.person_id=i.person_id WHERE i.status='candidate' AND r.career_status='unassigned' LIMIT 1")[0][0]
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET age=22 WHERE person_id=?',(person,))
         auction=self.market.bid('ador',person,33000000,1,request_id='qa-bid')
         with self.assertRaises(ValueError):self.market.sign_trainee('jyp',person,request_id='qa-steal')
-        self.day(205)
-        with self.market.write() as c:fixture._settle_auctions(c,205,lambda:1)
+        self.day(208)
+        with self.market.write() as c:fixture._settle_auctions(c,208,lambda:1)
         self.assertEqual(self.rows('SELECT status,winner FROM market_auctions WHERE id=?',(auction,)),[('completed','ador')])
     def test_adult_nonprofessional_trainee_and_pro_reentry_rejected(self):
-        self.day(203)
+        self.day(206)
         person=self.rows("SELECT i.person_id FROM idols i JOIN roster_memberships r ON r.person_id=i.person_id WHERE i.status='candidate' AND r.career_status='unassigned' LIMIT 1")[0][0]
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET age=22 WHERE person_id=?',(person,))
         self.market.sign_trainee('ador',person,request_id='adult-free')
@@ -108,7 +111,7 @@ class PresentationReleaseTests(unittest.TestCase):
                 for p in paths:cache.get(p)
                 for _ in range(300):
                     QTest.qWait(10)
-                    if not cache.pending:break
+                    if not cache.pending and not cache.notify_timer.isActive():break
                 self.assertFalse(cache.pending);before=len(notifications);QTest.qWait(100)
                 self.assertEqual(len(notifications),before);self.assertLessEqual(before,270)
             finally:cache.close()

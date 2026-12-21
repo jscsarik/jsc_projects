@@ -112,14 +112,13 @@ class TradePolicyTests(unittest.TestCase):
         tables=('game_clock','agencies','abilities','draft_picks','roster_memberships','market_trades','market_trade_versions','finance_contracts')
         with closing(self.db.connect()) as c,c:
             before={t:[tuple(r) for r in c.execute('SELECT * FROM '+t)] for t in tables}
-            c.execute('DROP TABLE training_choices');c.execute('DROP TABLE training_sheets')
-            c.execute('DROP TABLE trade_decisions');c.execute('DROP TABLE trade_rng')
-            c.execute('DROP INDEX trade_season_lookup');c.execute('PRAGMA user_version=20')
+        from tests.migration_fixtures import historical_copy,migrated_rows
+        historical_copy(self.path,self.path,20)
         db=Database(self.path);self.assertTrue(db.last_backup_path.is_file())
         with closing(db.connect()) as c:
             from idol_manager.migrations import SCHEMA_VERSION
             self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],SCHEMA_VERSION)
-            for t in tables:self.assertEqual(before[t],[tuple(r) for r in c.execute('SELECT * FROM '+t)])
+            for t in tables:self.assertEqual(migrated_rows(c,t,before[t]),sorted(tuple(r) for r in c.execute('SELECT * FROM '+t)))
             self.assertFalse(c.execute('PRAGMA foreign_key_check').fetchall())
 
     def test_invalid_roster_rejected_before_any_acceptance_roll(self):

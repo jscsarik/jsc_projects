@@ -41,7 +41,9 @@ class PreparationVacancyTests(unittest.TestCase):
             from idol_manager.market_service import _move,_new_contract
             person=c.execute("SELECT person_id FROM roster_memberships WHERE agency_id IS NULL AND person_id NOT IN (SELECT person_id FROM professional_history) LIMIT 1").fetchone()[0]
             c.execute('UPDATE idols SET age=18 WHERE person_id=?',(person,))
+            c.execute('UPDATE game_clock SET absolute_day=7')
             contract=_new_contract(c,person,'ador',0,1,'free_trainee');_move(c,person,'ador','trainee','fixture_trainee',contract)
+            c.execute('UPDATE game_clock SET absolute_day=230')
         self.service.market.seed_factory=lambda:1
         n=self.service.market.start_negotiation('ador',person,'debut')
         self.assertTrue(self.service.market.offer(n,30000000,1,request_id='debut-after-fill')['accepted'])

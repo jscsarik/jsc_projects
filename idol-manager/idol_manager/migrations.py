@@ -27,7 +27,7 @@ from .training_service import V22_STATEMENTS
 from .recruitment_philosophy import V23_STATEMENTS
 from .coach_schema import V24_STATEMENTS,initialize_age_policy,initialize_coach
 from .season32_schema import V25_STATEMENTS
-SCHEMA_VERSION = 37
+SCHEMA_VERSION = 42
 
 # Keep the original tables/columns intact: old save values are never regenerated.
 V1_STATEMENTS = (
@@ -481,6 +481,12 @@ def migrate_database(path: Path) -> Path | None:
                 from .offseason_policy import install_week_schedule
                 install_week_schedule(connection)
             if version < 37:
+                # Existing v31+ roster triggers use calendar SQL functions even
+                # while migration runs on a plain SQLite connection.
+                from .game_clock import calendar_for,GameDate
+                migration_calendar=calendar_for(connection)
+                connection.create_function('season_of',1,lambda d:GameDate(d,migration_calendar).season,deterministic=True)
+                connection.create_function('season_day',1,lambda d:GameDate(d,migration_calendar).day_in_season,deterministic=True)
                 from .retirement_policy import retire_unaffiliated
                 previous_factory=connection.row_factory
                 try:
@@ -488,6 +494,26 @@ def migrate_database(path: Path) -> Path | None:
                     retire_unaffiliated(connection)
                 finally:connection.row_factory=previous_factory
                 if connection.execute('PRAGMA foreign_key_check').fetchone():raise RuntimeError('은퇴 처리 후 데이터 참조 검사에 실패했습니다.')
+            if version < 38:
+                from .preparation_calendar import install
+                install(connection)
+                if connection.execute('PRAGMA foreign_key_check').fetchone():raise RuntimeError('시즌 준비 일정 전환 후 데이터 참조 검사에 실패했습니다.')
+            if version < 39:
+                from .midseason_market import install as install_midseason
+                install_midseason(connection)
+            if version < 40:
+                from .trainee_roster import install as install_trainee_roster
+                install_trainee_roster(connection)
+            if version < 41:
+                from .trainee_roster import install_guards as install_trainee_age_guards
+                install_trainee_age_guards(connection)
+            if version < 42:
+                from .trainee_camp import V42_STATEMENTS
+                for statement in V42_STATEMENTS:connection.execute(statement)
+            # A full upgrade must finish with the same indexes as reopening an
+            # already-current save; otherwise the next load mutates it again.
+            connection.execute('CREATE INDEX IF NOT EXISTS development_results_person_period ON development_results(person_id,settlement_id)')
+            connection.execute('CREATE INDEX IF NOT EXISTS market_contract_person_period ON finance_contracts(person_id,start_day,end_day)')
             connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
             connection.commit()
         except Exception:

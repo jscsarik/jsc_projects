@@ -4,7 +4,7 @@ Reads never install schemas, change squads, or recreate historical results.
 """
 import json
 from collections import Counter
-from .game_clock import current_game_date,game_date,season_start
+from .game_clock import postseason_start, current_game_date,game_date,season_start
 from .match_types import MatchError
 
 PRO=('first_team','second_team')
@@ -73,7 +73,7 @@ def status_at(c,season,agency,day):
     """Historical status using actual clinching dates, never a future winner."""
     row=c.execute('SELECT final_order_json FROM season_finals WHERE season=?',(season,)).fetchone()
     if not row or not row[0]:return dict(status='unconfirmed',since=None)
-    ranks=json.loads(row[0]);start=season_start(c,season)+182
+    ranks=json.loads(row[0]);start=postseason_start(c,season)
     if day<start:return dict(status='before',since=None)
     if agency not in ranks[:4]:return dict(status='nonqualified',since=start)
     wins=Counter()

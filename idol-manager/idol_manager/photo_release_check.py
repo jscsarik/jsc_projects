@@ -29,6 +29,9 @@ def attach(ctl,paths,options):
             w=ctl.game;w.draft_page._paused=True;w.draft_page.ai_timer.stop()
             assert not w.service.virtual_mode and photo(w.service,saved['person'])==saved
             with closing(w.service.database.connect()) as c:assert c.execute('SELECT COUNT(*) FROM match_results').fetchone()[0]>=1
+            if (paths.root/'camp_release_identity.json').exists():
+                from .release_camp_check import check
+                result['camp']=check(w.service,paths,w,capture,resume=True)
             result['steps'].append('restarted_photo_and_records_preserved');result['success']=True;return
         click(ctl.title.new_button);app.processEvents();click(ctl.title.cards[0].new)
         while not ctl.game or ctl.game.job is not None:yield
@@ -73,7 +76,11 @@ def attach(ctl,paths,options):
         w=ctl.game;w.draft_page._paused=True;w.draft_page.ai_timer.stop();svc=w.service
         assert not svc.virtual_mode and photo(svc,person)==saved
         result['steps'].append('save_title_reload_photo_preserved')
-        svc.calendar.advance_day(expected_absolute_day=7);sheet=svc.training.state('ador');svc.training.save('ador',{},confirm=True,expected_revision=sheet['revision']);svc.calendar.advance_day(expected_absolute_day=8)
+        while svc.calendar.state().date.is_preparation:
+            svc.calendar.advance_day(expected_absolute_day=svc.calendar.state().date.absolute_day);yield
+        svc.calendar.advance_day(expected_absolute_day=svc.calendar.state().date.absolute_day)
+        sheet=svc.training.state('ador');svc.training.save('ador',{},confirm=True,expected_revision=sheet['revision'])
+        svc.calendar.advance_day(expected_absolute_day=svc.calendar.state().date.absolute_day)
         w.show_matches();app.processEvents();page=w.match_page
         fixture=next(f for f in svc.matches.fixtures() if f.player_participates)
         row=next(i for i in range(page.fixture_table.rowCount()) if page.fixture_table.item(i,0).data(Qt.ItemDataRole.UserRole)==fixture.id)
@@ -87,6 +94,9 @@ def attach(ctl,paths,options):
         while page.current_result is None or page.job is not None:yield
         if not page.paused:click(page.pause_button)
         while page.battle_photos.pending or w.job is not None:yield
+        view=page.battle.legacy
+        while view._photo_cache and (view._photo_cache.cache.pending or view._photo_cache.cache.notify_timer.isActive()):yield
+        assert len(view._sprite_ids)==len(view.cards)
         capture('photo_match',w)
         with closing(svc.database.connect()) as c:assert c.execute('SELECT COUNT(*) FROM match_results').fetchone()[0]>=1
         page.replaying=False;page.timer.stop();page._busy_changed();result['steps'].append('photo_match_result_saved')
@@ -94,10 +104,13 @@ def attach(ctl,paths,options):
         from .annual_recruitment import intake
         annual=GameService(ctl.root,paths.root/'annual_qa.sqlite3',creation_mode='photo');annual.new_game()
         with closing(annual.database.connect()) as c,c:
-            c.execute('DELETE FROM founding_setup');c.execute('UPDATE game_clock SET absolute_day=203');intake(c,ctl.root)
+            from .game_clock import season_start
+            c.execute('DELETE FROM founding_setup');c.execute('UPDATE game_clock SET absolute_day=?',(season_start(c,2),));intake(c,ctl.root)
             counts=tuple(c.execute('SELECT COUNT(*),SUM(initial_age BETWEEN 14 AND 16),SUM(initial_age>=17) FROM annual_entries').fetchone());assert counts==(70,30,40)
             intake(c,ctl.root);assert c.execute('SELECT COUNT(*) FROM annual_entries').fetchone()[0]==70
         result['annual']=counts;result['steps'].append('photo_annual70_30_40_idempotent')
+        from .release_camp_check import check
+        result['camp']=check(svc,paths,w,capture);result['steps'].append('native_camp_selection_payment_growth_ai_and_idempotency')
         result['success']=True
     flow=steps()
     def tick():

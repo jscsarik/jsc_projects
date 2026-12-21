@@ -36,7 +36,11 @@ def install(c):
 
 def initialize_new_world(c):
     c.execute("UPDATE season_calendar SET legacy_seasons=0,policy='new_world_210' WHERE id=1")
+    if c.execute("SELECT 1 FROM sqlite_master WHERE name='preparation_calendar'").fetchone():
+        from .preparation_calendar import initialize_new_world as initialize_preparation
+        initialize_preparation(c)
     if hasattr(c,'season_calendar'):
-        from .game_clock import SeasonCalendar
+        from .game_clock import calendar_for
         from .database import bind_calendar
-        bind_calendar(c,SeasonCalendar())
+        del c.season_calendar
+        bind_calendar(c,calendar_for(c))

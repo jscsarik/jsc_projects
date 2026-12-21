@@ -31,7 +31,7 @@ class FinalsUITests(unittest.TestCase):
     day=fixture.FinalsTests.day
 
     def open(self,*,tied=0,root=None):
-        self.setup_rank(tied,player_third=True);self.day(168 if tied else 170)
+        self.setup_rank(tied,player_third=True);self.day(182 if tied else 184)
         self.service=GameService(root or Path(self.temp.name),database_path=self.path)
         self.manager=BgmManager(self.service.root,self.path.parent/'ui_test_bgm_settings.json',backend_factory=FakeAudio,transition_ms=0,fade_ms=0)
         self.window=MainWindow(self.service,bgm=self.manager);self.addCleanup(self.window.close)

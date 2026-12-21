@@ -13,7 +13,7 @@ V33_STATEMENTS=('''CREATE TABLE season_break_condition_resets(
 
 def apply_reset(c,day):
     date=game_date(c,day)
-    phase={91:'maintenance',203:'offseason'}.get(date.day_in_season)
+    phase=({date.maintenance_start:'maintenance',0:'offseason'} if date.two_week_preparation else {91:'maintenance',203:'offseason'}).get(date.day_in_season)
     if phase is None:return False
     # V28's historical migration imports this module before the V33 table exists.
     if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='season_break_condition_resets'").fetchone():return False

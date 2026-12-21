@@ -18,11 +18,13 @@ class ReadabilityTests(unittest.TestCase):
     def test_navigation_and_squad_rest_columns_are_readonly(self):
         self.assertIs(self.w.pages.currentWidget(),self.w.explorer_page)
         self.assertTrue(self.w.roster_menu.isHidden())
-        self.assertEqual(self.w.portrait_layout.buttons[0],self.w.explorer_menu)
+        explorer_index=next(i for i,(button,page) in enumerate(self.w.navigation_pages) if button is self.w.explorer_menu)
+        squad_index=next(i for i,(button,page) in enumerate(self.w.navigation_pages) if button is self.w.squad_menu)
+        self.assertEqual(self.w.portrait_layout.buttons[explorer_index],self.w.explorer_menu)
         first=self.member('ador','first_team');second=self.member('ador','second_team')
         with closing(self.service.database.connect()) as c,c:
-            c.execute('UPDATE player_conditions SET registration_weeks=5,registration_week=0,complete_rest_weeks=0 WHERE person_id=?',(first,))
-            c.execute('UPDATE player_conditions SET registration_weeks=4,registration_week=0,complete_rest_weeks=1 WHERE person_id=?',(second,))
+            c.execute('UPDATE player_conditions SET registration_weeks=5,registration_week=1,complete_rest_weeks=0 WHERE person_id=?',(first,))
+            c.execute('UPDATE player_conditions SET registration_weeks=4,registration_week=1,complete_rest_weeks=1 WHERE person_id=?',(second,))
         before=self.dump();self.w.show_squads();QTest.qWait(40);page=self.w.squad_page
         for person,expected in ((first,(5,2)),(second,(4,1))):
             row=next(i for i,m in enumerate(page.model.rows) if m.id==person)
@@ -30,8 +32,8 @@ class ReadabilityTests(unittest.TestCase):
         self.assertEqual(page.model.columnCount(),17)
         page.table.sortByColumn(15,Qt.SortOrder.DescendingOrder)
         self.w.resize(900,1000);QTest.qWait(100)
-        self.w.portrait_layout.navigate(0);QTest.qWait(30);self.assertIs(self.w.pages.currentWidget(),self.w.explorer_page)
-        self.w.show_squads();QTest.qWait(30);self.assertEqual(self.w.portrait_layout.nav.currentIndex(),2)
+        self.w.portrait_layout.navigate(explorer_index);QTest.qWait(30);self.assertIs(self.w.pages.currentWidget(),self.w.explorer_page)
+        self.w.show_squads();QTest.qWait(30);self.assertEqual(self.w.portrait_layout.nav.currentIndex(),squad_index)
         self.assertEqual(before,self.dump())
     def test_market_large_rows_separate_abilities_and_candidate_privacy(self):
         before=self.dump();self.w.show_market();QTest.qWait(80);page=self.w.market_page

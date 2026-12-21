@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt
 from tests import test_season32 as fixture
 from idol_manager.ui.main_window import MainWindow
 from idol_manager.ui.season_hub import read_summary,availability
-from idol_manager.game_clock import GameDate
+from tests.test_season32 import GameDate
 
 class SeasonHubTests(unittest.TestCase):
     @classmethod

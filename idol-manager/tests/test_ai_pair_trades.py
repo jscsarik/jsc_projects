@@ -56,7 +56,9 @@ class AIPairTests(unittest.TestCase):
             self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(person,)),[(owner,)])
             with closing(self.db.connect()) as c:
                 contract=active_contract(c,person)
-                for k in ('annual_krw','end_day','end_season','root_id'):self.assertEqual(contract[k],contracts[person][k])
+                for k in ('annual_krw','end_day','end_season'):self.assertEqual(contract[k],contracts[person][k])
+                self.assertEqual(contract['root_id'],contracts[person]['root_id'] or contracts[person]['id'])
+                self.assertIsNotNone(contract['start_season'])
         self.assertTrue(all(n==5 for n, in self.rows("SELECT COUNT(*) FROM roster_memberships WHERE agency_id IN ('jyp','sm') AND career_status='first_team' GROUP BY agency_id")))
         self.assertEqual(len(self.rows("SELECT * FROM market_history WHERE kind='trade' AND related_id=?",(identity,))),2)
         before=self.dump()

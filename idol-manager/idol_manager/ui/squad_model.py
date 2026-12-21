@@ -50,7 +50,7 @@ class SquadModel(QAbstractTableModel):
             return Qt.CheckState.Checked if member.id in self.selected_ids else Qt.CheckState.Unchecked
         if role==Qt.ItemDataRole.DecorationRole and column==1:
             return self.thumbnails.get(member.photo_path)
-        squad_label='통합 프로' if self.postseason_unified and member.squad in ('first_team','second_team') else SQUAD_LABELS.get(member.squad,member.squad)
+        squad_label='통합 프로' if self.postseason_unified and member.squad in ('first_team','second_team','pro_pending') else SQUAD_LABELS.get(member.squad,member.squad)
         values = (None,None,member.name,member.age,squad_label,
                   member.average,*member.skill_values,member.health,*self.conditions.get(member.id,(None,None)))
         if role==Qt.ItemDataRole.ToolTipRole and column>=15:

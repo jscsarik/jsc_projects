@@ -3,7 +3,7 @@ from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 import os,sqlite3,unittest
-os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
+os.environ.setdefault('QT_QPA_PLATFORM','windows')
 from tests import test_market as fixture
 from idol_manager.market_service import process_market,MarketError
 
@@ -13,11 +13,12 @@ class ReleasePrepaymentTests(unittest.TestCase):
     rows=fixture.MarketTests.rows;dump=fixture.MarketTests.dump;day=fixture.MarketTests.day
     member=fixture.MarketTests.member;finite=fixture.MarketTests.finite
     def plan(self):
+        self.day(7)
         person=self.member();self.finite(person,duration=2)
         return self.market.release('ador',person,'installments',request_id='prepay-plan')
     def test_partial_installments_payoff_idempotent_and_future_charge_stops(self):
-        plan=self.plan();self.day(7)
-        with self.market.write() as c:process_market(c,7,run_ai=False)
+        plan=self.plan();self.day(14)
+        with self.market.write() as c:process_market(c,14,run_ai=False)
         installments=self.rows('SELECT * FROM market_installments');cash=self.rows("SELECT funds_krw FROM agencies WHERE id='ador'")[0][0]
         before={t:self.rows('SELECT * FROM '+t) for t in ('finance_contracts','draft_picks','abilities','people')}
         remaining=self.market.release_balances('ador')[0]['remaining']
@@ -25,16 +26,16 @@ class ReleasePrepaymentTests(unittest.TestCase):
         self.assertEqual(self.rows("SELECT funds_krw FROM agencies WHERE id='ador'"),[(cash-remaining,)])
         self.assertEqual(receipt,self.market.prepay_release('ador',plan['id'],expected_remaining=remaining))
         self.assertEqual(self.market.release_balances('ador')[0]['remaining'],0)
-        self.day(14)
-        with self.market.write() as c:process_market(c,14,run_ai=False)
+        self.day(21)
+        with self.market.write() as c:process_market(c,21,run_ai=False)
         self.assertEqual(installments,self.rows('SELECT * FROM market_installments'))
         self.assertEqual(before,{t:self.rows('SELECT * FROM '+t) for t in before})
-        self.assertEqual(self.rows('SELECT original_krw,outstanding_krw FROM finance_debts'),[(plan['total'],0)])
+        self.assertEqual(self.rows('SELECT original_krw,outstanding_krw FROM finance_debts'),[])
     def test_overdue_installment_is_included_and_history_is_preserved(self):
         plan=self.plan()
         with self.market.write() as c:c.execute("UPDATE agencies SET funds_krw=0 WHERE id='ador'")
-        self.day(7)
-        with self.market.write() as c:process_market(c,7,run_ai=False)
+        self.day(14)
+        with self.market.write() as c:process_market(c,14,run_ai=False)
         self.assertEqual(self.market.release_balances('ador')[0]['remaining'],plan['total'])
         history=self.rows('SELECT * FROM market_installments')
         with self.market.write() as c:c.execute("UPDATE agencies SET funds_krw=? WHERE id='ador'",(plan['total'],))

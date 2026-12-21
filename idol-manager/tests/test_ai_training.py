@@ -12,8 +12,20 @@ from tests import test_training as fixture
 class AITrainingTests(unittest.TestCase):
     setUpClass=classmethod(fixture.TrainingTests.setUpClass.__func__)
     setUp=fixture.TrainingTests.setUp
-    day=fixture.TrainingTests.day;rows=fixture.TrainingTests.rows;dump=fixture.TrainingTests.dump
-    settle=fixture.TrainingTests.settle
+    rows=fixture.TrainingTests.rows;dump=fixture.TrainingTests.dump
+    def day(self,offset):
+        from idol_manager.game_clock import regular_day_for
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(regular_day_for(c,1,offset//7+1,offset%7),))
+    def settle(self):
+        from idol_manager.game_clock import regular_day_for
+        from idol_manager.development_service import capture_day
+        from idol_manager.finance_service import settle_week
+        with closing(self.db.connect()) as c,c:
+            start=regular_day_for(c,1,1)
+            for day in range(start,start+7):capture_day(c,day)
+            c.execute('UPDATE game_clock SET absolute_day=?',(start+7,))
+        self.service.development.settle_current()
+        with closing(self.db.connect()) as c,c:settle_week(c,start+6)
 
     def run_ai(self,deny_private=False):
         with closing(self.db.connect()) as c,c:
@@ -46,7 +58,10 @@ class AITrainingTests(unittest.TestCase):
             reserve=balance-available_budget(c,'jyp',d,'balanced')
             c.execute("UPDATE agencies SET funds_krw=? WHERE id='jyp'",(reserve+2*FOCUS_COST,))
         players=[dict(id=p['id'],skills=p['skills'],career_status=p['career_status']) for p in self.service.training.state('jyp')['players']]
-        expected=choose(players,2*FOCUS_COST)
+        from idol_manager.recruitment_philosophy import identity
+        with closing(self.db.connect()) as c:
+            for p in players:p['age']=c.execute('SELECT age FROM idols WHERE person_id=?',(p['id'],)).fetchone()[0]
+            expected=choose(players,2*FOCUS_COST,identity=identity(c,'jyp'))
         self.run_ai()
         self.assertEqual(dict(self.rows("SELECT person_id,skill FROM training_choices WHERE agency_id='jyp'")),expected)
         self.assertEqual(self.rows("SELECT funds_krw FROM agencies WHERE id='jyp'"),[(reserve,)])
@@ -65,9 +80,10 @@ class AITrainingTests(unittest.TestCase):
 
     def test_calendar_tuesday_hook_monday_results_and_no_duplicate(self):
         self.day(0)
-        self.service.calendar.advance_day(expected_absolute_day=0)
+        day=self.service.calendar.state().date.absolute_day
+        self.service.calendar.advance_day(expected_absolute_day=day)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM training_sheets WHERE confirmed=1'),[(9,)])
-        self.service.calendar.advance_day(expected_absolute_day=1)
+        self.service.calendar.advance_day(expected_absolute_day=day+1)
         choices=self.rows("SELECT person_id,skill FROM training_choices WHERE agency_id='jyp'")
         self.assertEqual(len(choices),11)
         self.settle()
@@ -97,5 +113,5 @@ class AITrainingTests(unittest.TestCase):
             if len(calls)==2:raise ValueError('test write failure')
             return journal(*args,**kwargs)
         with patch('idol_manager.training_service.journal',side_effect=fail_second):
-            with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=0)
+            with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=self.service.calendar.state().date.absolute_day)
         self.assertEqual(before,self.dump())

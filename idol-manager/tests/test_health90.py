@@ -20,7 +20,7 @@ class Health90Tests(unittest.TestCase):
     rows=fixture.DevelopmentServiceTests.rows
     dump=fixture.DevelopmentServiceTests.dump
 
-    def birthday(self,day=77):
+    def birthday(self,day=91):
         with closing(self.db.connect()) as c,c:
             c.execute('BEGIN IMMEDIATE');c.execute('UPDATE game_clock SET absolute_day=?',(day,))
             runtime=c.execute('SELECT * FROM development_runtime').fetchone()
@@ -37,13 +37,10 @@ class Health90Tests(unittest.TestCase):
 
     def test_02_backup_migration_clamps_only_health_and_runs_once(self):
         # Reconstruct v14 only in a disposable DB, preserving actual award rows.
-        with closing(self.db.connect()) as c,c:
-            from tests.migration_fixtures import drop_founding
-            drop_founding(c)
-            c.execute('DROP TRIGGER health_range_insert');c.execute('DROP TRIGGER health_range_update')
-            for table in ('annual_turns','annual_pool','annual_sessions','annual_secrets','annual_entries','annual_intakes','annual_runtime','annual_assets','award_outcomes'):c.execute('DROP TABLE IF EXISTS '+table)
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,14)
+        with closing(sqlite3.connect(self.path)) as c,c:
             c.execute("UPDATE idols SET health=100 WHERE person_id='0'")
-            c.execute('PRAGMA user_version=14')
             agency=c.execute('SELECT id FROM agencies LIMIT 1').fetchone()[0]
             c.execute("INSERT INTO season_awards VALUES (1,1,'fixed',184,?,?, '[]',CURRENT_TIMESTAMP)",(agency,agency))
         before=self.dump();old_health=self.rows("SELECT health FROM idols WHERE person_id='0'")
@@ -80,7 +77,7 @@ class Health90Tests(unittest.TestCase):
         with closing(self.db.connect()) as c,c:
             c.execute("UPDATE idols SET health=0 WHERE person_id='0'");c.execute("UPDATE idols SET health=1 WHERE person_id='1'")
         self.birthday();self.assertEqual(self.rows("SELECT health FROM idols WHERE person_id IN ('0','1') ORDER BY person_id"),[(0,),(0,)])
-        self.birthday(294);self.birthday(294)
+        self.birthday(301);self.birthday(301)
         self.assertEqual(self.rows("SELECT health FROM idols WHERE person_id IN ('0','1') ORDER BY person_id"),[(0,),(0,)])
         self.assertEqual(self.rows("SELECT COUNT(*) FROM development_settlements WHERE kind='birthday'"),[(2,)])
 

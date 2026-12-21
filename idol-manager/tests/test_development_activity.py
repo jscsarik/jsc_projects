@@ -28,7 +28,7 @@ class DevelopmentActivityTests(unittest.TestCase):
                 for e in c.execute("SELECT person_id,skill,phase,success FROM special_judgments WHERE round_id=? AND phase IN('main','support')",(r['id'],)):
                     if roles[e['person_id']]=='first_team':
                         expected[e['person_id']]+=1;main[e['person_id']]+=int(e['phase']=='main' and e['success'])
-            facts=activity(c,27,27)
+            facts=activity(c,self.special_day,self.special_day)
             for person,n in expected.items():
                 regular=c.execute('''SELECT COUNT(*) FROM match_events e JOIN scheduled_matches m ON m.id=e.match_id
                     WHERE e.person_id=? AND m.week=4 AND m.weekday=6 AND e.phase IN('main','support')''',(person,)).fetchone()[0]
@@ -36,7 +36,7 @@ class DevelopmentActivityTests(unittest.TestCase):
             self.assertTrue(second_ids)
             self.assertTrue(all(not facts[p]['games'] for p in second_ids if p not in expected))
             saved=[tuple(r) for r in c.execute('SELECT * FROM special_judgments ORDER BY round_id,sequence')]
-            c.execute('UPDATE game_clock SET absolute_day=28');c.commit()
+            c.execute('UPDATE game_clock SET absolute_day=?',(self.special_day+1,));c.commit()
         DevelopmentService(self.db).settle_current()
         with closing(self.db.connect()) as c:self.assertEqual(saved,[tuple(r) for r in c.execute('SELECT * FROM special_judgments ORDER BY round_id,sequence')])
 

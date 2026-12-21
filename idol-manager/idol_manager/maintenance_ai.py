@@ -19,11 +19,12 @@ def run(c):
         c.execute('SAVEPOINT upkeep')
         try:
             members=list(public_people(c,agency=agency));pros=[p for p in members if p['career_status'] in PRO]
-            trainees=[p for p in members if p['career_status']=='trainee' and p['age']>=17]
+            trainees=[p for p in members if p['career_status']=='trainee' and p['age']>=17 and not p.get('debut_wait_reason')]
             team=[sum(p['skills'][i] for p in pros)/max(1,len(pros)) for i in range(8)]
             if trainees:
                 target=max(trainees,key=lambda p:(player_value(p,team),p['id']))
-                spare=[p for p in pros if p['career_status']=='second_team']
+                protected={r[0] for r in c.execute('SELECT person_id FROM midseason_protection WHERE season=? AND agency_id=?',(d.season,agency))}
+                spare=[p for p in pros if p['career_status']=='second_team' and p['id'] not in protected]
                 if len(pros)>=16 and spare:
                     outgoing=min(spare,key=lambda p:(player_value(p,team),p['id']))
                     # A clear public-value improvement is required before paying a penalty.

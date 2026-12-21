@@ -14,6 +14,17 @@ class SpecialProfileTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path=Path(temp)/'profile.sqlite3';fixture.fixture.copy_db(self.template,path)
             db=Database(path);special=SpecialService(db,seed_factory=lambda:1827)
+            # The retained fixture stops at old day 27; the current calendar's
+            # first special Sunday includes the season-preparation week.
+            from idol_manager.calendar_service import CalendarService
+            from idol_manager.match_service import MatchService
+            from unittest.mock import patch
+            calendar=CalendarService(db);matches=MatchService(db,seed_factory=lambda:73)
+            event_info=special.events()[0];due=db.regular_day(event_info['season'],event_info['week'],6)
+            with patch('idol_manager.conditions.injury_probability',return_value=0),patch('idol_manager.match_service.injury_probability',return_value=0):
+                while calendar.state().date.absolute_day<due:
+                    for match in matches.fixtures():matches.play(match.id)
+                    calendar.advance_day(expected_absolute_day=calendar.state().date.absolute_day)
             event=special.events()[0]['id'];special.start(event)
             for stage in ('upper','lower','final'):special.play(next(r['id'] for r in special.state(event)['rounds'] if r['stage']==stage))
             with closing(db.connect()) as c:

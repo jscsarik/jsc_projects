@@ -1,4 +1,4 @@
-import os,tempfile,unittest
+import os,tempfile,unittest,time
 os.environ.setdefault('QT_QPA_PLATFORM','windows')
 from pathlib import Path
 from contextlib import closing
@@ -41,6 +41,12 @@ class CompanyPageTests(unittest.TestCase):
     setUpClass=classmethod(fixture.MarketTests.setUpClass.__func__)
     setUp=fixture.MarketTests.setUp
     rows=fixture.MarketTests.rows;day=fixture.MarketTests.day;dump=fixture.MarketTests.dump
+    def wait_for_fit(self,table):
+        deadline=time.monotonic()+3
+        while time.monotonic()<deadline:
+            visible=[c for c in range(table.model().columnCount()) if not table.isColumnHidden(c)]
+            if not table._uniform_timer.isActive() and sum(table.columnWidth(c) for c in visible)<=table.viewport().width():return
+            QTest.qWait(20)
     def test_related_windows_keep_names_and_fit(self):
         with closing(self.db.connect()) as c,c:c.execute("UPDATE agencies SET name=? WHERE id='sm'",(LONG_NAME,))
         from idol_manager.ui.main_window import MainWindow
@@ -49,6 +55,7 @@ class CompanyPageTests(unittest.TestCase):
         for width,height in ((1700,1000),(1300,900),(900,1600)):
             w.resize(width,height);w.show_matches();w.match_page.tabs.setCurrentIndex(3);QTest.qWait(160)
             table=w.match_page.standings_table
+            self.wait_for_fit(table)
             self.assertTrue(table.isVisible())
             if width>=1300:
                 company=agency_columns(table)[0]
@@ -60,12 +67,14 @@ class CompanyPageTests(unittest.TestCase):
             w.show_draft();QTest.qWait(100)
             for table in (w.draft_page.history_table,w.draft_page.order_table):
                 if table.isVisible():
+                    self.wait_for_fit(table)
                     visible=[c for c in range(table.model().columnCount()) if not table.isColumnHidden(c)]
                     self.assertLessEqual(sum(table.columnWidth(c) for c in visible),table.viewport().width(),
                         (width,table.objectName(),[(table.model().headerData(c,Qt.Orientation.Horizontal),table.columnWidth(c)) for c in visible]))
                     self.assertFalse(table.horizontalScrollBar().isVisible())
             w.show_market();w.market_page.tabs.setCurrentIndex(2);QTest.qWait(100)
             table=w.market_page.trade_table
+            self.wait_for_fit(table)
             visible=[c for c in range(table.columnCount()) if not table.isColumnHidden(c)]
             self.assertLessEqual(sum(table.columnWidth(c) for c in visible),table.viewport().width())
             self.assertFalse(table.horizontalScrollBar().isVisible())

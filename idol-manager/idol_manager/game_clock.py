@@ -16,13 +16,26 @@ WEEKDAY_NAMES=("월요일","화요일","수요일","목요일","금요일","토�
 class SeasonCalendar:
     legacy_seasons:int=0
     offseason_schedule_first:int=1
+    preparation_first:int=1000000
+    preparation_start:int|None=None
+    def original_start(self,season):
+        return min(season-1,self.legacy_seasons)*224+max(0,season-1-self.legacy_seasons)*210
+    def two_week_preparation(self,season):return season>=self.preparation_first
     def start(self,season):
         if type(season) is not int or season<1:raise ValueError('시즌 번호를 확인해 주세요.')
-        return min(season-1,self.legacy_seasons)*224+max(0,season-1-self.legacy_seasons)*210
-    def length(self,season):return 224 if season<=self.legacy_seasons else 210
+        if self.two_week_preparation(season):
+            start=self.original_start(self.preparation_first) if self.preparation_start is None else self.preparation_start
+            return start+(season-self.preparation_first)*210
+        return self.original_start(season)
+    def length(self,season):return self.start(season+1)-self.start(season)
     def season_at(self,day):
+        boundary=self.start(self.preparation_first)
+        if day>=boundary:return self.preparation_first+(day-boundary)//210
         boundary=self.legacy_seasons*224
         return day//224+1 if day<boundary else self.legacy_seasons+(day-boundary)//210+1
+    def regular_start(self,season):return 14 if self.two_week_preparation(season) else 7
+    def maintenance_start(self,season):return self.regular_start(season)+84
+    def postseason_start(self,season):return self.regular_start(season)+175
 
 LEGACY_CALENDAR=SeasonCalendar(1000000)
 
@@ -37,16 +50,25 @@ def calendar_for(connection):
         if 'schedule_first_season' in columns:
             policy=connection.execute('SELECT schedule_first_season FROM offseason_policy WHERE game_id=1').fetchone()
             if policy:first=policy[0]
-    return SeasonCalendar(row[0],first) if row else LEGACY_CALENDAR
+    preparation=1000000;start=None
+    if connection.execute("SELECT 1 FROM sqlite_master WHERE name='preparation_calendar'").fetchone():
+        policy=connection.execute('SELECT first_season,start_day FROM preparation_calendar WHERE game_id=1').fetchone()
+        if policy:preparation,start=policy
+    return SeasonCalendar(row[0],first,preparation,start) if row else LEGACY_CALENDAR
 
 def game_date(connection,day):return GameDate(day,calendar_for(connection))
 def season_start(connection,season):return calendar_for(connection).start(season)
 def season_end(connection,season):return season_start(connection,season+1)
 def regular_day(season,week,weekday=0,*,calendar=SeasonCalendar()):
-    return calendar.start(season)+7+(week-1)*7+(7 if week>=13 else 0)+weekday
+    return calendar.start(season)+calendar.regular_start(season)+(week-1)*7+(7 if week>=13 else 0)+weekday
+
+def postseason_start(connection,season):
+    calendar=calendar_for(connection);return calendar.start(season)+calendar.postseason_start(season)
 def regular_day_for(connection,season,week,weekday=0):return regular_day(season,week,weekday,calendar=calendar_for(connection))
 def contract_expiry(connection,season):
-    return season_start(connection,season)+(208 if calendar_for(connection).length(season)==210 else 210)
+    calendar=calendar_for(connection)
+    if calendar.two_week_preparation(season+1):return calendar.start(season+1)+2
+    return calendar.start(season)+(210 if season<=calendar.legacy_seasons else 208)
 
 @dataclass(frozen=True,order=True)
 class GameDate:
@@ -63,38 +85,53 @@ class GameDate:
     @property
     def compressed(self):return self.season_days==210
     @property
-    def revised_offseason(self):return self.compressed and self.season>=self.calendar.offseason_schedule_first
+    def two_week_preparation(self):return self.calendar.two_week_preparation(self.season)
     @property
-    def intake_open(self):return self.is_offseason and (self.weekday()<=(2 if self.revised_offseason else 1) if self.compressed else self.week<=2)
+    def recruitment_week(self):return self.two_week_preparation and self.season>1 and self.is_preparation and self.week==1
     @property
-    def draft_open(self):return self.is_offseason and (self.weekday()==(2 if self.revised_offseason else 1) if self.compressed else self.week==2)
+    def recruitment_season(self):return self.season-1 if self.two_week_preparation else self.season
     @property
-    def management_open(self):return self.is_offseason and (self.weekday()>=(3 if self.revised_offseason else 2) if self.compressed else self.week==3)
+    def recruitment_period(self):return self.recruitment_week or self.is_offseason
     @property
-    def renewal_open(self):return self.is_offseason and self.weekday()==1 if self.revised_offseason else self.management_open if self.compressed else self.is_offseason and self.week==1
+    def regular_start(self):return self.calendar.regular_start(self.season)
+    @property
+    def maintenance_start(self):return self.calendar.maintenance_start(self.season)
+    @property
+    def postseason_start(self):return self.calendar.postseason_start(self.season)
+    @property
+    def revised_offseason(self):return self.two_week_preparation or (self.compressed and self.season>=self.calendar.offseason_schedule_first)
+    @property
+    def intake_open(self):return self.recruitment_period and (self.weekday()<=(2 if self.revised_offseason else 1) if self.compressed else self.week<=2)
+    @property
+    def draft_open(self):return self.recruitment_period and (self.weekday()==(2 if self.revised_offseason else 1) if self.compressed else self.week==2)
+    @property
+    def management_open(self):return self.recruitment_period and (self.weekday()>=(3 if self.revised_offseason else 2) if self.compressed else self.week==3)
+    @property
+    def renewal_open(self):return self.recruitment_period and self.weekday()==1 if self.revised_offseason else self.management_open if self.compressed else self.is_offseason and self.week==1
     @property
     def debut_open(self):return self.is_maintenance or (self.is_preparation and not self.is_founding) or (self.compressed and (self.management_open or (self.revised_offseason and self.is_offseason and self.weekday()==1)))
     @property
     def overall_week(self):return self.day_in_season//7+1
     @property
-    def is_preparation(self):return self.day_in_season<7
+    def is_preparation(self):return self.day_in_season<self.regular_start
     @property
-    def is_founding(self):return self.season==1 and self.is_preparation
+    def is_founding(self):return self.season==1 and self.day_in_season<7
     @property
-    def is_maintenance(self):return 91<=self.day_in_season<98
+    def is_maintenance(self):return self.maintenance_start<=self.day_in_season<self.maintenance_start+7
     @property
-    def is_regular(self):return 7<=self.day_in_season<91 or 98<=self.day_in_season<182
+    def is_regular(self):return self.regular_start<=self.day_in_season<self.maintenance_start or self.maintenance_start+7<=self.day_in_season<self.postseason_start
     @property
-    def is_postseason(self):return 182<=self.day_in_season<203
+    def is_postseason(self):return self.postseason_start<=self.day_in_season<self.postseason_start+21
     @property
-    def is_offseason(self):return self.day_in_season>=203
+    def is_offseason(self):return not self.two_week_preparation and self.day_in_season>=203
     @property
     def week(self):
         d=self.day_in_season
-        if self.is_preparation or self.is_maintenance:return 1
-        if self.is_postseason:return (d-182)//7+1
+        if self.is_preparation:return d//7+1
+        if self.is_maintenance:return 1
+        if self.is_postseason:return (d-self.postseason_start)//7+1
         if self.is_offseason:return (d-203)//7+1
-        return (d-7)//7+1 if d<91 else (d-98)//7+13
+        return (d-self.regular_start)//7+1 if d<self.maintenance_start else (d-self.maintenance_start-7)//7+13
     def weekday(self):return self.absolute_day%7
     def after(self,days=1):
         if type(days) is not int or days<0:raise ValueError('진행 일수는 0 이상의 정수여야 합니다.')

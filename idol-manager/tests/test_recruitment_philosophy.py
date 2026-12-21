@@ -37,13 +37,13 @@ class PhilosophyTests(unittest.TestCase):
         tables=('abilities','idols','game_clock','agencies','roster_memberships','draft_estimates')
         with closing(self.database.connect()) as c,c:
             before={t:[tuple(r) for r in c.execute('SELECT * FROM '+t)] for t in tables}
-            for table in ('recruitment_specialties','recruitment_philosophies','recruitment_identity'):c.execute('DROP TABLE '+table)
-            c.execute('PRAGMA user_version=22')
+        from tests.migration_fixtures import historical_copy,migrated_rows
+        historical_copy(self.path,self.path,22)
         db=Database(self.path);self.assertTrue(db.last_backup_path.is_file())
         with closing(db.connect()) as c,c:
             self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],SCHEMA_VERSION)
             self.assertEqual(len(ensure(c)),9)
-            for t in tables:self.assertEqual(before[t],[tuple(r) for r in c.execute('SELECT * FROM '+t)])
+            for t in tables:self.assertEqual(migrated_rows(c,t,before[t]),sorted(tuple(r) for r in c.execute('SELECT * FROM '+t)))
         self.assertIsNone(Database(self.path).last_backup_path)
 
     def test_default_founder_policy_uses_only_estimates_and_shared_pick(self):

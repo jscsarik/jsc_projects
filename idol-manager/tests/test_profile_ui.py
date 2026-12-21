@@ -63,6 +63,8 @@ class ProfileUITests(unittest.TestCase):
         self.assertIsNone(self.window.profiles.dialog);self.assertEqual(before,self.dump())
 
     def test_battle_card_and_records_use_frozen_person_ids(self):
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=9')
+        self.service.calendar.ensure_current_schedule()
         fixture_=next(f for f in self.service.matches.fixtures() if f.player_participates)
         result=self.service.matches.play(fixture_.id);self.window.show_matches();page=self.window.match_page
         page.selection=self.service.matches.selection(fixture_.id)
@@ -71,5 +73,20 @@ class ProfileUITests(unittest.TestCase):
         self.assertIsNotNone(self.window.profiles.dialog);person=self.window.profiles.dialog.panels[0].person
         self.assertIn(person,{r['person_id'] for r in result.players});self.window.profiles.dialog.close()
         page.names=self.service.matches.result_names(result.match_id)
-        page._configure_battle(result);card=next(iter(page.battle.cards.values()))
-        card.photo.clicked.emit();self.assertEqual(self.window.profiles.dialog.panels[0].person,card.person['id']);self.assertEqual(before,self.dump())
+        page.selection=self.service.matches.selection(result.match_id)
+        page.watch_again();page.timer.stop();QTest.qWait(60)
+        identity=next(iter(page.battle.cards))
+        # Territory photos are painted actors; activate the actual hit target.
+        stage=page.battle.legacy
+        point=stage._portrait_rect(identity,stage.layout_rects[identity],None).center()
+        self.assertTrue(stage.isVisible())
+        self.assertEqual(stage._hit(point),identity)
+        self.assertTrue(stage.isEnabled())
+        self.assertTrue(stage.rect().contains(point.toPoint()),(stage.size(),point))
+        from PySide6.QtTest import QSignalSpy
+        legacy_signal=QSignalSpy(stage.profile_requested);forwarded=QSignalSpy(page.battle.profile_requested)
+        QTest.mouseClick(stage,Qt.MouseButton.LeftButton,pos=point.toPoint());self.app.processEvents()
+        self.assertEqual(legacy_signal.count(),1)
+        self.assertEqual(forwarded.count(),1)
+        self.assertEqual(self.warnings,[])
+        self.assertEqual(self.window.profiles.dialog.panels[0].person,identity);self.assertEqual(before,self.dump())

@@ -47,19 +47,19 @@ def intake(c,root,*,rescan=True,user_asset_dir=None,candidate_provider=None):
     initialize_annual(c);day=current_game_date(c)
     if day is None or day.is_founding:return None
     runtime=c.execute('SELECT first_season FROM annual_runtime').fetchone()
-    if not day or not runtime or day.season<runtime[0] or not day.intake_open:return None
-    event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.season,)).fetchone()
+    if not day or not runtime or day.recruitment_season<runtime[0] or not day.intake_open:return None
+    event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.recruitment_season,)).fetchone()
     if event and event['status']=='completed':return dict(event)
     if event is None:
-        c.execute("INSERT INTO annual_intakes VALUES (?,1,'shortage',?,0,NULL,'')",(day.season,str(secrets.randbits(128))))
-        event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.season,)).fetchone()
+        c.execute("INSERT INTO annual_intakes VALUES (?,1,'shortage',?,0,NULL,'')",(day.recruitment_season,str(secrets.randbits(128))))
+        event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.recruitment_season,)).fetchone()
     from .virtual_world import is_virtual_world
     if candidate_provider is None and is_virtual_world(c):
         from .fictional_identity import annual_virtual_candidates
         candidate_provider=annual_virtual_candidates
     # Explicit opt-in provider for a later photo-free identity rollout. Existing
     # UI/calendar callers keep the photo scanner and all game rules unchanged.
-    assets=(candidate_provider(c,day.season,event['seed']) if candidate_provider is not None else
+    assets=(candidate_provider(c,day.recruitment_season,event['seed']) if candidate_provider is not None else
             scan_assets(c,root,user_asset_dir) if rescan else
             {r[0]:r[1] for r in c.execute('SELECT person_id,digest FROM annual_assets')})
     # Any sign of previous exposure, employment, retirement or a contract excludes the ID.
@@ -75,8 +75,8 @@ def intake(c,root,*,rescan=True,user_asset_dir=None,candidate_provider=None):
         if identity in excluded or digest in unique:continue
         unique.add(digest);pool.append(identity)
     if len(pool)<70:
-        c.execute('UPDATE annual_intakes SET available=?,issue=? WHERE season=?',(len(pool),f'미등장 사진 {len(pool)}명 · 70명까지 {70-len(pool)}명 부족합니다. 서로 다른 사진을 추가하고 다시 스캔해 주세요.',day.season))
-        return dict(c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.season,)).fetchone())
+        c.execute('UPDATE annual_intakes SET available=?,issue=? WHERE season=?',(len(pool),f'미등장 사진 {len(pool)}명 · 70명까지 {70-len(pool)}명 부족합니다. 서로 다른 사진을 추가하고 다시 스캔해 주세요.',day.recruitment_season))
+        return dict(c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.recruitment_season,)).fetchone())
     seed=event['seed'];picked=random.Random(seed_for(seed,'identities')).sample(pool,70)
     settings=load_settings(Path(root)/'config/generation.json' if (Path(root)/'config/generation.json').is_file() else None)
     settings=deepcopy(settings);adult=settings['age_rules']['initial_draft']
@@ -102,11 +102,11 @@ def intake(c,root,*,rescan=True,user_asset_dir=None,candidate_provider=None):
         c.execute('''INSERT INTO player_conditions(person_id,squad,squad_since,history_known_since) VALUES (?,'unassigned',?,?)
             ON CONFLICT(person_id) DO UPDATE SET history_known_since=excluded.history_known_since,squad_since=excluded.squad_since''',
             (identity,day.absolute_day,day.absolute_day))
-        c.execute('INSERT INTO annual_entries VALUES (?,?,?,?,?)',(identity,day.season,day.season+1,day.absolute_day,attributes['age']))
+        c.execute('INSERT INTO annual_entries VALUES (?,?,?,?,?)',(identity,day.recruitment_season,day.recruitment_season+1,day.absolute_day,attributes['age']))
     eligible=sorted(p for p in picked if ages[p]<=21)
     for identity in random.Random(seed_for(seed,'special')).sample(eligible,2):c.execute('INSERT INTO annual_secrets VALUES (?,1)',(identity,))
-    c.execute("UPDATE annual_intakes SET status='completed',available=?,appeared_day=?,issue='' WHERE season=?",(len(pool),day.absolute_day,day.season))
-    return dict(c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.season,)).fetchone())
+    c.execute("UPDATE annual_intakes SET status='completed',available=?,appeared_day=?,issue='' WHERE season=?",(len(pool),day.absolute_day,day.recruitment_season))
+    return dict(c.execute('SELECT * FROM annual_intakes WHERE season=?',(day.recruitment_season,)).fetchone())
 
 
 def intake_issue(c,season):

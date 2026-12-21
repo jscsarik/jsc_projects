@@ -32,6 +32,11 @@ def main(destination=None):
         db=Database(Path(folder)/'simulation.sqlite3')
         people=tuple(Person(f'sim-{i}',f'가상 선수{i}',f'가상 선수{i}',f'missing/{i}.png') for i in range(310))
         db.create_game(people,load_settings(),random.Random(55))
+        from tests.game_fixtures import legacy_save
+        legacy_save(db)
+        with closing(db.connect()) as c,c:c.execute("UPDATE game_clock SET absolute_day=7")
+        # Retain the pre-unified-roster policy in this historical regression fixture.
+        with closing(db.connect()) as c,c:c.execute('UPDATE postseason_policy SET adopted_day=1000000')
         draft=DraftEngine(db);DraftSession(draft).select_agency('ador');draft.start(rng=random.Random(6))
         for number,p in enumerate(draft.available_candidates()[:160],1):draft.pick(draft.state().next_turn.agency_id,p.id,expected_pick_number=number)
         from idol_manager.market_service import MarketService
@@ -45,7 +50,8 @@ def main(destination=None):
         for role in ('first_team','second_team'):
             state=squads.snapshot();squads.set_leader(role,next(m.id for m in state.members if m.squad==role),expected_revision=state.revision)
         calendar=CalendarService(db,rng=random.Random(88))
-        for day in range(-7,0):calendar.advance_day(expected_absolute_day=day)
+        from idol_manager.game_clock import game_date
+        with closing(db.connect()) as c:regular_end=game_date(c,7).postseason_start
         calendar.ensure_current_schedule()
         seeds=count(20261028);special_seeds=count(1827)
         matches=MatchService(db,seed_factory=lambda:next(seeds));specials=SpecialService(db,seed_factory=lambda:next(special_seeds))
@@ -55,7 +61,7 @@ def main(destination=None):
             schedule=digest(c,'SELECT id,season,week,weekday,day_order,match_order,content_id,content_name,main_abilities_json,participants_min,participants_max FROM scheduled_matches ORDER BY id')
             special_schedule=digest(c,'SELECT id,season,week,weekday,event_type FROM special_events ORDER BY id')
         special_log=[];requeries=0
-        while calendar.state().date.absolute_day<168:
+        while calendar.state().date.absolute_day<regular_end:
             day=calendar.state().date
             if day.weekday()==0:
                 for squad in ('first_team','second_team'):
@@ -85,6 +91,11 @@ def main(destination=None):
                     assert c.execute('PRAGMA foreign_key_check').fetchall()==[]
                 special_log.append({'week':event['week'],'type':event['event_type'],'status':specials.state(event['id'])['status']})
                 print(f"Special week {event['week']} completed",flush=True)
+            if day.is_maintenance and day.weekday()==6:
+                from idol_manager.midseason_market import MidseasonMarket
+                snapshot=squads.snapshot()
+                ids=tuple(p.id for p in snapshot.members if p.squad=='first_team')[:5]
+                MidseasonMarket(db).form(ids,expected_revision=snapshot.revision)
             calendar.advance_day(expected_absolute_day=day.absolute_day)
         with closing(db.connect()) as c:
             assert c.execute("SELECT COUNT(*) FROM scheduled_matches WHERE status='completed'").fetchone()[0]==585

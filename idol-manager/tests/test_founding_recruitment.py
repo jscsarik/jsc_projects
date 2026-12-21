@@ -21,6 +21,8 @@ class FoundingTests(unittest.TestCase):
         cls.temp=tempfile.TemporaryDirectory();cls.addClassCleanup(cls.temp.cleanup)
         cls.base=Path(cls.temp.name)/'base.sqlite3';db=Database(cls.base)
         db.create_game(tuple(Person(f'p{i}',f'후보{i}',f'후보{i}',f'missing/{i}.png') for i in range(310)),load_settings(),random.Random(12),founding_protocol=getattr(cls,'protocol',1))
+        if getattr(cls,'protocol',1)==1:
+            with closing(db.connect()) as c,c:c.execute('DELETE FROM preparation_calendar')
         e=DraftEngine(db);DraftSession(e).select_agency('ador');e.start(rng=random.Random(2))
         for n in range(160):e.pick(e.state().next_turn.agency_id,e.available_candidates()[0].id,expected_pick_number=n+1)
     def setUp(self):
@@ -37,20 +39,20 @@ class FoundingTests(unittest.TestCase):
         for n in self.market.negotiations('ador'):
             if n['status']=='open':
                 p=next(p for p in self.market.public_people() if p['id']==n['person_id'])
-                self.market.offer(n['id'],p['market']*11//10,1,request_id='test:'+n['id'])
+                self.market.offer(n['id'],n['fixed_annual'],1,request_id='test:'+n['id'])
         self.squads.confirm_initial(tuple(m.id for m in self.squads.snapshot().members[:5]))
         for role in ('first_team','second_team'):
             state=self.squads.snapshot();self.squads.set_leader(role,next(m.id for m in state.members if m.squad==role),expected_revision=state.revision)
     def close(self,policy=lambda candidates,rng:()):
         with closing(self.db.connect()) as c,c:
-            c.execute('BEGIN IMMEDIATE');return finalize(c,-7,policy=policy)
+            c.execute('BEGIN IMMEDIATE');return finalize(c,0,policy=policy)
     def test_new_clock_7_days_and_season_unchanged(self):
-        self.assertEqual(self.calendar.state().date,GameDate(-7));self.assertEqual(DAYS_PER_SEASON,217)
+        self.assertEqual(self.calendar.state().date,GameDate(0));self.assertEqual(DAYS_PER_SEASON,210)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM scheduled_matches')[0][0],0)
-        self.assertEqual(len(self.recruitment.candidates()),40)
+        self.assertEqual(len(self.recruitment.candidates()),self.rows('SELECT COUNT(*) FROM initial_draft_undrafted d JOIN idols i ON i.person_id=d.person_id WHERE i.age BETWEEN 14 AND 25')[0][0])
     def test_unfinished_contract_gate_no_changes(self):
         before=self.dump()
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=-7)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=0)
         self.assertEqual(before,self.dump())
     def test_top3_contracts_fixed13_and_ai9(self):
         self.assertEqual(self.rows("SELECT COUNT(*) FROM founding_contracts WHERE status='pending'")[0][0],3)
@@ -59,16 +61,16 @@ class FoundingTests(unittest.TestCase):
         self.assertEqual(self.rows("SELECT COUNT(*) FROM finance_contracts WHERE annual_krw=30000000 AND person_id IN (SELECT k.person_id FROM draft_picks k JOIN draft_turns t USING(pick_number) WHERE t.round_number>=4)")[0][0],130)
     def test_ready_then_7days_no_growth_payroll_and_regular_schedule(self):
         self.ready();protected=self.rows('SELECT * FROM abilities ORDER BY person_id,skill');picks=self.rows('SELECT * FROM draft_picks ORDER BY pick_number')
-        for day in range(-7,0):self.assertEqual(self.calendar.advance_day(expected_absolute_day=day),GameDate(day+1))
+        for day in range(0,7):self.assertEqual(self.calendar.advance_day(expected_absolute_day=day),GameDate(day+1))
         self.assertEqual(self.rows('SELECT COUNT(*) FROM scheduled_matches')[0][0],585)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM special_events')[0][0],6)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM development_settlements')[0][0],0)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM finance_payroll')[0][0],0)
         self.assertEqual(protected,self.rows('SELECT * FROM abilities ORDER BY person_id,skill'))
         self.assertEqual(picks,self.rows('SELECT * FROM draft_picks ORDER BY pick_number'))
-        self.assertEqual(CalendarService(Database(self.path),root=ROOT).state().date,GameDate(0))
+        self.assertEqual(CalendarService(Database(self.path),root=ROOT).state().date,GameDate(7))
     def test_monday_only_after_preparation(self):
-        self.ready();self.calendar.advance_day(expected_absolute_day=-7)
+        self.ready();self.calendar.advance_day(expected_absolute_day=0)
         state=self.squads.snapshot()
         with self.assertRaises(SquadError):self.squads.set_leader('first_team',next(m.id for m in state.members if m.squad=='first_team'),expected_revision=state.revision)
         with self.assertRaises(RecruitmentError):self.recruitment.apply('ador',())
@@ -94,13 +96,13 @@ class FoundingTests(unittest.TestCase):
         self.assertIn(results[0]['winner'],('ador','jyp','yg'));before=self.dump()
         self.assertEqual(results,self.close());self.assertEqual(before,self.dump())
         with self.assertRaises(RecruitmentError):self.recruitment.apply('ador',[])
-        self.assertEqual(results,RecruitmentService(Database(self.path)).results('ador',-7))
+        self.assertEqual(results,RecruitmentService(Database(self.path)).results('ador',0))
     def test_ai_all9_max2_no_potential_reads(self):
         original=self.db.connect
         def connect():
             c=original();c.set_authorizer(lambda a,t,col,*_:sqlite3.SQLITE_DENY if a==sqlite3.SQLITE_READ and (col in ('potential','archetype') or t=='annual_secrets') else sqlite3.SQLITE_OK);return c
         with patch.object(self.db,'connect',side_effect=connect):
-            with closing(self.db.connect()) as c,c:c.execute('BEGIN IMMEDIATE');finalize(c,-7)
+            with closing(self.db.connect()) as c,c:c.execute('BEGIN IMMEDIATE');finalize(c,0)
         self.assertEqual(self.rows('SELECT COUNT(*) FROM trainee_sheets')[0][0],10)
         self.assertTrue(all(n<=2 for _,n in self.rows('SELECT agency_id,COUNT(*) FROM trainee_applications GROUP BY agency_id')))
     def test_changed_owner_conflict_consumes_application(self):
@@ -115,7 +117,7 @@ class FoundingTests(unittest.TestCase):
         self.assertEqual(before,self.dump())
     def test_revision_conflict_rollback(self):
         self.ready();self.recruitment.apply('ador',());before=self.dump()
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=-7,expected_trainee_revision=0)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=0,expected_trainee_revision=0)
         self.assertEqual(before,self.dump())
     def test_concurrent_finalize_only_once(self):
         self.recruitment.apply('ador',[self.recruitment.candidates()[0].id])
@@ -123,16 +125,16 @@ class FoundingTests(unittest.TestCase):
         self.assertEqual(results[0],results[1]);self.assertEqual(self.rows('SELECT COUNT(*) FROM trainee_results')[0][0],1)
     def test_legacy_no_retroactive_phase(self):
         with closing(self.db.connect()) as c,c:c.execute('DELETE FROM founding_setup')
-        self.assertFalse(self.calendar.state().date.is_founding)
-    def test_failed_top_contract_direct_fa_replacement(self):
+        before=self.dump();self.calendar.state()
+        self.assertEqual(self.rows('SELECT * FROM founding_setup'),[])
+        self.assertEqual(before,self.dump())
+    def test_top_round_guaranteed_contract_cannot_be_abandoned(self):
         n=next(n for n in self.market.negotiations('ador') if n['status']=='open')
-        self.market.abandon(n['id'],'ador')
-        self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(n['person_id'],))[0][0],None)
-        person=self.recruitment.candidates()[0].id
-        identity=self.market.start_negotiation('ador',person,'fa')
-        p=next(p for p in self.market.public_people() if p['id']==person)
-        self.market.offer(identity,p['market']*11//10,1,request_id='replacement')
-        self.ready();self.assertEqual(self.calendar.state().advance_block_reason,'')
+        before=self.dump()
+        with self.assertRaises(ValueError):self.market.abandon(n['id'],'ador')
+        self.assertEqual(before,self.dump());self.ready()
+        self.assertEqual(self.calendar.state().advance_block_reason,'')
+
     def test_auction_during_preparation_blocked(self):
         with self.assertRaises(ValueError):self.market.bid('ador',self.recruitment.candidates()[0].id,30000000,1,request_id='bid')
 
@@ -140,15 +142,16 @@ class FoundingTests(unittest.TestCase):
         person=self.recruitment.candidates()[0].id;self.recruitment.apply('jyp',[person])
         self.assertEqual(self.recruitment.state('jyp')['targets'],[])
         self.close();self.assertEqual(self.recruitment.state('jyp')['targets'][0]['person_id'],person)
-    def test_three_failed_offers_release_only_that_player(self):
-        self.market.seed_factory=lambda:0
+    def test_top_round_low_offers_never_change_contract_or_release_person(self):
         n=next(n for n in self.market.negotiations('ador') if n['status']=='open')
-        before=self.rows('SELECT * FROM abilities ORDER BY person_id,skill')
+        before=self.dump()
         for i,amount in enumerate((10000,20000,30000)):
-            result=self.market.offer(n['id'],amount,1,request_id='failed:'+str(i));self.assertFalse(result['accepted'])
-        self.assertEqual(self.rows('SELECT career_status FROM roster_memberships WHERE person_id=?',(n['person_id'],))[0][0],'fa')
-        self.assertEqual(before,self.rows('SELECT * FROM abilities ORDER BY person_id,skill'))
-        self.assertNotIn(n['person_id'],{p.id for p in self.recruitment.candidates()})
+            with self.assertRaises(ValueError):self.market.offer(n['id'],amount,1,request_id='invalid:'+str(i))
+            self.assertEqual(before,self.dump())
+        accepted=self.market.offer(n['id'],n['fixed_annual'],1,request_id='guaranteed')
+        self.assertTrue(accepted['accepted']);self.assertEqual(accepted['probability'],1)
+        self.assertEqual(self.rows('SELECT agency_id FROM roster_memberships WHERE person_id=?',(n['person_id'],))[0][0],'ador')
+
     def test_unlimited_owned_trainees_with_weekly_two_limit(self):
         from idol_manager.market_service import _new_contract
         ids=[p.id for p in self.recruitment.candidates()[:8]]
@@ -158,13 +161,8 @@ class FoundingTests(unittest.TestCase):
         self.recruitment.apply('ador',ids[6:]);self.close()
         self.assertEqual(self.rows("SELECT COUNT(*) FROM roster_memberships WHERE agency_id='ador' AND career_status='trainee'")[0][0],8)
     def test_v17_backup_migration_preserves_every_old_row_and_no_prep(self):
-        from tests.migration_fixtures import drop_founding
-        with closing(self.db.connect()) as c,c:
-            # Reconstruct an old-schema copy only; no production save is opened.
-            trigger=c.execute("SELECT sql FROM sqlite_master WHERE name='finance_pro_debut'").fetchone()[0]
-            c.execute('DROP TRIGGER finance_pro_debut');drop_founding(c)
-            trigger=trigger.replace("AND NOT EXISTS(SELECT 1 FROM founding_setup WHERE game_id=1 AND status IN ('pending','active'))",'')
-            c.execute(trigger);c.execute('PRAGMA user_version=17')
+        from tests.migration_fixtures import historical_copy,assert_preserved
+        historical_copy(self.path,self.path,17)
         with closing(self.db.connect()) as c:
             tables=[r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")]
             before={t:[tuple(r) for r in c.execute('SELECT * FROM "'+t+'"')] for t in tables}
@@ -174,7 +172,7 @@ class FoundingTests(unittest.TestCase):
             self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],SCHEMA_VERSION)
             self.assertEqual(c.execute('SELECT COUNT(*) FROM founding_setup').fetchone()[0],0)
             self.assertEqual(c.execute('PRAGMA integrity_check').fetchone()[0],'ok')
-            for t,rows in before.items():self.assertEqual(rows,[tuple(r) for r in c.execute('SELECT * FROM "'+t+'"')],t)
+            assert_preserved(self,upgraded.last_backup_path,upgraded)
         with closing(sqlite3.connect(upgraded.last_backup_path)) as c:self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],17)
 
     def test_zero_applications_close_with_no_awards_and_no_reroll(self):
@@ -193,7 +191,7 @@ class FoundingTests(unittest.TestCase):
         api=RecruitmentService(other)
         for agency in ('yg','jyp','ador'):api.apply(agency,[person])
         with closing(other.connect()) as c,c:
-            c.execute('BEGIN IMMEDIATE');opposite=finalize(c,-7,policy=lambda candidates,rng:())
+            c.execute('BEGIN IMMEDIATE');opposite=finalize(c,0,policy=lambda candidates,rng:())
         self.assertEqual(results,opposite)
     def test_professional_retired_and_open_negotiation_excluded(self):
         ids=[p.id for p in self.recruitment.candidates()[:3]]
@@ -223,10 +221,10 @@ class FoundingUITests(unittest.TestCase):
         from PySide6.QtWidgets import QMessageBox,QPushButton
         from PySide6.QtTest import QTest
         from PySide6.QtCore import Qt
-        self.assertIn('창단 준비 · 월요일',self.window.game_date_label.text())
+        self.assertIn('창단 준비 1주차 · 월요일',self.window.game_date_label.text())
         self.window.show_market();page=self.window.market_page
         page.tabs.setCurrentIndex(5);self.app.processEvents()
-        self.assertEqual(page.trainee_table.rowCount(),40)
+        self.assertEqual(page.trainee_table.rowCount(),len(self.service.recruitment.candidates()))
         page.trainee_table.setCurrentCell(0,2)
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes),patch.object(QMessageBox,'information'):
             button=next(b for b in page.findChildren(QPushButton) if b.text()=='이번 회차 신청 추가')
@@ -251,7 +249,7 @@ class FoundingUITests(unittest.TestCase):
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.No):self.window.advance_day()
         self.assertEqual(before,FoundingTests.dump(self))
         with patch.object(QMessageBox,'question',return_value=QMessageBox.StandardButton.Yes):self.window.advance_day()
-        self.assertEqual(self.service.calendar.state().date,GameDate(-6))
+        self.assertEqual(self.service.calendar.state().date,GameDate(1))
         self.assertTrue(self.service.recruitment.state('ador')['closed'])
         self.assertIn('화요일',self.window.game_date_label.text())
     rows=FoundingTests.rows

@@ -89,7 +89,7 @@ class CoreTests(unittest.TestCase):
         self.assertNotEqual(self.database.public_roster(), before)
 
     def test_small_missing_empty_and_newly_added_assets(self):
-        service = GameService(self.root)
+        service = GameService(self.root,creation_mode="photo")
         self.assertEqual(service.scan.image_count, 0)
         with self.assertRaises(ValueError):
             service.new_game()
@@ -100,7 +100,7 @@ class CoreTests(unittest.TestCase):
         before = service.database.public_roster()
         (self.photos / "새 인물.webp").write_bytes(b"new")
         (self.photos / "가원.png").unlink()
-        reopened = GameService(self.root)
+        reopened = GameService(self.root,creation_mode="photo")
         self.assertEqual(reopened.database.public_roster(), before)
         # New photos enter the next new game; missing portraits do not erase saved people.
         reopened.new_game()

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 os.environ.setdefault('QT_QPA_PLATFORM','offscreen')
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt,QCoreApplication,QEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication,QMessageBox
 
@@ -34,13 +34,18 @@ class SpecialUITests(unittest.TestCase):
         self.root=Path(self.temp.name);self.path=self.root/'copy.sqlite3'
         fixture.fixture.copy_db(self.template,self.path)
 
+    def dispose_window(self,window):
+        window.close();window.deleteLater()
+        QCoreApplication.sendPostedEvents(None,QEvent.Type.DeferredDelete)
+        self.app.processEvents()
+
     def open(self):
         self.service=GameService(self.root,self.path);self.service.specials.seed_factory=lambda:1827
         for category in ('default','battle'):
             folder=self.root/'assets/audio/bgm'/category;folder.mkdir(parents=True,exist_ok=True)
             (folder/f'{category}.mp3').write_bytes(b'fake audio')
         self.manager=BgmManager(self.root,self.root/'bgm.json',backend_factory=FakeAudio,transition_ms=0,fade_ms=0)
-        self.window=MainWindow(self.service,bgm=self.manager);self.addCleanup(self.window.close)
+        self.window=MainWindow(self.service,bgm=self.manager);self.addCleanup(SpecialUITests.dispose_window,self,self.window)
         self.window.show();QTest.mouseClick(self.window.special_menu,Qt.MouseButton.LeftButton)
         self.page=self.window.special_page
         self.wait(lambda:self.manager.current_track is not None)
@@ -95,7 +100,7 @@ class SpecialUITests(unittest.TestCase):
         self.assertEqual(self.page.standings_table.rowCount(),10)
         self.assertEqual(self.page.summary_table.rowCount(),10)
         __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
-        self.assertEqual(self.service.calendar.state().date.absolute_day,28)
+        self.assertEqual(self.service.calendar.state().date.absolute_day,35)
         self.assertEqual(self.page.event_state['status'],'completed')
 
     def test_replay_skip_same_database_and_real_bgm_view_state(self):
@@ -135,18 +140,22 @@ class SpecialUITests(unittest.TestCase):
         self.assertNotIn(person,self.page.selected_ids())
 
     def test_unfinished_blocks_date_storage_failure_message_and_resume(self):
-        self.open();self.start_event();before=self.dump()
+        self.open();self.start_event();self.window.refresh_calendar();before_day=self.service.calendar.state().date
+        own_before=next(r for r in self.page.event_state['rounds'] if 'ador' in r['agencies'])
         with patch.object(QMessageBox,'warning') as warning:
             __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
+            self.wait(lambda:warning.called)
             self.assertIn('특별전',warning.call_args.args[2])
-        self.assertEqual(before,self.dump())
-        self.select('upper');self.choose()
+        self.assertEqual(before_day,self.service.calendar.state().date)
+        own_after=next(r for r in self.service.specials.state(self.page.event_combo.currentData())['rounds'] if r['id']==own_before['id'])
+        self.assertEqual(own_before,own_after)
+        self.select(own_before['stage']);self.choose();self.assertTrue(self.page.start_button.isEnabled())
         with patch('idol_manager.special_service.SpecialService._store',side_effect=sqlite3.OperationalError('injected')),patch.object(QMessageBox,'warning') as warning:
             QTest.mouseClick(self.page.start_button,Qt.MouseButton.LeftButton);self.wait(lambda:self.page.job is None)
             self.assertTrue(warning.called)
         self.assertFalse(self.page.replaying)
-        self.assertEqual(self.service.specials.state(self.page.event_combo.currentData())['rounds'][0]['status'],'prepared')
-        self.play('upper')
+        self.assertEqual(next(r for r in self.service.specials.state(self.page.event_combo.currentData())['rounds'] if r['id']==own_before['id'])['status'],'prepared')
+        self.play(own_before['stage'])
 
     def test_restart_after_group_and_mid_replay_resumes_from_stored_results(self):
         self.open();self.start_event();result=self.play('upper',skip=False);before=self.dump()

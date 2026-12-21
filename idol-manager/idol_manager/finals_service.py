@@ -1,5 +1,5 @@
 from .game_clock import game_date,regular_day_for,season_start,season_end
-from .game_clock import regular_day
+from .game_clock import regular_day,postseason_start
 """Final ranking and best-of-three playoffs, isolated from regular statistics."""
 from collections import Counter
 from contextlib import closing
@@ -86,7 +86,7 @@ class FinalsService:
         groups={}
         for row in table:groups.setdefault(row['points'],[]).append(row['agency_id'])
         for i,agencies in enumerate(groups.values(),1):
-            if len(agencies)>1:FinalsService._new_contest(c,season,'tie',i,1,season_start(c,season)+182,agencies)
+            if len(agencies)>1:FinalsService._new_contest(c,season,'tie',i,1,postseason_start(c,season),agencies)
         FinalsService._seed(c,season)
 
     @staticmethod
@@ -110,7 +110,7 @@ class FinalsService:
     @staticmethod
     def _series(c,season,round_number,a,b):
         c.execute('INSERT INTO final_series VALUES (?,?,?,?,NULL)',(season,round_number,a,b))
-        for game in (1,2):FinalsService._new_contest(c,season,'post',round_number,game,season_start(c,season)+182+(round_number-1)*7+game+1,(a,b))
+        for game in (1,2):FinalsService._new_contest(c,season,'post',round_number,game,postseason_start(c,season)+(round_number-1)*7+game+1,(a,b))
 
     def rows(self,*,today_only=True,season=None):
         with closing(self.database.connect()) as c:
@@ -316,7 +316,7 @@ class FinalsService:
         if series['winner_id']:
             return
         if wins[winner]<2:
-            if row['game_number']==2:FinalsService._new_contest(c,season,'post',round_number,3,season_start(c,season)+182+(round_number-1)*7+4,(series['agency_a'],series['agency_b']))
+            if row['game_number']==2:FinalsService._new_contest(c,season,'post',round_number,3,postseason_start(c,season)+(round_number-1)*7+4,(series['agency_a'],series['agency_b']))
             return
         c.execute('UPDATE final_series SET winner_id=? WHERE season=? AND round_number=?',(winner,season,round_number))
         if round_number<3:

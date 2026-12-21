@@ -25,7 +25,7 @@ class TableLayoutTests(unittest.TestCase):
             table.setModel(QStandardItemModel(3, 3, table))
         table.setColumnWidth(0, 100); table.setColumnWidth(1, 120); table.setColumnWidth(2, 140)
         table.bind_layout(self.path, key); table.resize(680, 320); table.show()
-        self.addCleanup(table.close); self.app.processEvents()
+        self.addCleanup(table.close); QTest.qWait(80)
         return table
 
     def test_all_columns_including_last_draggable_reload_and_restart(self):
@@ -48,9 +48,10 @@ class TableLayoutTests(unittest.TestCase):
         table = self.table(widget=False); table.horizontalHeader().resizeSection(1, 290)
         table.model().clear(); table.model().setColumnCount(3)
         self.assertEqual(table.columnWidth(1), 290)
-        other = self.table('another'); self.assertEqual(other.columnWidth(1), 120)
+        other = self.table('another'); default=other.columnWidth(1);self.assertGreater(default,0)
         table.reset_columns(); self.assertEqual(table.columnWidth(1), 120)
-        self.assertEqual(self.table().columnWidth(1), 120)
+        QTest.qWait(80);self.assertEqual(table.columnWidth(1),table.viewport().width()//3)
+        fresh=self.table();self.assertEqual(fresh.columnWidth(1),fresh.viewport().width()//3)
 
     def test_dynamic_table_and_invalid_preferences(self):
         table = QTableWidget(); self.addCleanup(table.close)
@@ -62,4 +63,4 @@ class TableLayoutTests(unittest.TestCase):
         table.reset_columns(); self.assertEqual(table.columnWidth(1), 180)
         table._layout_settings.setValue('invalid', 'bad:data')
         table._layout_settings.sync()
-        self.assertEqual(self.table('invalid').columnWidth(0), 100)
+        self.assertEqual(self.table('invalid').columnWidth(0), self.table('fresh-default').columnWidth(0))

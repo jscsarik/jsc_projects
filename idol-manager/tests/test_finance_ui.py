@@ -44,8 +44,22 @@ class FinanceUITests(unittest.TestCase):
         self.assertEqual(table.columnWidth(1),160)
         self.assertEqual(before,self.dump())
 
+    def test_itemized_expenses_show_periods_without_total_and_do_not_write(self):
+        before=self.dump();self.page.reload()
+        table=self.page.expense_table
+        self.assertEqual(table.rowCount(),9)
+        rows={table.item(i,0).text():[table.item(i,j).text() for j in range(4)] for i in range(table.rowCount())}
+        self.assertEqual(rows['프로 급여'][1],'48,000')
+        self.assertEqual(rows['프로 급여'][2],'연봉 기준')
+        self.assertIn('11명',rows['2군 기본 훈련비'][3])
+        self.assertIn('선택 시',rows['2군 집중 훈련비'][2])
+        self.assertEqual(rows['추가 영입·방출·연습생 해지'][1],'미정')
+        self.assertNotIn('시즌 마감 예상 순자금',self.page.summary.text())
+        self.assertEqual(self.page.forecast_table.columnCount(),4)
+        self.assertEqual(before,self.dump())
+
     def test_profile_contract_and_payroll_are_saved_reads_only(self):
         person=self.rows("SELECT person_id FROM roster_memberships WHERE agency_id='ador' AND career_status='first_team' LIMIT 1")[0][0]
         before=self.dump();self.window.profiles.open(person);panel=self.window.profiles.dialog.panels[0];panel.tabs.setCurrentIndex(5)
-        self.assertIn('3,000만원',panel.contract_label.text());self.assertIn('계약',panel.contract_label.text())
+        self.assertIn('30,000,000원',panel.contract_label.text());self.assertIn('계약',panel.contract_label.text())
         self.window.profiles.dialog.close();self.assertEqual(before,self.dump())

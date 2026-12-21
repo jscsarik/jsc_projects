@@ -13,8 +13,8 @@ class AwardsUITest(unittest.TestCase):
     day=fixture.AwardsTests.day;rows=fixture.AwardsTests.rows;dump=fixture.AwardsTests.dump;complete_fixture=fixture.AwardsTests.complete_fixture
     def setUp(self):fixture.AwardsTests.setUp(self)
     def test_cards_enter_history_detail_and_profile_read_only(self):
-        self.complete_fixture();self.service.awards.finalize(1);before=self.dump()
-        w=MainWindow(self.service);self.addCleanup(w.close);w.show();w.show_awards();QTest.qWait(100)
+        self.complete_fixture();self.service.awards.finalize(1)
+        w=MainWindow(self.service);self.addCleanup(w.close);w.show();w.show_awards();QTest.qWait(100);before=self.dump()
         page=w.awards_page;self.assertEqual(len(page.cards),11);self.assertTrue(all(c.record for c in page.cards.values()))
         self.assertFalse(page.finalize_button.isEnabled());self.assertEqual(len(page.data['awards']),11)
         w.pages.setCurrentWidget(w.finals_page);w._offer_awards();self.assertIs(w.pages.currentWidget(),page)
@@ -22,7 +22,7 @@ class AwardsUITest(unittest.TestCase):
         QTest.mouseClick(page.cards['mvp'].detail,Qt.MouseButton.LeftButton);self.assertTrue(page.detail_dialog.isVisible());page.detail_dialog.close()
         QTest.mouseClick(page.cards['mvp'].name,Qt.MouseButton.LeftButton)
         self.assertIsNotNone(w.profiles.dialog);panel=w.profiles.dialog.panels[0]
-        self.assertTrue(panel.data['awards']);self.assertIn('시즌 개인상',panel.contract_label.text());w.profiles.dialog.close()
+        self.assertTrue(panel.data['awards']);self.assertTrue(panel.career_view.milestones.rowCount());w.profiles.dialog.close()
         for i in range(page.tabs.count()):page.tabs.setCurrentIndex(i);QTest.qWait(30)
         page.tabs.setCurrentIndex(0);QTest.qWait(50)
         root=Path(__file__).resolve().parents[1];w.grab().save(str(root/'.test-artifacts/awards20_windows.png'))

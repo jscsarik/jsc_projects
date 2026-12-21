@@ -11,9 +11,10 @@ def initialize_rng(c,seed=None):
         c.execute('INSERT INTO trainee_rng VALUES (1,?)',(json.dumps(rng.getstate()),))
 def tuples(value):return tuple(map(tuples,value)) if isinstance(value,list) else value
 def candidates(c):
+    from .trainee_roster import active
     return tuple(BlindCandidate(**dict(r)) for r in c.execute('''SELECT p.id,p.name,p.photo_path,i.age FROM idols i
         JOIN people p ON p.id=i.person_id JOIN roster_memberships r ON r.person_id=i.person_id
-        WHERE i.status='candidate' AND i.age>=14 AND r.agency_id IS NULL AND r.career_status IN ('unassigned','fa')
+        WHERE i.status='candidate' AND i.age>=14 AND (?=0 OR i.age<26) AND r.agency_id IS NULL AND r.career_status IN ('unassigned','fa')
         AND (EXISTS(SELECT 1 FROM initial_draft_undrafted u WHERE u.person_id=i.person_id)
           OR EXISTS(SELECT 1 FROM market_draft_outcomes o WHERE o.person_id=i.person_id AND o.picked=0))
         AND NOT EXISTS(SELECT 1 FROM professional_history h WHERE h.person_id=i.person_id)
@@ -22,16 +23,16 @@ def candidates(c):
         AND NOT EXISTS(SELECT 1 FROM market_auctions a WHERE a.person_id=i.person_id AND a.status='open')
         AND NOT EXISTS(SELECT 1 FROM market_negotiations n WHERE n.person_id=i.person_id AND n.status='open')
         AND NOT EXISTS(SELECT 1 FROM market_draft_rights d WHERE d.person_id=i.person_id AND d.consumed=0)
-        ORDER BY p.id'''))
+        ORDER BY p.id''',(int(active(c)),)))
 def current_monday(c):
     d=current_game_date(c)
     info=round_info(c)
     if d is None or d.absolute_day!=info['application_day']:raise RecruitmentError('연습생 신청은 비시즌 목요일, 창단 수·금요일 또는 정규 월요일에 가능합니다.')
     draft=c.execute('SELECT status FROM draft_state WHERE id=1').fetchone()
     if not draft or draft[0]!='completed':raise RecruitmentError('최초 드래프트를 완료한 뒤 연습생을 신청해 주세요.')
-    if d.revised_offseason and d.is_offseason:
+    if d.revised_offseason and d.recruitment_period:
         from .annual_draft import draft_issue
-        issue=draft_issue(c,d.season)
+        issue=draft_issue(c,d.recruitment_season)
         if issue:raise RecruitmentError(issue)
     return info['key']
 
@@ -42,7 +43,7 @@ def round_info(c):
         second=d.weekday()>=4
         return dict(key=-14 if second else -21,application_day=4 if second else 2,draw_day=5 if second else 3,number=2 if second else 1)
     day=d.absolute_day-d.weekday() if d else 0
-    draw=day+3 if d and d.revised_offseason and d.is_offseason else day
+    draw=day+3 if d and d.revised_offseason and d.recruitment_period else day
     return dict(key=day,application_day=draw,draw_day=draw,number=1)
 
 def ensure_round(c,info):
@@ -53,7 +54,7 @@ def sheet(c,agency,day=None):
     meta=c.execute('SELECT * FROM trainee_rounds WHERE game_id=1 AND round_key=?',(day,)).fetchone()
     if meta:info=dict(key=day,application_day=meta['application_day'],draw_day=meta['draw_day'],number=meta['round_number'])
     submitted=bool(meta and meta['submitted'])
-    if d and d.revised_offseason and d.is_offseason and not submitted:
+    if d and d.revised_offseason and d.recruitment_period and not submitted:
         pending=round_info(c)
         if pending['key']==day:info=pending
     batch=c.execute('SELECT status FROM trainee_weeks WHERE game_id=1 AND absolute_day=?',(day,)).fetchone()
@@ -64,7 +65,10 @@ def sheet(c,agency,day=None):
     if batch and batch[0]=='finalized':
         results=[dict(r,applicants=json.loads(r['applicants_json'])) for r in c.execute('SELECT * FROM trainee_results WHERE game_id=1 AND absolute_day=? ORDER BY person_id',(day,))]
     closed=bool(batch and batch[0]=='finalized')
-    return dict(day=day,revision=row[0] if row else 0,confirmed=bool(row and row[1]),closed=closed,count=len(targets),limit=2,targets=targets,results=results,
+    from .trainee_roster import status as roster_status
+    roster=roster_status(c,agency)
+    limit=2  # The weekly application limit is separate from adult trainee slots.
+    return dict(day=day,revision=row[0] if row else 0,confirmed=bool(row and row[1]),closed=closed,count=len(targets),limit=limit,targets=targets,results=results,roster=roster,
         submitted=submitted,application_day=info['application_day'],draw_day=info['draw_day'],round_number=info['number'],
         can_apply=bool(d and d.absolute_day==info['application_day'] and not closed and not submitted))
 def replace(c,agency,people,*,expected_revision=None):
@@ -76,6 +80,9 @@ def replace(c,agency,people,*,expected_revision=None):
     if expected_revision is not None and expected_revision!=prior['revision']:raise RecruitmentError('신청 목록이 다른 창에서 변경되었습니다. 다시 확인해 주세요.')
     eligible={p.id for p in candidates(c)}
     if not set(people)<=eligible:raise RecruitmentError('소속·은퇴·프로 경력 또는 진행 중인 계약 때문에 신청할 수 없는 후보가 있습니다.')
+    if people:
+        from .trainee_roster import check_batch
+        check_batch(c,agency,people)
     initialize_rng(c)
     ensure_round(c,round_info(c))
     c.execute("INSERT OR IGNORE INTO trainee_weeks(game_id,absolute_day,status) VALUES (1,?,'open')",(day,))
@@ -114,10 +121,29 @@ def submit(c,day,*,expected_player_revision=None,policy=None):
     if not c.execute('SELECT 1 FROM trainee_sheets WHERE game_id=1 AND absolute_day=? AND agency_id=?',(day,player[0])).fetchone():replace(c,player[0],())
     for agency, in c.execute('SELECT id FROM agencies WHERE id!=? ORDER BY id',(player[0],)).fetchall():
         if not c.execute('SELECT 1 FROM trainee_sheets WHERE game_id=1 AND absolute_day=? AND agency_id=?',(day,agency)).fetchone():
-            if policy is not None:choices=policy(available,rng)
+            from .trainee_roster import status as roster_status
+            capacity=roster_status(c,agency)
+            ai_available=tuple(p for p in available if not capacity['active'] or capacity['remaining'] or p.age<17)
+            if policy is not None:choices=policy(ai_available,rng)
             else:
                 own=[public_view(p) for p in public_people(c,agency=agency)]
-                choices=applications(public_candidates,own,philosophies[agency])
+                legal_ids={p.id for p in ai_available}
+                choices=applications([p for p in public_candidates if p['id'] in legal_ids],own,philosophies[agency])
+            if capacity['active']:
+                ages={p.id:p.age for p in available};kept=[];room=capacity['remaining']
+                for p in choices:
+                    if ages.get(p,26)<17:kept.append(p)
+                    elif room>0:kept.append(p);room-=1
+                choices=tuple(kept)
+            from .ai_finance import available_budget
+            from .finance_policy import RESERVE_WEEKS
+            from .annual_policy import style_for
+            from .config import ROOT
+            style=style_for(ROOT,agency)
+            runtime=c.execute('SELECT rules_json FROM finance_runtime WHERE game_id=1').fetchone()
+            weekly=json.loads(runtime[0])['trainee_weekly_krw'] if runtime else 100000
+            room=available_budget(c,agency,style=style)//max(1,weekly*RESERVE_WEEKS[style])
+            choices=tuple(choices)[:room]
             replace(c,agency,choices)
     c.execute('UPDATE trainee_rounds SET submitted=1 WHERE game_id=1 AND round_key=?',(day,))
     c.execute('UPDATE trainee_rng SET state_json=? WHERE game_id=1',(json.dumps(rng.getstate()),))
@@ -145,6 +171,8 @@ def finalize(c,day,*,expected_player_revision=None,policy=None):
             index=rng.randrange(len(applicants)) if len(applicants)>1 else 0;winner=applicants[index]
             c.execute('SAVEPOINT trainee_award')
             try:
+                from .trainee_roster import check_recruit
+                check_recruit(c,winner,person)
                 _budget(c,winner,0);contract=_new_contract(c,person,winner,0,1,'free_trainee')
                 _move(c,person,winner,'trainee','trainee',contract,f'weekly-trainee:{day}:{person}')
                 c.execute('RELEASE trainee_award');status='signed'

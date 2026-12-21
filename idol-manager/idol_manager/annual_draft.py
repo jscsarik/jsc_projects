@@ -80,13 +80,15 @@ class AnnualDraftService:
             if day and day.draft_open:
                 from .offseason_policy import expire_declined
                 expire_declined(c,day)
-                if c.execute("SELECT 1 FROM annual_sessions WHERE season=? AND status!='completed'",(day.season,)).fetchone():
-                    c.executemany('INSERT OR IGNORE INTO annual_pool VALUES (?,?)',[(day.season,p) for p in pool_ids(c)])
+                sync_session(c,day.recruitment_season)
+                if c.execute("SELECT 1 FROM annual_sessions WHERE season=? AND status!='completed'",(day.recruitment_season,)).fetchone():
+                    c.executemany('INSERT OR IGNORE INTO annual_pool VALUES (?,?)',[(day.recruitment_season,p) for p in pool_ids(c)])
             yield c
 
     def rescan(self):
         with self.write() as c:
             result=intake(c,self.root,user_asset_dir=self.user_asset_dir)
+            if result is None and current_game_date(c).two_week_preparation:raise AnnualDraftError('신규 70명은 시즌 준비 1주차 월~수요일에 확인할 수 있습니다.')
             if result is None:raise AnnualDraftError(('신규 유입은 비시즌 월~수요일에 확인할 수 있습니다.' if current_game_date(c).revised_offseason else '신규 유입은 적용 대상 시즌의 비시즌 월~화요일에 확인할 수 있습니다.') if current_game_date(c).compressed else '신규 유입은 적용 대상 시즌의 비시즌 1~2주차에 진행합니다.')
             return result
 
@@ -94,24 +96,25 @@ class AnnualDraftService:
         with self.write() as c:
             day=current_game_date(c)
             runtime=c.execute('SELECT first_season FROM annual_runtime').fetchone()
-            if not runtime or day.season<runtime[0]:raise AnnualDraftError('이 세이브는 다음 적용 시즌부터 통합 드래프트를 사용합니다.')
+            if not runtime or day.recruitment_season<runtime[0]:raise AnnualDraftError('이 세이브는 다음 적용 시즌부터 통합 드래프트를 사용합니다.')
+            if day.two_week_preparation and not day.draft_open:raise AnnualDraftError('연간 드래프트는 시즌 준비 1주차 수요일에 진행합니다.')
             if not day.draft_open:raise AnnualDraftError(('통합 드래프트는 비시즌 수요일에 진행합니다.' if day.revised_offseason else '통합 드래프트는 비시즌 화요일에 진행합니다.') if day.compressed else '통합 드래프트는 비시즌 2주차에 진행합니다.')
-            if c.execute('SELECT 1 FROM annual_sessions WHERE season=?',(day.season,)).fetchone():return
-            issue=intake_issue(c,day.season)
+            if c.execute('SELECT 1 FROM annual_sessions WHERE season=?',(day.recruitment_season,)).fetchone():return
+            issue=intake_issue(c,day.recruitment_season)
             if issue:raise AnnualDraftError(issue)
-            row=c.execute('SELECT final_order_json FROM season_finals WHERE season=?',(day.season,)).fetchone()
+            row=c.execute('SELECT final_order_json FROM season_finals WHERE season=?',(day.recruitment_season,)).fetchone()
             if not row or not row[0]:raise AnnualDraftError('전년도 정규 최종 순위를 먼저 확정해 주세요.')
             ranks=json.loads(row[0]);agencies={r[0] for r in c.execute('SELECT id FROM agencies')}
             if len(ranks)!=10 or set(ranks)!=agencies:raise AnnualDraftError('10개 기획사의 확정 정규 순위가 필요합니다.')
-            if c.execute("SELECT 1 FROM final_contests WHERE season=? AND kind='tie' AND status!='completed'",(day.season,)).fetchone():raise AnnualDraftError('정규 순위 동률 결정전이 미완료입니다.')
-            c.execute("INSERT INTO annual_sessions VALUES (?,1,?,'in_progress',?,?,NULL)",(day.season,day.season+1,json.dumps(ranks),day.absolute_day))
+            if c.execute("SELECT 1 FROM final_contests WHERE season=? AND kind='tie' AND status!='completed'",(day.recruitment_season,)).fetchone():raise AnnualDraftError('정규 순위 동률 결정전이 미완료입니다.')
+            c.execute("INSERT INTO annual_sessions VALUES (?,1,?,'in_progress',?,?,NULL)",(day.recruitment_season,day.recruitment_season+1,json.dumps(ranks),day.absolute_day))
             for round_number in range(1,4):
                 order=list(reversed(ranks)) if round_number%2 else ranks
                 for position,agency in enumerate(order,1):
                     turn=DraftTurn((round_number-1)*10+position,round_number,position,agency)
                     c.execute('''INSERT INTO annual_turns(season,pick_number,round_number,agency_id,pick_id)
-                        VALUES (?,?,?,?,?)''',(day.season,turn.pick_number,turn.round_number,turn.agency_id,f'annual:{day.season}:{turn.pick_number}'))
-            c.executemany('INSERT INTO annual_pool VALUES (?,?)',[(day.season,p) for p in pool_ids(c)])
+                        VALUES (?,?,?,?,?)''',(day.recruitment_season,turn.pick_number,turn.round_number,turn.agency_id,f'annual:{day.recruitment_season}:{turn.pick_number}'))
+            c.executemany('INSERT INTO annual_pool VALUES (?,?)',[(day.recruitment_season,p) for p in pool_ids(c)])
 
     @staticmethod
     def _current(c,season):
@@ -133,7 +136,7 @@ class AnnualDraftService:
     def state(self,season=None):
         with closing(self.database.connect()) as c:
             c.execute('PRAGMA query_only=ON');c.execute('BEGIN');day=current_game_date(c)
-            season=season or (day.season if day else 1)
+            season=season or (day.recruitment_season if day else 1)
             event=c.execute('SELECT * FROM annual_intakes WHERE season=?',(season,)).fetchone()
             session=c.execute('SELECT * FROM annual_sessions WHERE season=?',(season,)).fetchone()
             turn=self._current(c,season) if session else None
@@ -167,7 +170,7 @@ class AnnualDraftService:
 
     def pick(self,agency,person,*,expected_pick,registration='pro'):
         with self.write() as c:
-            day=_entry_day(c,agency,'draft');season=day.season
+            day=_entry_day(c,agency,'draft');season=day.recruitment_season
             if not day.draft_open:raise AnnualDraftError('오늘은 지명일이 아닙니다. 지명 선수 계약은 선수 시장의 계약 협상에서 진행해 주세요.')
             turn=self._current(c,season)
             if not turn or turn['pick_number']!=expected_pick or turn['agency_id']!=agency or turn['status']!='scheduled':raise AnnualDraftError('지명 순서가 변경되었거나 이미 사용한 지명권입니다. 새로 확인해 주세요.')
@@ -175,6 +178,9 @@ class AnnualDraftService:
             if candidate is None:raise AnnualDraftError('이미 지명·계약되었거나 지명할 수 없는 후보입니다.')
             if registration not in ('pro','trainee'):raise AnnualDraftError('등록 신분을 확인해 주세요.')
             registration='trainee' if candidate['age']<17 else registration
+            if registration=='trainee':
+                from .trainee_roster import check_recruit
+                check_recruit(c,agency,person)
             if registration=='trainee' and (candidate['debut_season'] is not None or c.execute('SELECT 1 FROM professional_history WHERE person_id=?',(person,)).fetchone()):raise AnnualDraftError('기존 프로 경력자는 연습생으로 되돌릴 수 없습니다. 프로 등록을 선택해 주세요.')
             if registration=='pro' and not day.compressed:_slot(c,agency)
             _budget(c,agency,DRAFT_TRAINEE_ANNUAL)
@@ -193,10 +199,10 @@ class AnnualDraftService:
         with self.write() as c:
             day=current_game_date(c)
             receipt=c.execute('SELECT n.agency_id,n.context,n.id FROM market_offers o JOIN market_negotiations n ON n.id=o.negotiation_id WHERE o.id=?',(request_id,)).fetchone()
-            base=f'annual:{day.season}:{expected_pick}'
+            base=f'annual:{day.recruitment_season}:{expected_pick}'
             if receipt and receipt['agency_id']==agency and (receipt['context']==base or receipt['context'].startswith(base+':retry:')):
                 return bound_market(c,self.market.seed_factory).offer(receipt['id'],annual,duration,request_id=request_id)
-            turn=self._current(c,day.season)
+            turn=self._current(c,day.recruitment_season)
             if not turn or turn['agency_id']!=agency or turn['pick_number']!=expected_pick or turn['status']!='negotiating':raise AnnualDraftError('현재 기획사의 진행 중인 지명 계약이 아닙니다.')
             return bound_market(c,self.market.seed_factory).offer(turn['negotiation_id'],annual,duration,request_id=request_id)
 
@@ -206,18 +212,33 @@ class AnnualDraftService:
         if not turn or turn['agency_id']==state['player']:return False
         agency=turn['agency_id']
         with closing(self.database.connect()) as c,c:
+            from .trainee_roster import check_recruit,make_draft_room
             from .recruitment_philosophy import ensure
             philosophy=ensure(c)[agency]
             own=public_people(c,agency=agency)
             # Debut metadata can be absent while the public pro-history guard applies.
             prior_pro_ids={r[0] for r in c.execute('SELECT person_id FROM professional_history')}
-            legal=[]
-            for p in state['candidates']:
-                try:
-                    if p['debut_season'] is not None or p['id'] in prior_pro_ids:_slot(c,agency)
-                    _budget(c,agency,DRAFT_TRAINEE_ANNUAL)
-                    legal.append(p)
-                except ValueError:continue
+            def legal_candidates():
+                legal=[];trainee_allowed=set()
+                for p in state['candidates']:
+                    try:
+                        prior_pro=p['debut_season'] is not None or p['id'] in prior_pro_ids
+                        try:
+                            if prior_pro:raise ValueError('프로 경력')
+                            check_recruit(c,agency,p['id']);trainee_allowed.add(p['id'])
+                        except ValueError:pass
+                        if prior_pro or p['age']>=17 and p['id'] not in trainee_allowed:_slot(c,agency)
+                        if p['age']<17 and p['id'] not in trainee_allowed:continue
+                        _budget(c,agency,DRAFT_TRAINEE_ANNUAL)
+                        legal.append(p)
+                    except ValueError:continue
+                return legal,trainee_allowed
+            legal,trainee_allowed=legal_candidates()
+            # Prefer a legal youth pick over paying to discard an adult trainee.
+            if not legal and turn['status']=='scheduled' and any(17<=p['age']<26 and p['debut_season'] is None and p['id'] not in prior_pro_ids for p in state['candidates']):
+                _budget(c,agency,DRAFT_TRAINEE_ANNUAL)
+                make_draft_room(c,agency);own=public_people(c,agency=agency)
+                legal,trainee_allowed=legal_candidates()
             from .annual_policy import style_for
             style=style_for(self.root,agency)
         if turn['status']=='scheduled':
@@ -228,7 +249,7 @@ class AnnualDraftService:
             with closing(self.database.connect()) as c:
                 try:_slot(c,agency)
                 except ValueError:mode='trainee'
-            if philosophy['philosophy']=='development' and chosen['age']<=20 and next(p for p in legal if p['id']==chosen['id'])['debut_season'] is None and chosen['id'] not in prior_pro_ids:mode='trainee'
+            if philosophy['philosophy']=='development' and chosen['age']<=20 and chosen['id'] in trainee_allowed:mode='trainee'
             self.pick(agency,chosen['id'],expected_pick=turn['pick_number'],registration=mode)
             state=self.state();turn=state['turn']
         if turn and turn['agency_id']==agency and turn['status']=='negotiating':

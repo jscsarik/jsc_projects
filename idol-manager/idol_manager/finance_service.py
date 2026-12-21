@@ -208,7 +208,8 @@ def advance_finance(c,day,tomorrow):
     if not runtime:return
     ensure_pro_contracts(c,day,json.loads(runtime['rules_json']))
     if game_date(c,day).weekday()==6:settle_week(c,day)
-    if game_date(c,tomorrow).day_in_season==203:close_season(c,game_date(c,day).season,day)
+    current=game_date(c,day);following=game_date(c,tomorrow)
+    if (current.is_postseason and following.season!=current.season) or (not current.two_week_preparation and following.day_in_season==203):close_season(c,current.season,day)
 
 class FinanceService:
     def __init__(self,database):self.database=database
@@ -261,11 +262,23 @@ class FinanceService:
             remaining=[w for w in range(1,25) if (date.is_regular and w>=date.week) and regular_day_for(c,date.season,w)>=rollout and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND week=? AND kind='weekly'",(agency,date.season,w)).fetchone()]
             unpaid_cycles=[w for w in remaining if w in rules['pay_weeks'] and regular_day_for(c,date.season,w-3)>=rollout]
             remaining_salary=sum(projected_salary(c,agency,date.season,w) for w in unpaid_cycles)
+            camp_done=c.execute('SELECT 1 FROM trainee_camps WHERE season=? AND agency_id=?',(date.season,agency)).fetchone()
+            expense_items=[
+                dict(item='프로 급여',amount=sum(r['annual_krw'] for r in contract_rows if r['kind']=='pro'),period='연봉 기준',basis=f'현재 유효한 프로 계약 {sum(r["kind"]=="pro" for r in contract_rows)}건 · 정규 4·8·12·16·20·24주 분할 지급'),
+                dict(item='유급 연습생 급여',amount=sum(r['annual_krw'] for r in contract_rows if r['kind']!='pro' and r['id'] in paid),period='연봉 기준',basis=f'현재 유효한 유급 연습생 계약 {sum(r["kind"]!="pro" and r["id"] in paid for r in contract_rows)}건 · 프로 급여와 같은 정기 지급'),
+                dict(item='연습생 관리비',amount=roster['trainee']*rules['trainee_weekly_krw'],period='정규 매주',basis=f'연습생 {roster["trainee"]}명 × 1명당 {rules["trainee_weekly_krw"]:,}원'),
+                dict(item='2군 기본 훈련비',amount=roster['second_team']*rules['second_weekly_krw'],period='정규 매주',basis=f'2군 {roster["second_team"]}명 × 1명당 {rules["second_weekly_krw"]:,}원'),
+                dict(item='2군 집중 훈련비',amount=roster['second_team']*rules['focus_weekly_krw'],period='선택 시 · 정규 매주',basis=f'2군 {roster["second_team"]}명 전원 선택 가정 · 실제 선택 인원 × {rules["focus_weekly_krw"]:,}원'),
+                dict(item='연습생 훈련소',amount=0 if camp_done else min(5,roster['trainee'])*2000000,period='선택 시 · 중간 정비 1회',basis='이번 시즌 참가 완료 · 추가 지출 없음' if camp_done else '최대 5명 · 실제 선택 인원 × 2,000,000원 · 미참가 시 0원'),
+                dict(item='방출 위약금 분납',amount=release_commitments(c,agency),period='남은 약정 전체',basis='이미 확정된 방출의 미납기 분납 예정액 · 채무와 별도이며 향후 신규 방출은 제외'),
+                dict(item='미납 채무 상환',amount=owed,period='현재 미납 잔액',basis='이미 발생한 지급 의무 · 급여·운영비와 중복되는 신규 비용이 아님'),
+                dict(item='추가 영입·방출·연습생 해지',amount=None,period='발생 시',basis='향후 선택 및 계약 조건에 따라 달라져 사전 금액 미정'),
+            ]
             bonus_pending=bool(runtime and date.season not in json.loads(runtime['closed_seasons_json']) and not c.execute("SELECT 1 FROM finance_settlements WHERE agency_id=? AND season=? AND kind='bonus'",(agency,date.season)).fetchone())
             end_projection=balance-owed+len(remaining)*(rules['sponsor_krw']-weekly)-remaining_salary+(rules['season_bonus_krw'] if bonus_pending else 0)
             return dict(agency_id=agency,date=str(date),cash=balance,debt=owed,release_commitments=release_commitments(c,agency),net=balance-owed,week_income=week_in,week_expense=week_out,
                 season_income=season_in,season_expense=season_out,annual_payroll=annual,weekly_cost=weekly,next_pay_week=next_week,next_pay_season=pay_season,next_payroll=next_pay,
-                forecast=forecast,end_projection=end_projection,ledger=entries,rollout_day=runtime['rollout_day'] if runtime else None,
+                forecast=forecast,expense_items=expense_items,end_projection=end_projection,ledger=entries,rollout_day=runtime['rollout_day'] if runtime else None,
                 trainee_salary_unresolved=unresolved,forecast_notice='현재 소속·기본 계약 유지 가정. 보너스/감액·향후 계약 변동은 제외. 도입 전 회차는 소급 정산하지 않음.')
     def validate_spend(self,agency,amount,*,connection=None):
         if type(amount) is not int or amount<0:raise FinanceError('지출 금액은 0 이상의 원 단위 정수여야 합니다.')
@@ -275,7 +288,8 @@ class FinanceService:
         if cash(connection,agency)<amount:raise FinanceError('현금이 부족합니다. 지급 의무와 예상 운영비를 확인해 주세요.')
         return True
     def budget(self,agency,style='balanced'):
-        d=self.dashboard(agency);return discretionary_budget(d['cash'],d['debt'],d['next_payroll'],d['weekly_cost'],style)
+        from .ai_finance import available_budget
+        with closing(self.database.connect()) as c:return available_budget(c,agency,style=style)
     def sale_candidates(self,agency):
         with closing(self.database.connect()) as c:
             day=current_game_date(c);now=day.absolute_day if day else 0

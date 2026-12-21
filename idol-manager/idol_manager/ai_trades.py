@@ -45,6 +45,8 @@ def generate_ai_pairs(c):
         _,b,pa,pb=max(options)
         identity=f'ai-pair:{d.absolute_day}:{a}:{b}'
         terms=dict(pro_a=pa,pro_b=pb,cash=0,trainees_a=[],trainees_b=[])
+        from .ai_finance import trade_affordable
+        if not trade_affordable(c,a,a,terms) or not trade_affordable(c,b,a,terms):continue
         try:_trade_validate(c,a,b,terms)
         except ValueError:continue
         terms.update(contract_a=active_contract(c,pa)['id'],contract_b=active_contract(c,pb)['id'])
@@ -84,6 +86,8 @@ def generate(c):
         if not options:continue
         _,_,_,outgoing,incoming=max(options,key=lambda x:x[:3])
         terms=dict(pro_a=outgoing['id'],pro_b=incoming['id'],cash=0,trainees_a=[],trainees_b=[])
+        from .ai_finance import trade_affordable
+        if not trade_affordable(c,agency,agency,terms):continue
         try:_trade_validate(c,agency,player,terms)
         except ValueError:continue
         terms.update(contract_a=active_contract(c,outgoing['id'])['id'],contract_b=active_contract(c,incoming['id'])['id'])

@@ -61,16 +61,18 @@ class AdjustableColumns:
             pager.signature=None;pager.queue()
 
     def bind_layout(self, path, key):
+        defaults = [self.columnWidth(i) for i in range(self.model().columnCount())]
         if not self.property('compactProfileTable'):
             old=self.horizontalHeader();section=old.sortIndicatorSection();order=old.sortIndicatorOrder()
             clickable=old.sectionsClickable();movable=old.sectionsMovable()
             self.setHorizontalHeader(CompanyHeader(Qt.Orientation.Horizontal,self));self.horizontalHeader().setSortIndicator(section,order)
             self.horizontalHeader().setSectionsClickable(clickable);self.horizontalHeader().setSectionsMovable(movable)
+            for column,width in enumerate(defaults):self.horizontalHeader().resizeSection(column,width)
         if not self.property('compactProfileTable'):key='uniform1/'+key
         self._layout_settings = QSettings(str(path), QSettings.Format.IniFormat)
         self._layout_key = key
         self._restoring_columns = False
-        self._default_widths = [self.columnWidth(i) for i in range(self.model().columnCount())]
+        self._default_widths = defaults
         self._default_row_height = self.verticalHeader().defaultSectionSize()
         try:
             height = int(self._layout_settings.value(key + '_row_height', self._default_row_height))

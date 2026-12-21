@@ -249,8 +249,12 @@ class MatchService:
                     selected = tuple(by_id[i] for i in sorted(identities))
                 else:
                     if hasattr(self.lineup_policy,'select_for_match'):
+                        priority={}
+                        if isinstance(self.lineup_policy,ScheduleAwareLineup):
+                            from .midseason_market import core_priorities
+                            priority=core_priorities(connection,agency)
                         selected=tuple(self.lineup_policy.select_for_match(eligible,required,main,leader_id,conditions,
-                            day.absolute_day,self._public_future(connection,agency,row,day)))
+                            day.absolute_day,self._public_future(connection,agency,row,day),**({'appearance_priority':priority} if priority else {})))
                     else:selected = tuple(self.lineup_policy.select(eligible, required, main, leader_id))
                     if len(selected) != count or len({p.id for p in selected}) != count or any(p not in eligible for p in selected):
                         raise MatchError('출전자 선택 정책이 올바른 1군 명단을 반환하지 않았습니다.')

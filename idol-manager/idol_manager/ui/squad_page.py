@@ -185,10 +185,12 @@ class SquadPage(QWidget):
     def _update_squad_view(self):
         if not hasattr(self,'leaders_group') or self.snapshot is None:return
         trainee=self.squad_tabs.currentIndex()==1
-        unified=getattr(self,'postseason_unified',False)
+        unified=getattr(self,'postseason_unified',False) or getattr(self,'maintenance_unified',False)
         for widget in (self.moves_group,self.leaders_group,self.selection_label,self.confirm_button,self.filter_combo):
             widget.setVisible(not trainee and not unified)
-        required=[0,2] if self.snapshot.ready and not self.snapshot.initialized and not trainee else []
+        if getattr(self,'maintenance_sunday',False) and not trainee:
+            self.selection_label.show();self.confirm_button.show()
+        required=[0,2] if self.snapshot.ready and (not self.snapshot.initialized or getattr(self,'maintenance_sunday',False)) and not trainee else []
         self.table.setProperty('requiredVisibleColumns',required)
         self.table.setColumnHidden(0,not required)
         for column in (15,16):self.table.setColumnHidden(column,trainee or unified)
@@ -202,8 +204,11 @@ class SquadPage(QWidget):
         with closing(self.service.database.connect()) as connection:
             state=training_status(connection,snapshot.agency.id,snapshot.management_date.absolute_day) if snapshot.agency and snapshot.management_date else None
         self.postseason_unified=bool(state and state['status']=='alive')
-        self.model.postseason_unified=self.postseason_unified
-        if self.postseason_unified and self.filter_combo.currentData() in ('first_team','second_team'):
+        mid=self.service.midseason_market.state()
+        self.maintenance_unified=mid['active']
+        self.maintenance_sunday=bool(mid['active'] and snapshot.management_date.weekday()==6)
+        self.model.postseason_unified=self.postseason_unified or self.maintenance_unified
+        if (self.postseason_unified or self.maintenance_unified) and self.filter_combo.currentData() in ('first_team','second_team'):
             self.filter_combo.setCurrentIndex(self.filter_combo.findData('pro'))
         self.changed_today=self.squads.normal_changes_today()
         conditions=self.squads.condition_summaries([m.id for m in snapshot.members])
@@ -263,8 +268,16 @@ class SquadPage(QWidget):
             self.squad_tabs.setTabText(0,f'포스트시즌 통합 프로 ({pro}명)')
             self.summary.setText(f'포스트시즌 통합 프로 선수단 {pro}명 · 연습생 {counts["trainee"]}명 (별도)\n경기 리더: {names.get(leaders.get("first_team"),"미지정")} · 기존 지정 유지')
             self.notice.setText('생존 기간에는 1군·2군 구분 없이 모든 프로가 출전 후보입니다. 출전자는 포스트시즌 경기에서 선택하며, 2경기 연속 출전자는 다음 경기를 쉬어야 합니다. 프로 2군 훈련은 중단됩니다.')
+        if self.maintenance_unified:
+            self.squad_tabs.setTabText(0,f'중간 정비 통합 프로 ({pro}명)')
+            self.summary.setText(f'중간 정비 통합 프로 {pro} / 16명 · 연습생 {counts["trainee"]}명 (별도)')
+            self.notice.setText('임시 통합 명단입니다. 중간 이적시장은 선수 시장에서 진행합니다. 일요일에 후반기 1군 5명을 선택해 확정하면 나머지는 2군으로 배정됩니다. 기존 리더는 가능한 한 유지하고 빈 리더는 자동 지정합니다.')
         self._controls()
         self._update_squad_view()
+
+        if snapshot.agency:
+            trainee_rules=self.service.market.trainee_roster_status(snapshot.agency.id)
+            self.summary.setText(self.summary.text()+'\n'+trainee_rules['text'])
 
     def is_busy(self):
         return self._external_busy or self.job is not None
@@ -275,12 +288,18 @@ class SquadPage(QWidget):
         snapshot = self.snapshot
         monday = is_monday(snapshot.management_date) or bool(snapshot.management_date and snapshot.management_date.is_founding and snapshot.management_date.weekday()==6)
         busy = self.is_busy()
-        self.model.editable = snapshot.ready and not snapshot.initialized and not busy and self.squad_tabs.currentIndex()==0
+        reform=getattr(self,'maintenance_sunday',False)
+        self.model.editable = snapshot.ready and (not snapshot.initialized or reform) and not busy and self.squad_tabs.currentIndex()==0
         self.selection_label.setText(f"1군 선택 {len(self.model.selected_ids)} / 5명" if not snapshot.initialized else "최초 편성 완료")
         contract_reason=self.squads.initial_contract_reason() if snapshot.agency and not snapshot.initialized else ''
         if contract_reason:self.notice.setText(contract_reason)
         self.confirm_button.setToolTip(contract_reason or '월요일 또는 창단 일요일에 소속 프로 16명 중 5명을 1군으로 확정합니다.')
         self.confirm_button.setEnabled(snapshot.ready and not snapshot.initialized and monday and len(self.model.selected_ids)==5 and not busy and not contract_reason)
+        self.confirm_button.setText('후반기 1군 5명 확정' if reform else '1군 5명 확정 · AI 자동 편성')
+        if reform:
+            self.selection_label.setText(f'후반기 1군 선택 {len(self.model.selected_ids)} / 5명')
+            self.confirm_button.setEnabled(len(self.model.selected_ids)==5 and not busy)
+            self.confirm_button.setToolTip('현재 소속 프로 중 5명을 1군으로 확정합니다. 나머지는 2군입니다.')
         can_change = snapshot.ready and snapshot.initialized and not self.squads.change_reason() and not busy
         self.swap_button.setEnabled(can_change and self.first_combo.count()>0 and self.second_combo.count()>0)
         for widget in (self.first_combo,self.second_combo,self.first_leader_combo,self.second_leader_combo,
@@ -314,6 +333,13 @@ class SquadPage(QWidget):
         identities = tuple(sorted(self.model.selected_ids))
         if len(identities)!=5:
             self._error(SquadError("정확히 5명을 선택해 주세요."))
+            return
+        if getattr(self,'maintenance_sunday',False):
+            if QMessageBox.question(self,'후반기 선수단','선택한 5명을 1군으로 확정할까요? 나머지는 2군으로 배정됩니다.',QMessageBox.StandardButton.Yes|QMessageBox.StandardButton.No,QMessageBox.StandardButton.No)==QMessageBox.StandardButton.Yes:
+                try:
+                    self.service.midseason_market.form(identities,expected_revision=self.snapshot.revision)
+                    self.reload();self.state_changed.emit()
+                except (ValueError,RuntimeError,sqlite3.Error) as error:self._error(error)
             return
         names = [m.name for m in self.snapshot.members if m.id in identities]
         answer = QMessageBox.question(self,"최초 선수단 편성 확정",

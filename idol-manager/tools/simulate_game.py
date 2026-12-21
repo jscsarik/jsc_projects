@@ -130,7 +130,7 @@ class Simulation:
             marker=json.loads(self.marker.read_text(encoding='utf8'))
             if marker.get('photo_manifest_digest')!=photo_digest:
                 raise ValueError('사진 입력이 변경되었습니다. 기존 진단 DB를 변경하지 않고 중단합니다. 동일 입력으로 복원하거나 새 진단 폴더를 사용하세요.')
-        self.service=GameService(self.resource_root,self.path);self.service.calendar.rng=self.calendar_rng
+        self.service=GameService(self.resource_root,self.path,creation_mode='photo');self.service.calendar.rng=self.calendar_rng
         if self.args.resume:
             day=self.service.calendar.state().date
             # Compatibility with the first v25 checkpoint, taken exactly at a

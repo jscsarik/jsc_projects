@@ -91,6 +91,8 @@ class ProfileServiceTests(unittest.TestCase):
         self.assertTrue(p['injured']);self.assertEqual(p['recovery_day'],36);self.assertEqual(p['return_not_before'],42)
 
     def test_regular_statistics_exact_event_counts_and_rng_unchanged(self):
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=9')
+        self.service.calendar.ensure_current_schedule()
         fixture_=next(f for f in self.service.matches.fixtures() if f.player_participates)
         self.service.matches.seed_factory=lambda:55;result=self.service.matches.play(fixture_.id)
         person=result.players[0]['person_id'];before=self.dump();random.seed(55);state=random.getstate()
@@ -122,12 +124,14 @@ class ProfileServiceTests(unittest.TestCase):
         self.assertLess(time.perf_counter()-start,5);self.assertEqual(before,self.dump())
 
     def test_weekly_growth_aging_changes_and_public_trial_projection(self):
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=9')
+        self.service.calendar.ensure_current_schedule()
         fixture_=next(f for f in self.service.matches.fixtures() if f.player_participates)
         result=self.service.matches.play(fixture_.id);self.person=result.players[0]['person_id']
         with closing(self.db.connect()) as c,c:
-            c.execute('UPDATE game_clock SET absolute_day=7')
+            c.execute('UPDATE game_clock SET absolute_day=14')
             c.execute('UPDATE idols SET age=30 WHERE person_id=?',(self.person,))
-            for day in range(7):
+            for day in range(7,14):
                 c.execute('''INSERT OR REPLACE INTO development_days(game_id,absolute_day,person_id,agency_id,role,leader)
                     SELECT 1,?,person_id,agency_id,career_status,0 FROM roster_memberships WHERE agency_id IS NOT NULL''',(day,))
         self.service.development.settle_current();before=self.dump();p=self.profiles.get(self.person)
@@ -149,6 +153,7 @@ class ProfileServiceTests(unittest.TestCase):
                 summary=dict(players=[dict(person_id=self.person,agency_id=agency,outcome='win')],order=[agency])
                 c.execute('''INSERT INTO final_contests(id,season,kind,round_number,game_number,absolute_day,agencies_json,content_json,required,status,events_json,result_json)
                     VALUES (?,1,?,99,1,?,'[]','{"name":"기록 시험"}',1,'completed',?,?)''',(identity,kind,day,json.dumps(events),json.dumps(summary)))
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=170')
         p=self.profiles.get(self.person);self.assertEqual(p['statistics']['appearances'],{'postseason':1,'tiebreak':1})
         rows=p['statistics']['abilities'];self.assertEqual(sum(r['growth_attempts'] for r in rows),0)
         self.assertEqual(sum(r['pending_growth_attempts'] for r in rows),2)

@@ -193,6 +193,7 @@ class SquadTests(unittest.TestCase):
             with self.assertRaises(sqlite3.IntegrityError),connection:
                 connection.execute("INSERT INTO roster_memberships VALUES (?,'sm','trainee')",(first,))
         with closing(self.database.connect()) as connection,connection:
+            connection.executemany('UPDATE idols SET age=16 WHERE person_id=?',[(p,) for p in outside])
             connection.executemany("UPDATE roster_memberships SET agency_id='ador',career_status='trainee' WHERE person_id=?",[(p,) for p in outside])
         members=self.squads.snapshot().members
         self.assertEqual(sum(m.squad=="trainee" for m in members),30)
@@ -341,23 +342,8 @@ assert s.management_date.absolute_day==0
         self.assertFalse(self.squads.snapshot().ready)
 
     def test_v3_to_v4_backup_migration_rollback_and_old_rows_preserved(self):
-        with closing(self.database.connect()) as connection,connection:
-            from tests.migration_fixtures import drop_finance
-            drop_finance(connection)
-            old_triggers={"draft_pick_guard","draft_pick_membership","player_agency_insert_guard","player_agency_update_guard","player_agency_delete_guard"}
-            names=[r[0] for r in connection.execute("SELECT name FROM sqlite_master WHERE type='trigger'")]
-            for name in names:
-                if name not in old_triggers:
-                    connection.execute(f"DROP TRIGGER {name}")
-            for view in ("special_standings","idol_special_career_stats","regular_standings","idol_regular_career_stats","idol_content_stats","idol_ability_stats"):
-                connection.execute(f"DROP VIEW {view}")
-            for table in ("development_trials","development_results","development_days","development_settlements","development_runtime","final_contests","final_series","season_honors","season_finals","calendar_v9_archive","draft_estimates","special_points","special_judgments","special_ability_stats","special_player_stats","special_team_results","special_rounds","special_sessions",
-                          "condition_events","appearance_days","player_conditions","condition_day_runs","condition_runtime",
-                          "match_events","match_ability_stats","match_player_stats","match_team_stats","match_results","match_runs",
-                          "match_participants","scheduled_matches","special_events","season_schedules","legacy_game_clock",
-                          "squad_leaders","squad_formations","professional_history","game_clock"):
-                connection.execute(f"DROP TABLE {table}")
-            connection.execute("PRAGMA user_version=3")
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,3)
         before=self.protected()
         with patch("idol_manager.migrations.V4_STATEMENTS",V4_STATEMENTS+("INVALID SQL",)):
             with self.assertRaises(sqlite3.OperationalError):

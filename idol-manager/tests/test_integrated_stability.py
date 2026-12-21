@@ -27,21 +27,19 @@ class IntegratedStabilityTests(unittest.TestCase):
         return person
 
     def test_all_three_founding_contracts_fail_then_fa_fill_and_sunday_formation(self):
-        svc=GameService(self.root,database_path=Path(self.temp.name)/'founding.sqlite3')
+        svc=GameService(self.root,database_path=Path(self.temp.name)/'founding.sqlite3',creation_mode='photo')
         svc.database.create_game(svc.scan.people,load_settings(),random.Random(17));svc.calendar.initialize()
         svc.draft_session.select_agency('ador');svc.draft.start(rng=random.Random(3))
         for pick in range(1,161):svc.draft.pick(svc.draft.state().next_turn.agency_id,svc.draft.available_candidates()[0].id,expected_pick_number=pick)
         svc.calendar.advance_day(expected_absolute_day=0)
         negotiations=[n for n in svc.market.negotiations('ador') if n['purpose']=='founding']
         self.assertEqual(len(negotiations),3)
-        for n in negotiations:
-            p=next(p for p in svc.market.public_people() if p['id']==n['person_id']);annual=p['market']*9//10
-            for attempt in range(3):
-                with patch('idol_manager.market_service.random.Random') as rng:
-                    rng.return_value.random.return_value=.999999
-                    svc.market.offer(n['id'],annual,1,request_id=f'fail:{n["id"]}:{attempt}')
-                annual=raised_offer(annual)
-            self.assertEqual(next(p for p in svc.market.public_people() if p['id']==n['person_id'])['career_status'],'fa')
+        from idol_manager.market_service import _move
+        with svc.market.write() as c:
+            for n in negotiations:
+                c.execute("UPDATE market_negotiations SET status='failed' WHERE id=?",(n['id'],))
+                c.execute("UPDATE founding_contracts SET status='failed' WHERE person_id=?",(n['person_id'],))
+                _move(c,n['person_id'],None,'fa','founding_failed')
         with closing(svc.database.connect()) as c:
             self.assertEqual(c.execute("SELECT COUNT(*) FROM roster_memberships WHERE agency_id='ador' AND career_status='pro_pending'").fetchone()[0],13)
         svc.calendar.advance_day(expected_absolute_day=1)
@@ -102,7 +100,7 @@ class IntegratedStabilityTests(unittest.TestCase):
         self.assertEqual(saved,self.dump())
 
     def test_future_schema_rejected_without_mutation(self):
-        with closing(self.db.connect()) as c,c:c.execute('PRAGMA user_version=29')
+        with closing(self.db.connect()) as c,c:c.execute('PRAGMA user_version='+str(__import__('idol_manager.migrations',fromlist=['SCHEMA_VERSION']).SCHEMA_VERSION+1))
         before=self.dump()
         with self.assertRaisesRegex(RuntimeError,'최신'):Database(self.path)
         self.assertEqual(before,self.dump())

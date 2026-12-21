@@ -46,12 +46,12 @@ class StorageTests(unittest.TestCase):
         from tests.test_annual_draft import png
         self.paths.ensure();png(self.paths.assets/'idols/사용자 사진.png',8)
         resources=self.install/'resources';resources.mkdir()
-        before=list(resources.rglob('*'));s=GameService(resources,self.paths.save,storage=self.paths)
+        before=list(resources.rglob('*'));s=GameService(resources,self.paths.save,storage=self.paths,creation_mode="photo")
         self.assertEqual(s.scan.image_count,1);s.new_game()
         self.assertEqual(s.cache_dir,self.paths.cache);self.assertEqual(s.settings_dir,self.paths.config)
         self.assertEqual(before,list(resources.rglob('*')))
         self.assertTrue(Path(s.scan.people[0].photo_path).is_absolute())
-        s2=GameService(resources,self.paths.save,storage=self.paths);self.assertEqual(s2.database.counts(),(1,1))
+        s2=GameService(resources,self.paths.save,storage=self.paths,creation_mode="photo");self.assertEqual(s2.database.counts(),(1,1))
     def test_import_failure_does_not_publish_partial_database(self):
         source=self.legacy()
         with patch('idol_manager.storage.os.link',side_effect=OSError('injected')):
@@ -66,7 +66,16 @@ class StorageTests(unittest.TestCase):
                 return {t:sorted(c.execute('SELECT * FROM '+t).fetchall(),key=repr) for t in tables}
         before=rows(source);import_save(source,self.paths);db=Database(self.paths.save)
         after=rows(self.paths.save)
-        self.assertTrue(all(before[t]==after[t] for t in before))
+        from tests.migration_fixtures import assert_preserved
+        assert_preserved(self,source,db,tables=[t for t in before if t not in ('development_runtime','finance_runtime')])
+        from idol_manager.season32_schema import json_dates,map_day
+        old_runtime=before['development_runtime'][0];new_runtime=after['development_runtime'][0]
+        self.assertEqual(new_runtime[:3],(old_runtime[0],map_day(old_runtime[1]),old_runtime[2]))
+        expected=json_dates(json.loads(old_runtime[3]));expected.update(version='development-2-training',annual_age_increase=2,age_increase_regular_weeks=[12,24])
+        expected['weekly_basic']['second_team_skills']=3
+        self.assertEqual(json.loads(new_runtime[3]),expected)
+        finance=json_dates(json.loads(before['finance_runtime'][0][3]));finance['optional_focus_training']='tuesday_confirmation_paid_once'
+        self.assertEqual(json.loads(after['finance_runtime'][0][3]),finance)
         self.assertEqual(before,rows(source));self.assertIsNotNone(db.last_backup_path)
         self.assertIsNone(Database(self.paths.save).last_backup_path)
     def test_music_reads_resources_and_user_folder_without_resource_creation(self):
@@ -123,17 +132,18 @@ class SyntheticSupplyTests(unittest.TestCase):
         from tools.simulate_game import seeded_entropy
         import random
         with tempfile.TemporaryDirectory(dir=ROOT/'diagnostics',prefix='followup_intake_') as folder:
-            world=make_world(Path(folder),300);s=GameService(world);s.new_game()
+            world=make_world(Path(folder),300);s=GameService(world,creation_mode="photo");s.new_game()
             with closing(s.database.connect()) as c,c,seeded_entropy(random.Random(61),random.Random(62)):
-                c.execute('UPDATE game_clock SET absolute_day=189')
+                c.execute('DELETE FROM founding_setup')
+                c.execute('UPDATE game_clock SET absolute_day=210')
                 self.assertEqual(intake(c,world)['status'],'completed')
                 self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_entries').fetchone()[0],70)
-                self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_entries WHERE initial_age BETWEEN 14 AND 16').fetchone()[0],60)
-                self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_entries WHERE initial_age>=17').fetchone()[0],10)
+                self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_entries WHERE initial_age BETWEEN 14 AND 16').fetchone()[0],30)
+                self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_entries WHERE initial_age>=17').fetchone()[0],40)
                 self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_secrets').fetchone()[0],2)
                 self.assertFalse(c.execute('SELECT 1 FROM idols WHERE health>90 OR health<0').fetchone())
                 self.assertFalse(c.execute('SELECT 1 FROM abilities WHERE value>potential OR value<0 OR potential>100').fetchone())
-                c.execute('UPDATE game_clock SET absolute_day=406')
+                c.execute('UPDATE game_clock SET absolute_day=420')
                 self.assertEqual(intake(c,world)['status'],'shortage')
                 self.assertEqual(c.execute('SELECT COUNT(*) FROM annual_entries').fetchone()[0],70)
 

@@ -21,7 +21,7 @@ from idol_manager.config import ROOT,load_settings
 from idol_manager.database import Database
 from idol_manager.draft import DraftEngine
 from idol_manager.draft_session import DraftSession
-from idol_manager.game_clock import GameDate,DAYS_PER_SEASON
+from idol_manager.game_clock import GameDate,DAYS_PER_SEASON,regular_day_for
 from idol_manager.match_replay import replay_frames
 from idol_manager.season_schedule import load_schedule_rules
 from idol_manager.service import GameService
@@ -44,7 +44,7 @@ class MatchUITests(unittest.TestCase):
         cls.base=Path(cls.temp.name);folder=cls.base/'assets/idols';folder.mkdir(parents=True)
         image=QImage(60,80,QImage.Format.Format_RGB32);image.fill(QColor('#c2d4ef'))
         for i in range(310):image.save(str(folder/f'가상 선수{i:03}.png'))
-        service=GameService(cls.base);service.calendar.rng=random.Random(18);service.new_game()
+        service=GameService(cls.base,creation_mode='photo');service.calendar.rng=random.Random(18);service.new_game()
         from tests.game_fixtures import legacy_save
         legacy_save(service.database,schedule=True)
         with closing(service.database.connect()) as c,c:c.execute('UPDATE idols SET health=90')
@@ -56,7 +56,14 @@ class MatchUITests(unittest.TestCase):
         for squad in ('first_team','second_team'):
             state=service.squads.snapshot();person=next(m.id for m in state.members if m.squad==squad)
             service.squads.set_leader(squad,person,expected_revision=state.revision)
-        service.calendar.advance_day(expected_absolute_day=0);service.calendar.advance_day(expected_absolute_day=1)
+        from idol_manager.game_clock import regular_day_for
+        with closing(service.database.connect()) as c:opening=regular_day_for(c,1,1)
+        # This is a completed-setup fixture, not a founding-week simulation.
+        with closing(service.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(opening,))
+        service.calendar.ensure_current_schedule()
+        with patch('idol_manager.ai_training.plan'):
+            while service.calendar.state().date.absolute_day<opening+2:
+                service.calendar.advance_day(expected_absolute_day=service.calendar.state().date.absolute_day)
         cls.wednesday=service.database.path
 
     def setUp(self):
@@ -77,6 +84,11 @@ class MatchUITests(unittest.TestCase):
 
     def rows(self,sql,args=()):
         with closing(self.service.database.connect()) as c:return [tuple(r) for r in c.execute(sql,args)]
+
+    def game_records(self):
+        # Coach notification rows may arrive asynchronously after replay. Game
+        # records, finances and all other persisted state must remain identical.
+        return [line for line in self.dump() if not line.startswith(('INSERT INTO "coach_reports"','INSERT INTO "coach_seen"'))]
 
     def dump(self):
         with closing(self.service.database.connect()) as c:return list(c.iterdump())
@@ -127,14 +139,14 @@ class MatchUITests(unittest.TestCase):
         self.assertTrue((ROOT/'config/season_schedule.json').is_file())
         self.assertEqual(len(load_schedule_rules().contents),30)
         self.assertEqual(load_settings()['initial_candidates'],200)
-        self.assertEqual(DAYS_PER_SEASON,217)
+        self.assertEqual(DAYS_PER_SEASON,210)
 
     def test_injury_disabled_fatigue_preview_matches_saved_probability_and_skip(self):
         self.open();fixture=self.player_fixture()
         members=self.rows("SELECT person_id FROM roster_memberships WHERE agency_id='ador' AND career_status='first_team' ORDER BY person_id")
         injured=members[0][0]
         with closing(self.service.database.connect()) as c,c:
-            c.execute('UPDATE player_conditions SET last_appearance_day=1,consecutive_days=2')
+            c.execute('UPDATE player_conditions SET last_appearance_day=?,consecutive_days=2',(self.service.calendar.state().date.absolute_day-1,))
             c.execute('UPDATE player_conditions SET injured=1,recovery_day=8 WHERE person_id=?',(injured,))
         self.window.show_matches();self.select(fixture.id)
         table=self.page.lineup_table
@@ -159,11 +171,15 @@ class MatchUITests(unittest.TestCase):
         original={o.player.id:o.player for o in self.page.selection.options}
         for e in result.events:
             if e.person_id in original:self.assertAlmostEqual(e.probability,original[e.person_id].value(e.skill)/100*.9)
-        before=self.dump()
+        before=self.game_records()
         QTest.mouseClick(self.page.skip_button,Qt.MouseButton.LeftButton)
-        self.assertEqual(before,self.dump())
+        self.assertEqual(before,self.game_records())
 
     def test_bgm_follows_actual_replay_only_not_start_or_results_or_ai_batch(self):
+        def game_records():
+            # Finishing a replay now creates coach UI notifications. Protect
+            # every other saved row; these are not game or audio state changes.
+            return [line for line in self.dump() if not line.startswith(('INSERT INTO "coach_reports"','INSERT INTO "coach_seen"'))]
         audio_root=Path(self.temp.name)/'music'
         for category in ('default','battle'):
             folder=audio_root/'assets/audio/bgm'/category;folder.mkdir(parents=True)
@@ -173,6 +189,10 @@ class MatchUITests(unittest.TestCase):
         self.service=GameService(self.base,database_path=self.path);self.service.matches.seed_factory=lambda:42
         self.window=MainWindow(self.service,bgm=manager);self.addCleanup(self.window.close)
         self.window.show();self.window.show_matches();self.page=self.window.match_page
+        # The fixture is still in founding preparation; regular play begins
+        # on the first Wednesday of the actual calendar.
+        with closing(self.service.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=9')
+        self.service.calendar.ensure_current_schedule();self.window.show_matches()
         self.wait(lambda:manager.current_track is not None)
         self.assertEqual(manager.category,'default')
         original=self.service.matches.play;contexts=[]
@@ -181,7 +201,7 @@ class MatchUITests(unittest.TestCase):
             return original(*args,**kwargs)
         with patch.object(self.service.matches,'play',side_effect=play) as calculation:
             result,_=self.play_player(skip=False)
-            bgm_before=self.dump()
+            bgm_before=game_records()
             self.assertEqual(contexts,['default'])
             self.wait(lambda:manager.category=='battle')
             self.page.tabs.setCurrentIndex(3);self.wait(lambda:manager.category=='default')
@@ -189,7 +209,7 @@ class MatchUITests(unittest.TestCase):
             QTest.mouseClick(self.page.skip_button,Qt.MouseButton.LeftButton)
             self.wait(lambda:manager.category=='default')
             self.assertEqual(calculation.call_count,1)
-            self.assertEqual(self.dump(),bgm_before)
+            self.assertEqual(game_records(),bgm_before)
         self.assertEqual(result,self.service.matches.result(result.match_id))
         self.ai_batch();self.assertEqual(manager.desired_category,'default')
 
@@ -222,6 +242,8 @@ class MatchUITests(unittest.TestCase):
 
     def test_manual_play_saved_once_skip_records_and_schedule_standings_refresh(self):
         self.open()
+        with closing(self.service.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=9')
+        self.service.calendar.ensure_current_schedule();self.window.show_matches()
         with patch.object(self.service.matches,'play',wraps=self.service.matches.play) as play:
             result,chosen=self.play_player(skip=False)
             self.assertTrue(self.page.replaying);self.assertFalse(self.window.day_button.isEnabled())
@@ -249,10 +271,10 @@ class MatchUITests(unittest.TestCase):
         self.open();self.assertEqual(self.page.timer.interval(),500)
         result,chosen=self.play_player(skip=False)
         self.assertGreaterEqual(len(self.page.frames),60)
-        original=self.dump();started=time.monotonic()
+        original=self.game_records();started=time.monotonic()
         self.wait(lambda:not self.page.replaying,seconds=len(self.page.frames)*.5+15)
         self.assertGreaterEqual(time.monotonic()-started,27)
-        self.assertEqual(self.dump(),original)
+        self.assertEqual(self.game_records(),original)
         self.assertEqual(dict(self.page.live_scores),{t['agency_id']:t['total_score'] for t in result.teams})
         self.window.close()
         other=Path(self.temp.name)/'skip.sqlite3';copy_db(self.wednesday,other)
@@ -278,7 +300,7 @@ class MatchUITests(unittest.TestCase):
         self.assertEqual(sum(r['points'] for r in self.service.matches.standings(1)),len(today))
         self.assertFalse(self.page.ai_button.isEnabled())
         __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
-        self.assertEqual(self.service.calendar.state().date,GameDate(3))
+        self.assertEqual(self.service.calendar.state().date.absolute_day,10)
         self.page.view_combo.setCurrentIndex(1)
         self.assertEqual(self.page.fixture_table.rowCount(),len(today))
         self.select(today[0].id)
@@ -289,7 +311,7 @@ class MatchUITests(unittest.TestCase):
     def test_doubleheader_second_game_locked_until_all_first_games_completed(self):
         self.open()
         week,weekday=self.rows('SELECT week,weekday FROM scheduled_matches WHERE day_order=2 ORDER BY match_order LIMIT 1')[0]
-        with closing(self.service.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',((week-1)*7+weekday,))
+        with closing(self.service.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(regular_day_for(c,1,week,weekday),))
         self.service.calendar.ensure_current_schedule();self.window.show_matches()
         second=self.player_fixture(2);self.select(second.id)
         self.assertFalse(self.page.start_button.isEnabled());self.assertIn('1차',self.page.selection_hint.text())
@@ -318,13 +340,13 @@ class MatchUITests(unittest.TestCase):
         self.assertNotIn('potential',repr(self.page.selection))
 
     def test_restart_during_replay_reads_completed_result_without_play(self):
-        self.open();result,_=self.play_player(skip=False);original=self.dump()
+        self.open();result,_=self.play_player(skip=False);original=self.game_records()
         self.window.close();self.open()
         self.select(result.match_id)
         self.assertEqual(self.page.start_button.text(),'저장 결과 보기')
         with patch.object(self.service.matches,'play',side_effect=AssertionError('no reroll')):
             QTest.mouseClick(self.page.start_button,Qt.MouseButton.LeftButton)
-        self.assertEqual(result,self.page.current_result);self.assertEqual(original,self.dump())
+        self.assertEqual(result,self.page.current_result);self.assertEqual(original,self.game_records())
 
     def test_storage_error_shows_message_then_frozen_lineup_resumes_safely(self):
         self.open();self.select(self.player_fixture().id);chosen=self.choose_players()
@@ -361,13 +383,13 @@ class MatchUITests(unittest.TestCase):
         self.open()
         with closing(self.service.database.connect()) as c,c:
             c.execute("UPDATE scheduled_matches SET status='completed'")
-            c.execute('UPDATE game_clock SET absolute_day=27')
+            c.execute('UPDATE game_clock SET absolute_day=?',(regular_day_for(c,1,4,6),))
         self.window.show_matches()
         self.assertEqual(self.page.fixture_table.rowCount(),0);self.assertFalse(self.page.ai_button.isEnabled())
         with patch.object(QMessageBox,'warning') as warning:
             __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
             self.assertIn('특별전',warning.call_args.args[2])
-        self.assertEqual(self.service.calendar.state().date,GameDate(27))
+        self.assertEqual(self.service.calendar.state().date.absolute_day,34)
         self.assertTrue(all(r==('scheduled',) for r in self.rows('SELECT status FROM special_events')))
 
     def test_real_save_copy_full_formation_to_wednesday_match_and_next_day(self):
@@ -410,7 +432,7 @@ class MatchUITests(unittest.TestCase):
             self.ai_batch()
         self.assertTrue(all(f.status=='completed' for f in self.service.matches.fixtures()))
         __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
-        self.assertEqual(self.service.calendar.state().date,GameDate(3))
+        self.assertEqual(self.service.calendar.state().date.absolute_day,10)
         with closing(self.service.database.connect()) as c:
             for t,rows in protected.items():self.assertEqual(rows,list(c.execute(f'SELECT * FROM {t} ORDER BY 1')))
             after=[tuple(r)[:11]+tuple(r)[12:13] for r in c.execute('SELECT * FROM scheduled_matches ORDER BY id')]

@@ -24,9 +24,9 @@ class ProfileDebutLabelTests(unittest.TestCase):
         self.assertEqual(self.service.profiles.get(p)['trainee_debut_season'],1)
         window=MainWindow(self.service);self.addCleanup(window.close);window.profiles.open(p);QTest.qWait(60)
         panel=window.profiles.dialog.panels[0]
-        self.assertIn('최초 지명: 시즌 1 연습생 데뷔',panel.contract_label.text())
-        self.assertIn('최초 지명: 시즌 1 연습생 데뷔',panel.contract_detail.text())
-        self.day(315);panel.reload();self.assertIn('시즌 1 연습생 데뷔',panel.contract_label.text())
+        facts=dict((panel.career_view.summary.item(i,0).text(),panel.career_view.summary.item(i,1).text()) for i in range(panel.career_view.summary.rowCount()))
+        self.assertIn('시즌 1',facts['최초 프로 데뷔']);self.assertEqual(facts['프로 입단 경로'],'연습생에서 프로 데뷔')
+        self.day(315);panel.reload();self.assertIn('시즌 1',panel.career_view.summary.item(5,1).text())
         founder=self.rows('SELECT person_id FROM draft_picks ORDER BY pick_number LIMIT 1')[0][0]
         data=self.service.profiles.get(founder);self.assertIsNotNone(data['draft']);self.assertIsNone(data['trainee_debut_season'])
         self.assertEqual(self.rows('SELECT COUNT(*) FROM draft_picks'),[(160,)])

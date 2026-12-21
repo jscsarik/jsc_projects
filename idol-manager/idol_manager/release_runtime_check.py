@@ -112,7 +112,11 @@ def attach(ctl,paths,options):
         w=ctl.game;w.draft_page._paused=True;w.draft_page.ai_timer.stop();svc=w.service
         assert pixels(svc.customization.state(pid)['appearance'])==result['edited_pixels']
         result['steps'].append('save_title_reload_identity_preserved')
-        svc.calendar.advance_day(expected_absolute_day=7);sheet=svc.training.state('ador');svc.training.save('ador',{},confirm=True,expected_revision=sheet['revision']);svc.calendar.advance_day(expected_absolute_day=8)
+        while svc.calendar.state().date.is_preparation:
+            svc.calendar.advance_day(expected_absolute_day=svc.calendar.state().date.absolute_day);yield
+        svc.calendar.advance_day(expected_absolute_day=svc.calendar.state().date.absolute_day)
+        sheet=svc.training.state('ador');svc.training.save('ador',{},confirm=True,expected_revision=sheet['revision'])
+        svc.calendar.advance_day(expected_absolute_day=svc.calendar.state().date.absolute_day)
         w.show_matches();app.processEvents();page=w.match_page
         fixture=next(f for f in svc.matches.fixtures() if f.player_participates)
         row=next(i for i in range(page.fixture_table.rowCount()) if page.fixture_table.item(i,0).data(Qt.ItemDataRole.UserRole)==fixture.id)
@@ -134,7 +138,8 @@ def attach(ctl,paths,options):
         from .annual_recruitment import intake
         annual=GameService(ctl.root,paths.root/'annual_qa.sqlite3');annual.new_game(seed=261123)
         with closing(annual.database.connect()) as c,c:
-            c.execute('DELETE FROM founding_setup');c.execute('UPDATE game_clock SET absolute_day=203');intake(c,ctl.root)
+            from .game_clock import season_start
+            c.execute('DELETE FROM founding_setup');c.execute('UPDATE game_clock SET absolute_day=?',(season_start(c,2),));intake(c,ctl.root)
             counts=tuple(c.execute('SELECT COUNT(*),SUM(initial_age BETWEEN 14 AND 16),SUM(initial_age>=17) FROM annual_entries').fetchone());assert counts==(70,30,40)
             assert c.execute('SELECT COUNT(*) FROM person_appearances').fetchone()[0]==270
         result['annual']=counts;result['steps'].append('frozen_annual70_30_40_separate_qa_db')

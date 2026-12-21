@@ -142,10 +142,8 @@ class EstimateMigrationTests(unittest.TestCase):
         service=SpecialService(Database(self.path),seed_factory=lambda:1827);event=service.events()[0]['id'];service.start(event)
         for stage in ('upper','lower','final'):
             service.play(next(r['id'] for r in service.state(event)['rounds'] if r['stage']==stage))
-        with closing(Database(self.path).connect()) as c,c:
-            from tests.migration_fixtures import drop_finals
-            drop_finals(c)
-            c.execute('DROP TABLE draft_estimates');c.execute('PRAGMA user_version=8')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,8)
 
     def snapshot(self):
         with closing(sqlite3.connect(self.path)) as c:
@@ -156,7 +154,9 @@ class EstimateMigrationTests(unittest.TestCase):
         self.assertTrue(db.last_backup_path.is_file())
         self.assertEqual(len(before['draft_picks']),160);self.assertGreater(len(before['match_results']),0)
         self.assertEqual(len(before['special_rounds']),3)
-        for table,rows in before.items():self.assertEqual(rows,after[table],table)
+        from tests.migration_fixtures import migrated_rows
+        with closing(db.connect()) as c:
+            for table,rows in before.items():self.assertEqual(migrated_rows(c,table,rows),after[table],table)
         self.assertEqual(len(after['draft_estimates']),1600)
         self.assertIsNone(Database(self.path).last_backup_path)
         self.assertEqual(after,self.snapshot())

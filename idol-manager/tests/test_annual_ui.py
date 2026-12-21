@@ -14,7 +14,7 @@ class AnnualUITest(unittest.TestCase):
     rows=fixture.AnnualTests.rows;dump=fixture.AnnualTests.dump;day=fixture.AnnualTests.day
     def setUp(self):fixture.AnnualTests.setUp(self)
     def test_select_sort_pick_profile_and_restart(self):
-        self.day(196)
+        self.day(205)
         player=self.service.draft_session.player_agency()
         order=[a for a in self.ranks if a!=player]+[player]
         with closing(self.db.connect()) as c,c:c.execute('UPDATE season_finals SET final_order_json=?',(json.dumps(order),))

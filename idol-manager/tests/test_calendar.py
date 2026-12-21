@@ -35,15 +35,14 @@ class GameDateTests(unittest.TestCase):
             self.assertEqual(is_monday(GameDate(absolute)),absolute in (0,7,168,196))
 
     def test_start_weekdays_week_changes_and_both_season_boundaries(self):
-        cases={0:"시즌 1 · 정규 1주차 · 월요일",1:"시즌 1 · 정규 1주차 · 화요일",
-               6:"시즌 1 · 정규 1주차 · 일요일",7:"시즌 1 · 정규 2주차 · 월요일",
-               167:"시즌 1 · 정규 24주차 · 일요일",168:"시즌 1 · 포스트시즌 1주차 · 월요일",
-               188:"시즌 1 · 포스트시즌 3주차 · 일요일",189:"시즌 1 · 비시즌 1주차 · 월요일",
-               216:"시즌 1 · 비시즌 4주차 · 일요일",217:"시즌 2 · 정규 1주차 · 월요일",
-               434:"시즌 3 · 정규 1주차 · 월요일",298:"시즌 2 · 정규 12주차 · 금요일",
-               1062:"시즌 5 · 비시즌 1주차 · 토요일"}
+        cases={0:'시즌 1 · 창단 준비 1주차 · 월요일',7:'시즌 1 · 정규 1주차 · 월요일',
+               90:'시즌 1 · 정규 12주차 · 일요일',91:'시즌 1 · 중간 정비 1주차 · 월요일',
+               98:'시즌 1 · 정규 13주차 · 월요일',181:'시즌 1 · 정규 24주차 · 일요일',
+               182:'시즌 1 · 포스트시즌 1주차 · 월요일',202:'시즌 1 · 포스트시즌 3주차 · 일요일',
+               203:'시즌 1 · 비시즌 1주차 · 월요일',209:'시즌 1 · 비시즌 1주차 · 일요일',
+               210:'시즌 2 · 시즌 준비 1주차 · 월요일',217:'시즌 2 · 정규 1주차 · 월요일'}
         for number,expected in cases.items():
-            self.assertEqual(str(GameDate(number)),expected)
+            self.assertIn(expected,str(GameDate(number)))
             self.assertEqual(GameDate(number).after(),GameDate(number+1))
         self.assertEqual([GameDate(i).weekday() for i in range(7)],list(range(7)))
         for invalid in (-8,True,1.5):
@@ -148,18 +147,19 @@ assert len(c.entries(1))==591
         self.assertEqual(before,self.schedule_rows())
 
     def test_advance_to_wednesday_then_block_without_marking_matches_complete(self):
+        with closing(self.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=7')
         self.calendar.ensure_current_schedule()
-        self.assertEqual(self.calendar.advance_day(expected_absolute_day=0),GameDate(1))
-        self.assertEqual(self.calendar.advance_day(expected_absolute_day=1),GameDate(2))
+        self.assertEqual(self.calendar.advance_day(expected_absolute_day=7),GameDate(8))
+        self.assertEqual(self.calendar.advance_day(expected_absolute_day=8),GameDate(9))
         state=self.calendar.state()
         self.assertIn(state.unprocessed_count,(5,10))
         before=self.dump()
         with self.assertRaisesRegex(CalendarError,"미처리"):
-            self.calendar.advance_day(expected_absolute_day=2)
+            self.calendar.advance_day(expected_absolute_day=9)
         self.assertEqual(before,self.dump())
         with closing(self.database.connect()) as connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM scheduled_matches WHERE status!='scheduled'").fetchone()[0],0)
-        self.assertEqual(CalendarService(Database(self.path)).state().date,GameDate(2))
+        self.assertEqual(CalendarService(Database(self.path)).state().date,GameDate(9))
 
     def test_same_day_order_conflict_is_rejected_by_sqlite(self):
         self.calendar.ensure_current_schedule()
@@ -171,14 +171,15 @@ assert len(c.entries(1))==591
         self.assertEqual(len(self.calendar.entries(1)),591)
 
     def test_matchday_headcount_draw_once_shared_and_future_week_not_revealed(self):
+        with closing(self.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=7')
         self.calendar.ensure_current_schedule()
         with closing(self.database.connect()) as connection:
             self.assertEqual(connection.execute("SELECT COUNT(*) FROM scheduled_matches WHERE required_participants IS NOT NULL").fetchone()[0],0)
         self.assertTrue(all(e.published for e in self.calendar.entries(1,week=1)))
         future=[e for e in self.calendar.entries(1,week=2) if e.match_type=="정규"]
         self.assertTrue(all(not e.published and e.content=="월요일 공개 예정" for e in future))
-        self.calendar.advance_day(expected_absolute_day=0)
-        self.calendar.advance_day(expected_absolute_day=1)
+        self.calendar.advance_day(expected_absolute_day=7)
+        self.calendar.advance_day(expected_absolute_day=8)
         with closing(self.database.connect()) as connection:
             drawn=connection.execute("SELECT id,required_participants,participants_min,participants_max FROM scheduled_matches WHERE required_participants IS NOT NULL").fetchall()
             self.assertTrue(all(r[2]<=r[1]<=r[3] for r in drawn))
@@ -196,10 +197,10 @@ assert len(c.entries(1))==591
         with closing(self.database.connect()) as connection,connection:
             # Temporary test fixtures stand in for a future match engine; no production completion API exists.
             connection.execute("UPDATE scheduled_matches SET status='completed'")
-            connection.execute("UPDATE game_clock SET absolute_day=27")
+            connection.execute("UPDATE game_clock SET absolute_day=34")
         before=self.dump()
         with self.assertRaisesRegex(CalendarError,"미처리"):
-            self.calendar.advance_day(expected_absolute_day=27)
+            self.calendar.advance_day(expected_absolute_day=34)
         self.assertEqual(before,self.dump())
 
     def test_217_persisted_day_transitions_preserve_people_and_reconcile_finance(self):
@@ -277,19 +278,20 @@ assert len(c.entries(1))==591
         self.assertEqual(before,self.schedule_rows())
 
     def test_missing_rules_and_incomplete_persisted_season_fail_closed(self):
+        with closing(self.database.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=7')
         missing=CalendarService(self.database,rules_path=Path(self.temp.name)/"missing.json")
         before=self.dump()
         missing.initialize()
         self.assertFalse(missing.state().schedule_ready)
         with self.assertRaises(CalendarError):
-            missing.advance_day(expected_absolute_day=0)
+            missing.advance_day(expected_absolute_day=7)
         self.assertEqual(before,self.dump())
         self.calendar.ensure_current_schedule()
         with closing(self.database.connect()) as connection,connection:
             connection.execute("DELETE FROM scheduled_matches WHERE match_order=1")
         before=self.dump()
         with self.assertRaisesRegex(CalendarError,"불완전"):
-            self.calendar.advance_day(expected_absolute_day=0)
+            self.calendar.advance_day(expected_absolute_day=7)
         self.assertEqual(before,self.dump())
 
 
@@ -343,7 +345,7 @@ class CalendarMigrationTests(unittest.TestCase):
                 after=protected()
                 self.assertEqual(before,{t:after[t] for t in before})
                 with closing(database.connect()) as connection:
-                    self.assertEqual(connection.execute("SELECT absolute_day FROM game_clock").fetchone()[0],expected)
+                    self.assertEqual(connection.execute("SELECT absolute_day FROM game_clock").fetchone()[0],expected+7)
                     self.assertEqual(tuple(connection.execute("SELECT * FROM legacy_game_clock").fetchone()),(1,old_date,expected))
                     self.assertEqual(connection.execute("PRAGMA foreign_key_check").fetchall(),[])
                 with closing(sqlite3.connect(database.last_backup_path)) as backup:

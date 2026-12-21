@@ -11,9 +11,13 @@ class DockUITests(unittest.TestCase):
     setUp=fixture.ProfileUITests.setUp
     dump=fixture.ProfileUITests.dump
     def test_every_main_and_profile_table_has_dock_and_same_public_data(self):
-        before=self.dump();tables=self.window.findChildren(QTableView)+self.window.findChildren(QTableWidget)
+        before=self.dump()
+        pages=[self.window]+[v for k,v in vars(self.window).items() if k.endswith('_page') and type(v).__name__!='SeasonHub']
+        tables=[v for page in pages for v in vars(page).values() if isinstance(v,(QTableView,QTableWidget))]
         self.assertGreaterEqual(len(tables),30)
-        for table in tables:self.assertTrue(hasattr(table,'dock_panel'),table.objectName())
+        for table in tables:
+            if table is self.window.special_page.round_table:continue  # Stage navigation is embedded.
+            self.assertTrue(hasattr(table,'dock_panel'),table.objectName())
         self.window.show_matches();QTest.qWait(40)
         host=self.window.match_page.fixture_table.dock_panel.workspace
         self.assertFalse(host.isWindow());self.assertTrue(host.isVisible())
@@ -21,7 +25,7 @@ class DockUITests(unittest.TestCase):
         self.assertTrue(self.window.match_page.fixture_table.isVisible())
         self.window.profiles.open(self.person);panel=self.window.profiles.dialog.panels[0]
         for name,value in vars(panel).items():
-            if isinstance(value,(QTableView,QTableWidget)):self.assertTrue(hasattr(value,'dock_panel'),name)
+            if isinstance(value,(QTableView,QTableWidget)) and not value.property('compactProfileTable'):self.assertTrue(hasattr(value,'dock_panel'),name)
         self.assertIsInstance(panel.record_tabs,TabbedDockWorkspace);self.assertEqual(panel.record_tabs.count(),5)
         self.assertEqual(before,self.dump())
 

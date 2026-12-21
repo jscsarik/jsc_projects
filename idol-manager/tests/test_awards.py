@@ -162,13 +162,8 @@ class AwardsTests(unittest.TestCase):
         db=Database(target);self.assertIsNotNone(db.last_backup_path)
         with closing(db.connect()) as c:
             self.assertEqual(c.execute('PRAGMA integrity_check').fetchone()[0],'ok');self.assertFalse(c.execute('PRAGMA foreign_key_check').fetchall())
-            for table,expected in report['tables'].items():
-                if table=='idols':
-                    from tests.migration_fixtures import current_rows
-                    with closing(sqlite3.connect(Path(report['backup']).as_uri()+'?mode=ro',uri=True)) as old:
-                        self.assertEqual(sorted(tuple(r) for r in c.execute('SELECT * FROM idols')),current_rows(table,old.execute('SELECT * FROM idols').fetchall()))
-                    continue
-                actual=hashlib.sha256(repr(sorted(tuple(r) for r in c.execute('SELECT * FROM "'+table+'"'))).encode()).hexdigest();self.assertEqual(actual,expected,table)
+            from tests.migration_fixtures import assert_preserved
+            assert_preserved(self,Path(report['backup']),db,tables=tuple(report['tables']))
             self.assertEqual(c.execute('SELECT COUNT(*) FROM season_awards').fetchone()[0],0)
 
     def test_13_final_completion_hook_and_offseason_missing_data_gate(self):
@@ -186,11 +181,11 @@ class AwardsTests(unittest.TestCase):
         self.assertEqual(self.rows('SELECT absolute_day FROM game_clock'),[(184,)])
         # Missing mandatory events must stop before offseason growth or money.
         with closing(self.db.connect()) as c,c:
-            c.execute('DELETE FROM season_awards');c.execute('UPDATE game_clock SET absolute_day=188')
+            c.execute('DELETE FROM season_awards');c.execute('UPDATE game_clock SET absolute_day=202')
             c.execute('DELETE FROM match_events WHERE match_id=? AND sequence=1',(identity,))
         before=self.dump()
         with patch('idol_manager.development_service.advance_development') as growth:
-            with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=188)
+            with self.assertRaises(ValueError):self.service.calendar.advance_day(expected_absolute_day=202)
             growth.assert_not_called()
         self.assertEqual(before,self.dump())
 

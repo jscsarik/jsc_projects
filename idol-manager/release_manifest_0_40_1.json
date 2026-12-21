@@ -1,0 +1,4618 @@
+{
+  "version": "0.40.1",
+  "edition": "photo",
+  "files": [
+    {
+      "path": "assets/agencies/ADOR.png",
+      "sha256": "b056da59a715389b514b3d2b2e1a365462e96a960bd57638b2fa69094e45e98f"
+    },
+    {
+      "path": "assets/agencies/BELIFT LAB.png",
+      "sha256": "7d60e7afa9ee6ebc7eeb812afde24e9b7a74fae553cf8116c83cf22005f1f310"
+    },
+    {
+      "path": "assets/agencies/BIGHIT MUSIC.png",
+      "sha256": "27feb86ab078ffbad74a0f542c3b502127dbed13e2c5cdd0eaebba5e83259bd5"
+    },
+    {
+      "path": "assets/agencies/CUBE entertainment.png",
+      "sha256": "9aea70e4a19aac40e44081b40a6d72a74ab85dfc82deca1c6080b0926e194284"
+    },
+    {
+      "path": "assets/agencies/DSPmedia.png",
+      "sha256": "bfda38e99cd897faa1f9013f0c0981ef8dbc9835f99d74f7da86f8ba95296c20"
+    },
+    {
+      "path": "assets/agencies/JYP entertainment.png",
+      "sha256": "038b79b14792845d73c30c7ce2d2750d9dae236759e32017189d5e5802a38aa1"
+    },
+    {
+      "path": "assets/agencies/SM entertainment.png",
+      "sha256": "e3ade810b8fb58561f1129310bac1a6dd30ee2330b20e6db2fe87c2c95b7880e"
+    },
+    {
+      "path": "assets/agencies/SOURCE MUSIC.png",
+      "sha256": "b91846d5a5ee63ff24472a7a8f3cc5502668630870ac12e65249434c94038ef4"
+    },
+    {
+      "path": "assets/agencies/STARSHIP entertainment.png",
+      "sha256": "7ecb68bdcdb1ba968f7b28238e8d829f44de4cefac96383e3e28f221af68e3af"
+    },
+    {
+      "path": "assets/agencies/YG entertainment.png",
+      "sha256": "a14c923e36ef754e08e5da36fbac7dcd556cd92aaba210ae8943be7c426957fc"
+    },
+    {
+      "path": "assets/audio/bgm/battle/CLASSy - Love Game (Inst).mp3",
+      "sha256": "46b3a7411afc25d965b7e5c1cb6f948380373ec23119c43413a44c8c5490b637"
+    },
+    {
+      "path": "assets/audio/bgm/battle/i-dle - show (Inst.).mp3",
+      "sha256": "555f3ccd216c25b6944ba23150c804737b019c8a2233a87a28b99b53b45a1bcf"
+    },
+    {
+      "path": "assets/audio/bgm/battle/ITZY - Motto (Inst.).mp3",
+      "sha256": "c946be4f89c9e5419e84ef0b9bb3f93108f59054e92aba7a7fc91b136aaa99c4"
+    },
+    {
+      "path": "assets/audio/bgm/battle/KiiKii - Go On (Inst.).mp3",
+      "sha256": "8369f0294c22e9c529ee5e8cf93a7ca36de42629567557c3ba7b591fca4f0ef1"
+    },
+    {
+      "path": "assets/audio/bgm/battle/NewJeans - Right Now (Instrumental).mp3",
+      "sha256": "352c59754c40257ad7e1af6284f21821f2b800e12324bd49e33a50c4318f393c"
+    },
+    {
+      "path": "assets/audio/bgm/battle/NMIXX-Tank(inst.).mp3",
+      "sha256": "92268f506e3509c79a2b2f37a96ad80befd38039a2b7a74f55f9237988360c59"
+    },
+    {
+      "path": "assets/audio/bgm/battle/RESCENE - Busy Boy (Inst.).mp3",
+      "sha256": "7ddff402121bf23b9d101384dcd10bdc189ff393c26a98d88c161808d9c038c1"
+    },
+    {
+      "path": "assets/audio/bgm/battle/TWICE - Candy Pop i nstrumental.mp3",
+      "sha256": "25809231a792f6022fff261c538d53ef3fa38f30d29e0c0942c7a668b5bf8235"
+    },
+    {
+      "path": "assets/audio/bgm/battle/르세라핌 - BOOMPALA (Instrumental).mp3",
+      "sha256": "9dc307882bb5815dda4c1a5342d38588cf08f51cf7ae2e151713deb112b58d35"
+    },
+    {
+      "path": "assets/audio/bgm/battle/르세라핌 - Come Over (Instrumental).mp3",
+      "sha256": "a3f53224905bdc43b4b2f753da177d1b484113b4e198ec59d71abcd440081121"
+    },
+    {
+      "path": "assets/audio/bgm/battle/르세라핌 - Guardian (Inst.).mp3",
+      "sha256": "f4bfdf9ae6df50270df80949c08dd1cadae5f8e32eca9d8b1adf627c4e91875e"
+    },
+    {
+      "path": "assets/audio/bgm/battle/블랙스완 - Odd Eye (Instrumental).mp3",
+      "sha256": "801aef729c0d6b9b233fa356d9cef118872eb829e1cad48b0883ff2a22e934f6"
+    },
+    {
+      "path": "assets/audio/bgm/battle/아일릿 - 빌려온 고양이(Instrumental).mp3",
+      "sha256": "19367536318e30118c8473c621d4fd8094dcfc96c7837ed2a24930dcf426007e"
+    },
+    {
+      "path": "assets/audio/bgm/battle/에스파 -Dark Arts (Instrumental).mp3",
+      "sha256": "d0088fad0670eede8d752a67f5e0256f85583d23ca2a20b27cce643e42ec1fa3"
+    },
+    {
+      "path": "assets/audio/bgm/battle/에스파 -LEMONADE (Instrumental).mp3",
+      "sha256": "3d367fb272334c4c23cd4344db9422197b5236448e831480834ba169f3df736b"
+    },
+    {
+      "path": "assets/audio/bgm/battle/영파씨 - GO AHEAD (Inst.).mp3",
+      "sha256": "b7b21e503316f89c27d4218a06230d09b6dedf3c43d67c8f7582e5a4e6f9f4f8"
+    },
+    {
+      "path": "assets/audio/bgm/battle/영파씨 - On My Scars (inst.).mp3",
+      "sha256": "700ba6f5819585d7d727a32bd350aeba536db180378fc81e241ec4dd857dceaf"
+    },
+    {
+      "path": "assets/audio/bgm/battle/영파씨 - XXL (inst.).mp3",
+      "sha256": "7d0b44143e342f165c1397f9db02187c1cc0c8bb90ed4664d9a7fa0e8b788fd0"
+    },
+    {
+      "path": "assets/audio/bgm/battle/하츠투하츠 - Next Chapter (Instrumental).mp3",
+      "sha256": "f0af7b0a853f146847363e3d5f88f4ec470ecacf2f468713427f9feb0062f60c"
+    },
+    {
+      "path": "assets/audio/bgm/default/Billlie - GingaMingaYo .- (Instrumental).mp3",
+      "sha256": "25c95237a32e3f75f9d68b3c52f93380efc39fb01769949e3effa30631bb9032"
+    },
+    {
+      "path": "assets/audio/bgm/default/Iris - WANNA KNOW (Inst.).mp3",
+      "sha256": "e41b193c797d8aa1536b66295c920449c42c29614529b7a27c69b7798e385fd4"
+    },
+    {
+      "path": "assets/audio/bgm/default/ITZY - DALLA DALLA (Inst.).mp3",
+      "sha256": "669b5809d8280632717376d34a054ba1aa54fd4181a35011f4009fccdd591f84"
+    },
+    {
+      "path": "assets/audio/bgm/default/KARA - Jumping (Inst.).mp3",
+      "sha256": "792043379424b147d82e26c1c7c0542a4e33f59148cc6907c81cd8f120fe2ba0"
+    },
+    {
+      "path": "assets/audio/bgm/default/KARA - Magic (Inst.) .mp3",
+      "sha256": "5e2c224ceae9e28a4cc21e1960ead55272d54c9f578a0deddf98709937ef864f"
+    },
+    {
+      "path": "assets/audio/bgm/default/NewJeans - Bubble Gum (Instrumental).mp3",
+      "sha256": "434b655e255faef0604f12a702bfc27dcef243fa3b64e41ad93e3912044b66f6"
+    },
+    {
+      "path": "assets/audio/bgm/default/NewJeans - Ditto – 250 Remix (Instrumental).mp3",
+      "sha256": "b8c4006580ddf1551178892706c44e3454a8f00d81fd72070764797fa66fde7a"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Blue Valentine (Inst.).mp3",
+      "sha256": "3bc0fb6d3ddb9e0755635f7630cb778a9546ed72a59084ad155a7f87062cd792"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Kiss (Instrumental).mp3",
+      "sha256": "508e5ccd996decb25c48ec922fbe969dac6d6a4b171bf3162f2b57857d65bda9"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Party O'Clock (Inst.).mp3",
+      "sha256": "55c5ff3882096c46f70ac5ae6a936f0436e6104be48a2b31acf88f0ecc207db9"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - Roller Coaster (Inst.).mp3",
+      "sha256": "eb05b1e2b4a313b0cb35b02636dbd687372da81fef2faa89aa5ab25a213b89a8"
+    },
+    {
+      "path": "assets/audio/bgm/default/NMIXX - 스프링클 파티(Inst.).mp3",
+      "sha256": "509b2dd1054ae1faa977d6210eaed9ddfdd8f7eafa1a56dcfa2c3ba28e009dc2"
+    },
+    {
+      "path": "assets/audio/bgm/default/QWER - Discord (Inst.).mp3",
+      "sha256": "c7523d034fb9996888edff109949315257584e815797af5e31b8053175aafaad"
+    },
+    {
+      "path": "assets/audio/bgm/default/STAYC - GPT - Instrumental.mp3",
+      "sha256": "bdaf586f9484df978e16e5a2078d7cae70c9c5fe90b7589103c4fc28863e5109"
+    },
+    {
+      "path": "assets/audio/bgm/default/TWICE - The Feels (Instrumental) 1.mp3",
+      "sha256": "27caee1422599f567ce3024bd078f60ef36838883e463e61967fa199863d0b07"
+    },
+    {
+      "path": "assets/audio/bgm/default/TWICE - ‘Hare Hare Instrumental .mp3",
+      "sha256": "2557313ab62505e501bf24ddea5d1284daa19f3be383c565533fdd1706c5be90"
+    },
+    {
+      "path": "assets/audio/bgm/default/다시 만난 세계 Into .mp3",
+      "sha256": "1876c9740de90997263c6d1638f0b07585ac4d6bbe493f04513d2b81492e6afe"
+    },
+    {
+      "path": "assets/audio/bgm/default/레드벨벳 -  Rebirth (Instrumental).mp3",
+      "sha256": "8be9008d96810554dd7850e792b8ba25f0f3d3d10c82818510281ca0df19b4b6"
+    },
+    {
+      "path": "assets/audio/bgm/default/레드벨벳 - Milky Way (Instrumental).mp3",
+      "sha256": "af32259526092f940ac1f0d1f51d6b0a5b20f54e9f638e5984561b30c3d259ba"
+    },
+    {
+      "path": "assets/audio/bgm/default/르세라핌 -EASY (Instrumental).mp3",
+      "sha256": "3ac185fb08c8defc5231bb7d4ee94b8466ca47ba5c9925ceb8be4ade6405a7d4"
+    },
+    {
+      "path": "assets/audio/bgm/default/에스파 - Dreams Come True (Instrumental).mp3",
+      "sha256": "02a69b9bdc0b13773fe64f473669bc7e241778fae52fefc1e67c33542d1c515f"
+    },
+    {
+      "path": "assets/audio/bgm/default/에스파 - Life's Too Short (Instrumental).mp3",
+      "sha256": "8792a9ff6603f708ca39c6cee5f91f8f025c9466af1aa3e2d4d82bbb1e9a5131"
+    },
+    {
+      "path": "assets/audio/bgm/default/에이프릴 - Oh! my mistake (Inst.) (Instrumental).mp3",
+      "sha256": "352b3147123bf1f1b7361b7b6d65cafb6b162d0813da2ed1ad88d3b7be15bf4f"
+    },
+    {
+      "path": "assets/audio/bgm/default/여자친구 - 너 그리고 나 (Inst.).mp3",
+      "sha256": "35851b845df7b83f842d667bb0b81ebfe9198d4c4a6e138b3acae5f1f68e45af"
+    },
+    {
+      "path": "assets/audio/bgm/default/여자친구 - 유리구슬 (Inst.).mp3",
+      "sha256": "44c6fcb72c8825d1c61d7758739a7ec08cc7b56cd0b04311d0b561f7bbc30911"
+    },
+    {
+      "path": "assets/audio/bgm/default/오마이걸 - Weather Diary (Inst.).mp3",
+      "sha256": "156d74f06ed25d417d2a37d364b0ebd9484a5137b794c9c30b788eb45eaed2a6"
+    },
+    {
+      "path": "assets/audio/bgm/default/오마이걸 - 다섯 번째 계절 (Inst.).mp3",
+      "sha256": "7213e107f124820bd85fd5854ad454fc8897482b3d3dc7a3b7bc02b91c78c6f8"
+    },
+    {
+      "path": "assets/audio/bgm/default/오마이걸 - 바라밤 (Inst.).mp3",
+      "sha256": "6a2f23b22ff9033ebab20801ab6e51b0ff71ddfffb6f915ecd4ae2c41a230381"
+    },
+    {
+      "path": "assets/audio/bgm/default/프로미스나인 - 달빛바다 (Instrumental).mp3",
+      "sha256": "b6ca56e54526f5cdceb200d0f394674c3046f2c3bc13ace613728392da48ea9b"
+    },
+    {
+      "path": "assets/audio/bgm/title/윤하 - 혜성 (Inst.).mp3",
+      "sha256": "060d15ebaeb366477b0fc49d3399061463997393342976f49473ca81b9402abe"
+    },
+    {
+      "path": "assets/idols/CL.png",
+      "sha256": "75d4701713065cb46f50b89991927517b70f3be7f3d9b14a6825ace797a0ecd1"
+    },
+    {
+      "path": "assets/idols/Kei.png",
+      "sha256": "c92931b487e332871275faabeff98e4a2f6e4fcc50c0fb666e8f1de9fac11d3c"
+    },
+    {
+      "path": "assets/idols/가원.png",
+      "sha256": "e321316c12740e69d5bcdf8c49400af4848ac9166a22758520bddf31bc51784a"
+    },
+    {
+      "path": "assets/idols/가을.png",
+      "sha256": "812bbe1f3fe316e22f67a293fd34314d5eb1c352d1c757bbbbf988e08fcc52dd"
+    },
+    {
+      "path": "assets/idols/강경원.png",
+      "sha256": "38d99979ba4fb8bf494eb949239e173f827c855942e8d17476785658153702df"
+    },
+    {
+      "path": "assets/idols/강나현.png",
+      "sha256": "5dd09ff46f6d4fb16fd19bd9a4b7a989ef5e1dd93edb1eb08b8369c420136d33"
+    },
+    {
+      "path": "assets/idols/강레나.png",
+      "sha256": "7d08a3d60b41fbd5db2700002cc911d2d8f88eeffac196c9655060d0bbe298b7"
+    },
+    {
+      "path": "assets/idols/강미나.png",
+      "sha256": "60307b08d6a2f5c152aba487d51037119ad3b48beb1f02eb24708424ff360a6d"
+    },
+    {
+      "path": "assets/idols/강민주.png",
+      "sha256": "768874aae75bb45ec29fbb749c0a61a3d49bb7f41b90fe2915a889609a7efce0"
+    },
+    {
+      "path": "assets/idols/강소연.png",
+      "sha256": "a0229c9da4f510d07204f59686d98825a372f27e38f1ccf930b74ed6b027083f"
+    },
+    {
+      "path": "assets/idols/강소은.png",
+      "sha256": "168399d4a7d37419b164c1efb22b596bd4dae44e7efc27279ebb00143c497742"
+    },
+    {
+      "path": "assets/idols/강수빈.png",
+      "sha256": "26dcc36e27e476b19c2ce66d656766fd27e2d829b6135b48fed68782d63c1285"
+    },
+    {
+      "path": "assets/idols/강시현.png",
+      "sha256": "3e00816d6f0597c0cf8364ced067334850cdaba01bffe7b203aabde051764ba6"
+    },
+    {
+      "path": "assets/idols/강예서.png",
+      "sha256": "44867bbe2c4192f234590d44a667f9206d8fd6d94c7b72a98b3d234b7e8a9526"
+    },
+    {
+      "path": "assets/idols/강예슬.png",
+      "sha256": "d4a5fee2475ffe9b42f02cb4b7e38acd73e88de420ff182c740acfdc66013161"
+    },
+    {
+      "path": "assets/idols/강예진.png",
+      "sha256": "e8af3e878ff37b52e4c592a4c0edba31911d6af3b5e7fb8652f5565abaec434d"
+    },
+    {
+      "path": "assets/idols/강지영.png",
+      "sha256": "7e7899d415505d7c15f94fc8f918baf82fe2e74ac5043d30c58c7b9528e54001"
+    },
+    {
+      "path": "assets/idols/강해린.png",
+      "sha256": "191f1b64595b9e239a70193d45ebf52b92e0b17dedd04603ee39108470b7a462"
+    },
+    {
+      "path": "assets/idols/강혜연.png",
+      "sha256": "4ac6e25d4eef33caa487ef2cabfcb00092d5a4e78b368c9306dbe4fb28884b33"
+    },
+    {
+      "path": "assets/idols/강혜원.png",
+      "sha256": "ce46faa2929620befd10e1bb619c37b2498c675703ae78cded2e5bb223bb5f1e"
+    },
+    {
+      "path": "assets/idols/강희빈.png",
+      "sha256": "bb1579a0ca72fec8c6bc4638780b0d4d7f9cbaeffa1457b979016d103f95d1a9"
+    },
+    {
+      "path": "assets/idols/경리.png",
+      "sha256": "989a24e0bed0e9bc3379e73c2d5d74b3b3d939f4a2c6301bbc94615aafd1d731"
+    },
+    {
+      "path": "assets/idols/고원.png",
+      "sha256": "75d25b4a93d2bc5d5c78d3119cac3bc3778274f0f375e693cedabb7e4e298fcf"
+    },
+    {
+      "path": "assets/idols/공민지.png",
+      "sha256": "1dbade0257f15289b07b3fc4f1994c1602b5f76a82481adece13e4ca70a73fc8"
+    },
+    {
+      "path": "assets/idols/공유빈.png",
+      "sha256": "f4f4c1324bf9afe7278ec7b4f55b287df7286818bab82e291b34e6c5e3a85e7f"
+    },
+    {
+      "path": "assets/idols/곽연지.png",
+      "sha256": "9e2ecd1d4db7fc529b2cde34eb55157157a032060582b14820e9f50220844ffc"
+    },
+    {
+      "path": "assets/idols/국초록.png",
+      "sha256": "7ce692f40fbe37b53438dfc71ad3cf89c78fbc60913d78d22c6ba297f59b3a31"
+    },
+    {
+      "path": "assets/idols/권도희.png",
+      "sha256": "9185acbed9db00d5ea9e85ef3ff5ba94051b43bc1592563d0c62119b87082dae"
+    },
+    {
+      "path": "assets/idols/권은비.png",
+      "sha256": "22f8d6ac78e02ae8c856e0df96f280e56f4bbba78695212967c6cba3cbef7e54"
+    },
+    {
+      "path": "assets/idols/권은빈.png",
+      "sha256": "f141257c01aa43dc05947cd9f0dec5bdc8e7fd5fc0751238c1e57101d87d8887"
+    },
+    {
+      "path": "assets/idols/권채원.png",
+      "sha256": "2614d7f7f0657d927d4b6c87586f1c8646407ff618a584dc850559430ca715f8"
+    },
+    {
+      "path": "assets/idols/금미.png",
+      "sha256": "b9f4990d098aaf805e91a07568eed4a62ebcf7ba8a153ae0ca24bf4cc862709d"
+    },
+    {
+      "path": "assets/idols/기희연.png",
+      "sha256": "8cbc6b232110dcb2d7b93da1588efe8e3f5c8cf84b829817ebd4018dd48ae3a8"
+    },
+    {
+      "path": "assets/idols/김가람.png",
+      "sha256": "48977781a068b94a8b8496903aabb7d997aece3ec43990a282339b7170367dcd"
+    },
+    {
+      "path": "assets/idols/김나경.png",
+      "sha256": "076bb6d4fdeba8629f0b11f96b75dfbcb19094a7cda0ad12978bfcabbb95607e"
+    },
+    {
+      "path": "assets/idols/김나연.png",
+      "sha256": "a670d004e48944e216e38950e57fba6ae7a1e0caa0417fe85bc18cc014c77369"
+    },
+    {
+      "path": "assets/idols/김나영.png",
+      "sha256": "8c7d532c985666185382c47760c4e0fb78c358520ac9385d76a8f3563c408d7a"
+    },
+    {
+      "path": "assets/idols/김나윤.png",
+      "sha256": "cce772ef7cd2e8437914bd75215a8b4d2f6451ec8c582480733a2b2bf10051b3"
+    },
+    {
+      "path": "assets/idols/김남주.png",
+      "sha256": "0b67998d60e3563ae39de452131f04906dc8f3220465fdb8800d58c8b5251068"
+    },
+    {
+      "path": "assets/idols/김다솜.png",
+      "sha256": "ac66f966312ba2990ad871962b24facedf5cce129358c8fc77fba0ac51a9ce84"
+    },
+    {
+      "path": "assets/idols/김다연.png",
+      "sha256": "0461a1a4736cbc5fbfa8dff8e955ef00a1e5fcb21f0c6857864fb05c5aafaca6"
+    },
+    {
+      "path": "assets/idols/김도연.png",
+      "sha256": "261cb933d09ca8cf8165b1f3a5e88c0fdc408e52f52011a478f637e0aa450c34"
+    },
+    {
+      "path": "assets/idols/김도은.png",
+      "sha256": "ea07eb3b2d0e68be101ea0c2216f01519d7d0085010433d179f5d70fdbb35615"
+    },
+    {
+      "path": "assets/idols/김도희.png",
+      "sha256": "9e8f9150c9d2a9be1a6ed485790784282ee44b416a83ea94c03efcc5dee64dc7"
+    },
+    {
+      "path": "assets/idols/김리원.png",
+      "sha256": "a08abeb7cff018114997707720fafba653079c545d8e171d68c4efd713d03ebe"
+    },
+    {
+      "path": "assets/idols/김립.png",
+      "sha256": "9b11c22026dbe78591f1d69f3585f79701cacfde51fd4aad3291a3ded338d02b"
+    },
+    {
+      "path": "assets/idols/김민경.png",
+      "sha256": "d629ee1b00873674b30f96c9ab1f934337665c7a4d776ad5ad40413a0d0f8df8"
+    },
+    {
+      "path": "assets/idols/김민서.png",
+      "sha256": "1a11f30263cfffacd271cd54aba27067ff02a34891095212f81cd7a1bcf06515"
+    },
+    {
+      "path": "assets/idols/김민주.png",
+      "sha256": "60e90aa30a06765e82934cd30469810e3b50341e2ac94fa1e0da900144064318"
+    },
+    {
+      "path": "assets/idols/김보라.png",
+      "sha256": "39d87050246b79def0a24720f0e2c6cddccb301a11d2c50ec9322bd6498014c0"
+    },
+    {
+      "path": "assets/idols/김서경.png",
+      "sha256": "e15b08d3601ca92c3c3b42b72f2c874f0abf240229464a9bc80c91f2f15499ad"
+    },
+    {
+      "path": "assets/idols/김선유.png",
+      "sha256": "77338942196486c5fcacc5c48d1c26549c43b1ff5588a263fbe32eb7513be292"
+    },
+    {
+      "path": "assets/idols/김세정.png",
+      "sha256": "d27958d7dffcd08a17315fb8d457ca84e163fcb3770c00c81c463370ae543cd7"
+    },
+    {
+      "path": "assets/idols/김소원.png",
+      "sha256": "78e555572b5532ca08fa42588032f576b0da483a354df5819a4fc4c8278b70f0"
+    },
+    {
+      "path": "assets/idols/김소희.png",
+      "sha256": "0d54cc8550e49711c0389d32ada9b14b9c7e7986f4919ecf5b48edd89666bee9"
+    },
+    {
+      "path": "assets/idols/김수민.png",
+      "sha256": "2d0dd4b422474a504e7784ec9583662c20611f99e82f91b640fbcc3a43f8d960"
+    },
+    {
+      "path": "assets/idols/김수빈.png",
+      "sha256": "ba7c20ff108c0822d3e11b224e29f9ca20c3ce035898b313d205c140df1ffabb"
+    },
+    {
+      "path": "assets/idols/김수현.png",
+      "sha256": "02cb461bc076742dc6abaa204643df776fb2b2c5aeed0acc713c2fdc2a47928e"
+    },
+    {
+      "path": "assets/idols/김시윤.png",
+      "sha256": "1bcd274001c9668ee8acc09a28798133ba6672fbb423045dc66385202bcf6cf8"
+    },
+    {
+      "path": "assets/idols/김시현.png",
+      "sha256": "e34e840302a4214f120b172bb24bc7cf464f483441ef95f68b3221627cc2b530"
+    },
+    {
+      "path": "assets/idols/김아영.png",
+      "sha256": "37699a11c98813c5f8d3466b5e7868e467687b8a41ea4a2f1168f87fef2d0a7e"
+    },
+    {
+      "path": "assets/idols/김연지.png",
+      "sha256": "3d3de62054079419be74f18229a3d084a94c02805354bb60e484d3d5c36b67a8"
+    },
+    {
+      "path": "assets/idols/김예주.png",
+      "sha256": "fd6d4443c8b210b9645a92e73d1b682260d80573e54cfbe203d39d15a6392624"
+    },
+    {
+      "path": "assets/idols/김유나.png",
+      "sha256": "fea5c712b02d0793c4cb9a0b24b7a15f83fc5626f1348bd2b34d62e7dda146bd"
+    },
+    {
+      "path": "assets/idols/김유빈.png",
+      "sha256": "0e1b4426b8f420eeee9b070a638e97090b7d715a54aecfac291f0580ac2bc9ac"
+    },
+    {
+      "path": "assets/idols/김유연.png",
+      "sha256": "4a84a59b8d657813554c7f82403c516699b54aba25c971970358f31f2c7e3158"
+    },
+    {
+      "path": "assets/idols/김윤서.png",
+      "sha256": "2d23de22b1d3c99529b9966e5f4266c48db20e436e702b0a765614d369882acf"
+    },
+    {
+      "path": "assets/idols/김윤지.png",
+      "sha256": "9c7208f23da44bc32b392893bb151bca30b56794f610a55c6f1be993d08e5f96"
+    },
+    {
+      "path": "assets/idols/김재이.png",
+      "sha256": "250673d92532400f895022a09408da10c38a3fadd6282afb97109d35ad3d6546"
+    },
+    {
+      "path": "assets/idols/김지안.png",
+      "sha256": "aec4809e4ae56aebc50efb6dbb69fbdbe0b7037f6e39c3736ec6bd485ca449ab"
+    },
+    {
+      "path": "assets/idols/김지우.png",
+      "sha256": "087dc8c30c3c5c3f036971d38d75427b180e3f25dcaad96323dde9b9e6b4160e"
+    },
+    {
+      "path": "assets/idols/김지유.png",
+      "sha256": "c5b4df52a3396957eb36ec7430388048d11960f1f608795582a1674e367691b2"
+    },
+    {
+      "path": "assets/idols/김채연.png",
+      "sha256": "1f56ce03e62428565dcd7338b19b5aa30fc1b94729db9883d791bfac97a9b5f4"
+    },
+    {
+      "path": "assets/idols/김채영.png",
+      "sha256": "316fe7f9263dd651adc2d526502e76c5aef1b4437b0906a1cf815c9b14416973"
+    },
+    {
+      "path": "assets/idols/김채원.png",
+      "sha256": "cfbbb564908cc557022004cc84591547f64643add33effbd04d81859d2da4954"
+    },
+    {
+      "path": "assets/idols/김채현.png",
+      "sha256": "7ad3e4e9c206c42d682c464de2c84246621cd741c48279c2159c759e51051b13"
+    },
+    {
+      "path": "assets/idols/김초원.png",
+      "sha256": "8e2cf2f105c229eaea1dbf339585bd4ecafa0be7f335fa6cdbf5a74f7da838fd"
+    },
+    {
+      "path": "assets/idols/김현아.png",
+      "sha256": "d1af3c8fd8ca0268085fd0078f209a600276476189f4abd5e4cb2057e7355278"
+    },
+    {
+      "path": "assets/idols/김혜미.png",
+      "sha256": "e48454082a14a359557a4e0b4142d349ea807bc603822b529b58480d9b3c1a71"
+    },
+    {
+      "path": "assets/idols/김희연.png",
+      "sha256": "d45c668166b751bc463477f1bfb3725aac87bf6908370c2ae2529b8fd784bddf"
+    },
+    {
+      "path": "assets/idols/나가이 히나.png",
+      "sha256": "f10394aa6d1032bca4458eba8500ce94e6afdf85cf73e830cbbcc350de520ff4"
+    },
+    {
+      "path": "assets/idols/나고은.png",
+      "sha256": "071d48c5cd843e7bd8b4f71a50f8efa4952babfab48f98be6abc849ddcd74af9"
+    },
+    {
+      "path": "assets/idols/나나A.png",
+      "sha256": "be2e33b93967f238c6bdbd966a68bef339aacb18773f8d4fee92d87026b78728"
+    },
+    {
+      "path": "assets/idols/나띠.png",
+      "sha256": "852fe39045f60d6ce461c65a29499aea153f8a43aab97c3bea552dc55b200104"
+    },
+    {
+      "path": "assets/idols/나린.png",
+      "sha256": "f8e1f8522e8f3e54c0af46a42358f3b9da9520211b5c380429748cfa2e46d11c"
+    },
+    {
+      "path": "assets/idols/나비.png",
+      "sha256": "5bffdafd0fe630405f34b16de23a5d42a62dd137007ace66128e32ada2ceddb7"
+    },
+    {
+      "path": "assets/idols/나연.png",
+      "sha256": "2c00862531c66e690e1b873ec1a2b6e7e01614aae0889961208bf496a95ee35b"
+    },
+    {
+      "path": "assets/idols/나영.png",
+      "sha256": "ba8f8815cc798721a461a43b81fed5c9dbd0b6cce311d9df51a42fc8d250a586"
+    },
+    {
+      "path": "assets/idols/나영주.png",
+      "sha256": "69dfb9e48d4650d810f9f527c34cfc83d507a3a32442ce372f25dbe20dfc6729"
+    },
+    {
+      "path": "assets/idols/남규리.png",
+      "sha256": "e536fb335831bca39f8e17cfd4c4d40a7dc474ea0f7b8f40f9967e04b75f4615"
+    },
+    {
+      "path": "assets/idols/남유정.png",
+      "sha256": "16a0b99cc13c4c9ef287a9bc5a0de77f2c6a5aeb61f59d5fce3c22fe7b86dd6c"
+    },
+    {
+      "path": "assets/idols/남킹.png",
+      "sha256": "085d2cfc5f4c2cd398c2f85b13e17165af6edd995716d627fc086f147028d4f8"
+    },
+    {
+      "path": "assets/idols/낸시.png",
+      "sha256": "815a061d6657d1125b35348e550b57ebbab48d227c0ba0b46d8005c8927d3eef"
+    },
+    {
+      "path": "assets/idols/노윤아.png",
+      "sha256": "5d99786a2654cb15deb4267ba0fd25b85d084e8824601395349bbc673b8c27f3"
+    },
+    {
+      "path": "assets/idols/노지선.png",
+      "sha256": "069baedd2eb76a1c8293451d053ca34d4ea3123faa9de11d200a50b77a1c5628"
+    },
+    {
+      "path": "assets/idols/노효정.png",
+      "sha256": "0bf69b387cbb37e6ae8cb3a42b81ca9b379a78ecaa530b20cd56e3de75a7119b"
+    },
+    {
+      "path": "assets/idols/뉴썬.png",
+      "sha256": "abe41b3d5a725b926e136775dea49549cfff99a14cceb1eafa86efb3b0f0f566"
+    },
+    {
+      "path": "assets/idols/니나.png",
+      "sha256": "81cddb4b004c61b17c9dbf5b5e9cf611ba222bd05e489621ee63a46190c96d51"
+    },
+    {
+      "path": "assets/idols/니나B.png",
+      "sha256": "40e7c31dfb7b3566a802ddd9b507a7c1eec02708df59aa3ab0cdd9780aa758e0"
+    },
+    {
+      "path": "assets/idols/니엔.png",
+      "sha256": "5d932d455d7c260118c0bf6bc3c48a8099e640117ed478ec90d99cec5b9ebf03"
+    },
+    {
+      "path": "assets/idols/니콜.png",
+      "sha256": "90ae0b15408256a6e263d48ddab02ccbfa0a717205210fdf933990d5f73251b5"
+    },
+    {
+      "path": "assets/idols/니하은.png",
+      "sha256": "e680a97304760536060f069e7de6ef7b7996dac63daea738c6cb164701aae5f0"
+    },
+    {
+      "path": "assets/idols/닝닝.png",
+      "sha256": "380b98e4f49f582507643f3e559de61dce5887bbdd437da7588619601329d490"
+    },
+    {
+      "path": "assets/idols/다니엘.png",
+      "sha256": "aa28b9181171421cd820c78cb96ead9cacedd2a358d57be24a15abf41d8ad598"
+    },
+    {
+      "path": "assets/idols/다미.png",
+      "sha256": "6e111f37e9e9ce87b0ff5e0b0d1789847535c39242f3b09ba60ac8089f1ebf3c"
+    },
+    {
+      "path": "assets/idols/다원.png",
+      "sha256": "42e00a8e6e9a96e6c3d7d8c3d479bf3786ee8b8993fa15c812f44104742d3957"
+    },
+    {
+      "path": "assets/idols/다현.png",
+      "sha256": "eaa5d45194b97317eed76c6abda6e3e5dd688308cee7ad6f0a98a95642b2b19d"
+    },
+    {
+      "path": "assets/idols/달리아.png",
+      "sha256": "287920a50e3fd99a236959bf98e3973a375bef60c7fef97f05ca6a78232d52d9"
+    },
+    {
+      "path": "assets/idols/달수빈.png",
+      "sha256": "d6ab73d3bcc6003d330047b3a6671dea53985677b477766d958acbced2951254"
+    },
+    {
+      "path": "assets/idols/도시.png",
+      "sha256": "dee1e823412197ff272bbb9d49fc11aab842b9564790d81f2943ec940fbe9bc4"
+    },
+    {
+      "path": "assets/idols/디애나.png",
+      "sha256": "37f47915fe58546798926770918d0bf6821d0e1425ba00635a8756a70dbaf030"
+    },
+    {
+      "path": "assets/idols/딘다.png",
+      "sha256": "38b70c2312b70974e54f4d7a07863c42a51757ec588834197d6001e85656ef21"
+    },
+    {
+      "path": "assets/idols/라다.png",
+      "sha256": "ad759c0ead7df968d5227e2fd4e1daa45db603c5426519621a91e1b51b76530f"
+    },
+    {
+      "path": "assets/idols/라라.png",
+      "sha256": "629df6a5881776b023d8c9da3310de6b455898d384bc567b4335398bf105225f"
+    },
+    {
+      "path": "assets/idols/라미.png",
+      "sha256": "4632c026dd1866af3c630d645b2a7e303adddb5bba7fae07dd0cf89e4849544a"
+    },
+    {
+      "path": "assets/idols/레나.png",
+      "sha256": "066dc144142b605ce580334dbe18ad1c0ab7b04578a4563182d3bdd5d44472e7"
+    },
+    {
+      "path": "assets/idols/레이.png",
+      "sha256": "02731d4d5afcf9647f91a58efbf5fe53534da53a02c9c747cfb77687574a6ff1"
+    },
+    {
+      "path": "assets/idols/레이첼.png",
+      "sha256": "62a0a8332ad69a88bc78a4b7797e3cb42ad0d4a375e451bf6fa28ab17ec8e3b4"
+    },
+    {
+      "path": "assets/idols/로라.png",
+      "sha256": "c9284d2f9b3b3521420995a48dc17f46ac79c3fe5f6ee70e1e497767fd075be5"
+    },
+    {
+      "path": "assets/idols/로제.png",
+      "sha256": "2a64eebda8f22ad40ecc3dc968e26e9154ca496ab2e3cbde819a0c9f6d994c85"
+    },
+    {
+      "path": "assets/idols/루다.png",
+      "sha256": "deac5fe1c31a674e29c8eb60405e30fbfa35bb4ed8b3e8a5bb28a848f6dfc6fe"
+    },
+    {
+      "path": "assets/idols/루비.png",
+      "sha256": "751b7ad945680b8ab182155bf919d817b56b9ea5222a8dbc05e483b329af3877"
+    },
+    {
+      "path": "assets/idols/루시.png",
+      "sha256": "d0c4c6f9ac4c6abe7e7c5896465434237a5564d110f0120aef0dca62cf004bbc"
+    },
+    {
+      "path": "assets/idols/루아.png",
+      "sha256": "3393ce251e0e63ef8c5045c2d3cb92006c49d0c1785c1f63b844c82a0782345a"
+    },
+    {
+      "path": "assets/idols/루카.png",
+      "sha256": "86cd8436ee3efe66d473302b470a7b47fcaf30a509274690584cdb39002ba03e"
+    },
+    {
+      "path": "assets/idols/류수정.png",
+      "sha256": "095e900ca6ba88feeb34c9ebadf50aa4b4918355fdb465afda33d26cd71bc847"
+    },
+    {
+      "path": "assets/idols/류인.png",
+      "sha256": "b0fdd5c054931a14a4c8f262f86b73ecddd0855c9d510d0d4d33ef8a94183136"
+    },
+    {
+      "path": "assets/idols/류지원.png",
+      "sha256": "4fe4b3cf57bc5ba213d195ad948dd58e55da8f82d995c86a3afcd540e625d156"
+    },
+    {
+      "path": "assets/idols/류진.png",
+      "sha256": "d355ef06bc4bd1944805537743612113fa63576186e880370d1cd66c4406eee7"
+    },
+    {
+      "path": "assets/idols/리마.png",
+      "sha256": "847b430984f848ca763f524e4873517c09e3bfd26cde92503e6b020a92480134"
+    },
+    {
+      "path": "assets/idols/리브.png",
+      "sha256": "8bf6efc56b8509ae7cefc11161a3ca6a526cd64f28a720cc5081873651937cb5"
+    },
+    {
+      "path": "assets/idols/리사.png",
+      "sha256": "e78d3255bacd8e9da68a92c6f314e6aabaa681ffd22f7306be69e295f8032da5"
+    },
+    {
+      "path": "assets/idols/리아.png",
+      "sha256": "5836c0db0695ba69839d3b9a50397e74de54605eb759908c91b8c543f934ece9"
+    },
+    {
+      "path": "assets/idols/리오.png",
+      "sha256": "3b36675a1f97ed51991f8c46b3232ceea4b28675e3359c346c7bf15d6e4b5211"
+    },
+    {
+      "path": "assets/idols/리이나.png",
+      "sha256": "f3f98ad35c00d67d11b4a70942664cd640432b3101221f7aba406ba29a0aa1d2"
+    },
+    {
+      "path": "assets/idols/리즈.png",
+      "sha256": "a98896994e67d2358fff7a7e375012e0a927ddcc9086f99e1fdf53db8aeb8764"
+    },
+    {
+      "path": "assets/idols/리쿠.png",
+      "sha256": "0d7bd701b6753685b63cd759274eaab626c9c1e7be8939cc0e9f32710c5388ea"
+    },
+    {
+      "path": "assets/idols/린.png",
+      "sha256": "7b50054e65b60f3e5afa4449a1c7ef4a7fd29edebd38e50a558cbbac34217846"
+    },
+    {
+      "path": "assets/idols/린지.png",
+      "sha256": "738aabd05229262fa6b36eb55d7456324ffa4c7d869ba1c3aa87193271894a36"
+    },
+    {
+      "path": "assets/idols/릴라.png",
+      "sha256": "cca21189b323df72c894efcc2d1a6d985e35d9d1453c1e48624129c560c34d82"
+    },
+    {
+      "path": "assets/idols/릴리.png",
+      "sha256": "da2c9bef7dcf1db5d27408ae5d2d82d4820061a1ed96310af94054601d0fb08f"
+    },
+    {
+      "path": "assets/idols/마야.png",
+      "sha256": "ad4a63eb99fc338a4cad68a02047b7ee991daf4889f818e9e00371ca6aea7985"
+    },
+    {
+      "path": "assets/idols/마유.png",
+      "sha256": "15b0b5d70d642136241bc0c19770bfd3f4e5c390d84cace3f1bcbde14d24fc5d"
+    },
+    {
+      "path": "assets/idols/마유카.png",
+      "sha256": "3b9d3b24a8d688849ea8a1c5a212658af0b018277e27a750668b2a9f3c6c5fcc"
+    },
+    {
+      "path": "assets/idols/마이.png",
+      "sha256": "823b2d51ee4b071c07cbc3e795c347497b6f8d6492efb0667b7e22d70767e66e"
+    },
+    {
+      "path": "assets/idols/마젠타.png",
+      "sha256": "1398518e7f568a8222437c771475e5ee3fde9d5f8fdf49b2921fb5ea9f900e36"
+    },
+    {
+      "path": "assets/idols/마코.png",
+      "sha256": "3f51f943ea3d7b4ff914c2c752b64e41e4dd899cd2b388806bd9c947cc0e9979"
+    },
+    {
+      "path": "assets/idols/먼데이.png",
+      "sha256": "ef1c4cfd66c899d9f9eafe3fa9ce072d339d7127a897144c4eb06da77f056154"
+    },
+    {
+      "path": "assets/idols/멍지아.png",
+      "sha256": "4f5992effa1138cf21791877c017acfc32ddf2aea857f0c58cdc17b889075693"
+    },
+    {
+      "path": "assets/idols/메르시.png",
+      "sha256": "c6e0d0e278c3f64d26a646435a2bdec75108c851f1de8d8274b97976b5a4298b"
+    },
+    {
+      "path": "assets/idols/메이.png",
+      "sha256": "5fb39aaa49bfd90ba00ed8239ddf76ecf75c40da049d759b60dbce471a1fd12c"
+    },
+    {
+      "path": "assets/idols/멜로디.png",
+      "sha256": "cb49bf0555b5c6dd73694377565e20679579329ff89a7d78ae6b24f903e02dcd"
+    },
+    {
+      "path": "assets/idols/명형서.png",
+      "sha256": "c27931502ba63a8ac414c2eb66ccdacf7a7f5df1a36e25ac52e04b6556fd5a26"
+    },
+    {
+      "path": "assets/idols/모모.png",
+      "sha256": "243dd658611cc85bbe5ab0edb68d4cba6fc85cb82a9af1ea5623b91d13fe7373"
+    },
+    {
+      "path": "assets/idols/모카.png",
+      "sha256": "69eb99476ca2661b61a88f1b5d8a6689fbba991ab5e94d3f6870dd6cb2643b3f"
+    },
+    {
+      "path": "assets/idols/무라카미 하나.png",
+      "sha256": "c26ef52af657bfb76efbdc3080f8e8d232d6a7e53a8db5d23a1e79d441f8bbf7"
+    },
+    {
+      "path": "assets/idols/문별.png",
+      "sha256": "f45b265c18799e121a6bf43648fb9e98f2ac1abd6176826e4b40ab17bbca3ae8"
+    },
+    {
+      "path": "assets/idols/문샤넬.png",
+      "sha256": "816b35f621fb41b511104e65c1463471c1207eaba719a80a99c4b974ccefdc67"
+    },
+    {
+      "path": "assets/idols/문서윤.png",
+      "sha256": "e49e43d7145afe4bb03fdb154184c8905a9fa3b2cc86d6cd797b871479bcc034"
+    },
+    {
+      "path": "assets/idols/문수아.png",
+      "sha256": "f52786a769b745d66f4c0879dc394f6f3df4d2ab8d4c7f1123da84d622fdaeb3"
+    },
+    {
+      "path": "assets/idols/문현아.png",
+      "sha256": "bdd1658fdc98412a045c8ae5b7caa86c697527e165f44770ba5fb7ea56944a21"
+    },
+    {
+      "path": "assets/idols/미나.png",
+      "sha256": "69bded7801e5088cd7d9e15a80ae1dd148d3cab233e942f36b861aa3bfa02c6c"
+    },
+    {
+      "path": "assets/idols/미나미.png",
+      "sha256": "2fc6d4d224dbd1eee12b8d05d727fd1761250535b35a769eb732d5390b4954a8"
+    },
+    {
+      "path": "assets/idols/미미.png",
+      "sha256": "3797faf45bd6db1819dab9628c6c0a93f2c2a782fa394bd30e5acd239deb4681"
+    },
+    {
+      "path": "assets/idols/미야.png",
+      "sha256": "66598e986f62ac5a72f0dae884bd84357e2bbaeac80d206248da436da1a0f698"
+    },
+    {
+      "path": "assets/idols/미유.png",
+      "sha256": "b7671643f1f36d9e3684ba70b545a5bd3852e239e1314d82191f2f47d8a3fc0e"
+    },
+    {
+      "path": "assets/idols/미이히.png",
+      "sha256": "24831938154b329a63922dcfdbf853330dbee593e90de105594dae27b559e0bb"
+    },
+    {
+      "path": "assets/idols/민.png",
+      "sha256": "41dd5016b5de789fd3c3ed37806ec07702b98b5587e3531ceb8acc9a309d61c4"
+    },
+    {
+      "path": "assets/idols/민니.png",
+      "sha256": "699725b5b381f7206ea51cfa954fdfcb56e803682beed25bf4d0f854bc91bbfa"
+    },
+    {
+      "path": "assets/idols/민선예.png",
+      "sha256": "647091c339b99b15c8bc91656eb93cfee51fda91ba96e982df10a2ac451ffc68"
+    },
+    {
+      "path": "assets/idols/민씨.png",
+      "sha256": "965675d7cdcd6726dc44da66732596f731e4397be8b12e6603fefae8cef8c8e8"
+    },
+    {
+      "path": "assets/idols/민영.png",
+      "sha256": "1ecc46863aab6ca87d6915a401f5428aa68c65916f0a65c3d6b01cea78bd94d3"
+    },
+    {
+      "path": "assets/idols/민주.png",
+      "sha256": "f437022c66ae276a8c7a680626dcdce994b2b3c696b64fbd88194401a6ddb706"
+    },
+    {
+      "path": "assets/idols/민지.png",
+      "sha256": "122ae1f3b7a6cf62f5953b2f30897d95691315c093b3dbba15e4e3a3888539ac"
+    },
+    {
+      "path": "assets/idols/박규리.png",
+      "sha256": "527e66e97ab8d5683f2ddf3654f0545f08117f424de7e0610e2eca0133b9c4ae"
+    },
+    {
+      "path": "assets/idols/박민하.png",
+      "sha256": "2150fcdf127ce354e133f709ad262158e6a0277970b297f429de2b105de1c3a7"
+    },
+    {
+      "path": "assets/idols/박보은.png",
+      "sha256": "b48b423da847dac9dae4e2aa92294c7909a4a8f4aa6b7d2bcc7cb7a1b5f8ad7f"
+    },
+    {
+      "path": "assets/idols/박봄.png",
+      "sha256": "5edac79c4451b5636296255b451bf33d634f4a1285eddd10c518360cf1e2a60b"
+    },
+    {
+      "path": "assets/idols/박서연.png",
+      "sha256": "6cda6ad47e35ab15752b06cb94fcca570adbe0eb7246212511f617b83271d746"
+    },
+    {
+      "path": "assets/idols/박서희.png",
+      "sha256": "8e6540a8b35223de033273ca94975f47f025c15d180c6b8d2c227ffbf44a074b"
+    },
+    {
+      "path": "assets/idols/박소은.png",
+      "sha256": "616b702531686fe5f7956281a043066236c3c493b9ed0ab6bb37a1eb9154d8c7"
+    },
+    {
+      "path": "assets/idols/박소진.png",
+      "sha256": "632065d9418245f7d7b77f1a327b6a78c2ed9f7774dddaccd86874554c186ee8"
+    },
+    {
+      "path": "assets/idols/박소현.png",
+      "sha256": "2ab45cbfc9df155b64b74a496b2843826116b095a97b3f94e4705647b8140f75"
+    },
+    {
+      "path": "assets/idols/박수민.png",
+      "sha256": "d4791eeaeb81f03d4c8e93fb06b3418e5580da7ef4b9bbb64f91f174a94b986c"
+    },
+    {
+      "path": "assets/idols/박시온.png",
+      "sha256": "1a3a48764d033eb146ec8d09a3ecc0ce38410af6b258d812ffbb56e8509c4e38"
+    },
+    {
+      "path": "assets/idols/박시은.png",
+      "sha256": "327963a0ef58d92531096a34205f9718c61ea74ec43c804a37f90e4d3b007af5"
+    },
+    {
+      "path": "assets/idols/박예은.png",
+      "sha256": "ad6847967ed0ab34585c5c72d42bb1dc0d7c771939394ec20b428a0699dc3a24"
+    },
+    {
+      "path": "assets/idols/박지아.png",
+      "sha256": "5bf4a772a6c9e77147b4ad614bf22fbb550587170cf5ec7115698e9e57f12592"
+    },
+    {
+      "path": "assets/idols/박지우.png",
+      "sha256": "118983368734dc0a9feb7e23989366be8c45b5be3e6bf3d1246bb24d462975e7"
+    },
+    {
+      "path": "assets/idols/박지원.png",
+      "sha256": "982880ca5ef98ed2ba73fab5c62defa78946bde312b46570d6c8b9fd04996cd2"
+    },
+    {
+      "path": "assets/idols/박채린.png",
+      "sha256": "8adf17e3c25f72907f52d7c621c71008d8e3502dbd58d9b1175f12c1f84ebe76"
+    },
+    {
+      "path": "assets/idols/박초롱.png",
+      "sha256": "171d89e240c6c41727c13e87de5f9a39b6c354cf653457f7484b160a7ec037ef"
+    },
+    {
+      "path": "assets/idols/박해윤.png",
+      "sha256": "ad501561c880651e45ee5065bbfa12598c13a8a29ad6502ae34e68811ef40c3b"
+    },
+    {
+      "path": "assets/idols/방민아.png",
+      "sha256": "2d263a8ca70822642a2a40811c4db0543f13186d1815aa61c2f1ad1ce07f60b4"
+    },
+    {
+      "path": "assets/idols/방윤하.png",
+      "sha256": "f4eee22c4bcdac39469bf63dcd94d1444d08ba9f01069be3b964b5ecdeddfb2a"
+    },
+    {
+      "path": "assets/idols/방지민.png",
+      "sha256": "77005ec4dbcc92777c0ad73759a18494def9832bb5677c3cac04bfd5ed25d2ab"
+    },
+    {
+      "path": "assets/idols/배성연.png",
+      "sha256": "20d8887d6d9056f465cea0cca24ebbe17bc07c9e0f35f7d8e877c4dc9efe73b7"
+    },
+    {
+      "path": "assets/idols/배수민.png",
+      "sha256": "f228823ebdcc5db2708b2e8dbcee72333c0290840cebaf03e7a00607e2daf7c0"
+    },
+    {
+      "path": "assets/idols/배수지.png",
+      "sha256": "285d4d50e15241eca9225dbdf9074c3c4407b33e5e00f44d5e9d9c90ffbac62a"
+    },
+    {
+      "path": "assets/idols/배우희.png",
+      "sha256": "277865bc2f665165a36a0cd4e4975211993fe37254da87026eecbce72a56ecc9"
+    },
+    {
+      "path": "assets/idols/배유빈.png",
+      "sha256": "9a09ea98545c6a7a8a9dc89f200702daf3f960e78e7ec0c10d5a924e879b8140"
+    },
+    {
+      "path": "assets/idols/배이.png",
+      "sha256": "75fb94b76cd702f6b6b3007e33722efdcfb1cb026bc4a7b080beacd1126d5b72"
+    },
+    {
+      "path": "assets/idols/백예빈.png",
+      "sha256": "f3c1c1da27bb5bd98172d003b965fcccde85ac0b6856322fd8568d3d939a2748"
+    },
+    {
+      "path": "assets/idols/백지헌.png",
+      "sha256": "3a204a47c43170381556987ad302b9765e1c82b953a4952824eb7defdca82fab"
+    },
+    {
+      "path": "assets/idols/베니.png",
+      "sha256": "20112e0a00f0ce27a9075baee5d3ba90e9b05e219f6f3bd07121636198f6d217"
+    },
+    {
+      "path": "assets/idols/베이비.png",
+      "sha256": "96690968ad1363ab434392c263403b9bd6e8908aa9b86083037d6ee2f8df2f8b"
+    },
+    {
+      "path": "assets/idols/베이비소울.png",
+      "sha256": "346c381bee5c220a64169d4efe91dca8cd9e040a83886d5ec6e4b954c215ebb6"
+    },
+    {
+      "path": "assets/idols/베일리.png",
+      "sha256": "cfe5502eaf718b929c699a66b91f005176e200e20c838890d89cb763270c6026"
+    },
+    {
+      "path": "assets/idols/벨.png",
+      "sha256": "217d0b631b53e1c1ff7ed54e152ccb02df1348c73e34acc33642d03314780d9e"
+    },
+    {
+      "path": "assets/idols/보나.png",
+      "sha256": "4bb0b40dd6502e70c576350634cd0735c70d014367e771803e4d526f0cd1f23c"
+    },
+    {
+      "path": "assets/idols/보니.png",
+      "sha256": "d7948fc47dac28f0ca9946825894a17422683585d3a30c7bc9f3d9091f3f7ae3"
+    },
+    {
+      "path": "assets/idols/보라.png",
+      "sha256": "f0f8c788ae20110e6e1b483c3a193f2b5c1dd24a249339a7d95e55ae67a58558"
+    },
+    {
+      "path": "assets/idols/빈.png",
+      "sha256": "1338a3d2b3dfb24d37c6325cd357b92b178e509eec3685a6dcbce5bb6b6f6444"
+    },
+    {
+      "path": "assets/idols/사나.png",
+      "sha256": "684551901ba5a43c71508ae83b43b3fd25ed6bf522e34aef43d2e899298ec99a"
+    },
+    {
+      "path": "assets/idols/사야.png",
+      "sha256": "4331347adcf282fd8135b7f9734cc0a566dea7b4793961a4b88b4f6317f4493d"
+    },
+    {
+      "path": "assets/idols/사쿠라.png",
+      "sha256": "88d7f437aa913c6f3e0046943e006b12ffaeea64cdafb313b6153a274e9c3300"
+    },
+    {
+      "path": "assets/idols/사키.png",
+      "sha256": "9135e325d01f3809df63980e2283fd843dc8c5c3eb18ea825deb4cfb8741757e"
+    },
+    {
+      "path": "assets/idols/산다라박.png",
+      "sha256": "1a53f6a1ce7a960f881cbff1c16bedb67df1690e8b30af8b7a63c8bb1e64cbca"
+    },
+    {
+      "path": "assets/idols/산하.png",
+      "sha256": "02ec8b4654305fff6420fea59e7c5c40ca9d862f8b11b4198924ca65283684f3"
+    },
+    {
+      "path": "assets/idols/상아.png",
+      "sha256": "65ae8fffc783f2a8b2df14da71b1e96a0bee7bf108d7f8e7faf229e4ce42d41a"
+    },
+    {
+      "path": "assets/idols/새봄.png",
+      "sha256": "f21c2a924d6ed12479d756b7d8de5cd81d6bc700f577a9857668f7ab400b7195"
+    },
+    {
+      "path": "assets/idols/샐리.png",
+      "sha256": "cffe8bfa9c616e8be95dab879e13bb7178cafc02f4acecb3b6c29e15318f15a0"
+    },
+    {
+      "path": "assets/idols/샤오팅.png",
+      "sha256": "9a81a7672078bb85e5c46c170e22afe6fbd1dcf045e82e1fbf47e6bc952f1d74"
+    },
+    {
+      "path": "assets/idols/서다현.png",
+      "sha256": "5b9af893972c7c0b382554341557552e4bd48044855a2475bc2a986a6f5a1587"
+    },
+    {
+      "path": "assets/idols/서령.png",
+      "sha256": "d04c67a172395c8b3721ff4c405674cadda66095edf5dedc608575f08144dca6"
+    },
+    {
+      "path": "assets/idols/서린.png",
+      "sha256": "799f63f06a2e8f291152f163e39962602ec3a893e38671c35fd9d8a488dea8be"
+    },
+    {
+      "path": "assets/idols/서수진.png",
+      "sha256": "352f98b9d83c9704088caafc761e29eb9f0dfdeadc8ac288e07d8ac9190c65f1"
+    },
+    {
+      "path": "assets/idols/서아.png",
+      "sha256": "4042e8eef22c296c8ca1f66824b1c11fae00809ae0be8cb7a3675c57862d3495"
+    },
+    {
+      "path": "assets/idols/서연.png",
+      "sha256": "a5eb70b82a804cb02a294181fdbb91b5689c673dfb8634e40bcbca31a79dd37c"
+    },
+    {
+      "path": "assets/idols/서영은.png",
+      "sha256": "44a07ae9c0346bd5de475efa89c0bf15bf21a1c106c09faf4b367d8c5e088bcb"
+    },
+    {
+      "path": "assets/idols/서윤경.png",
+      "sha256": "1ee63f82becdb7b63544dedd4c6f83e099e2b61ec7ee6e899dbecac351900687"
+    },
+    {
+      "path": "assets/idols/서이.png",
+      "sha256": "4656a80df0b7804c80bb776fbc165b0189cd800216fdfe13b0fbd87b957c7ed9"
+    },
+    {
+      "path": "assets/idols/서준휘.png",
+      "sha256": "426454d85317e60e20abfd2a5957826c656a938b7d483c5df8105a32845e403f"
+    },
+    {
+      "path": "assets/idols/서지수.png",
+      "sha256": "0204fc7f5ddab19ea2d168f290e94eb8ca8cbcab4c2e96671d9b5830dd519ef7"
+    },
+    {
+      "path": "assets/idols/서현.png",
+      "sha256": "e3fb05bda5da974e5c4db13632316af3ab911289c23cc2bc3d73760d766c54a5"
+    },
+    {
+      "path": "assets/idols/서혜린.png",
+      "sha256": "7a8c9cf72a8da83d6a671331a1850504c270df723dc94a2083a96c5ca6bdf7f7"
+    },
+    {
+      "path": "assets/idols/서희.png",
+      "sha256": "82c8c9337aa1ee3eb98228f647ca6543e89e4cbc9947bb4ebacf40f7223c2555"
+    },
+    {
+      "path": "assets/idols/설린.png",
+      "sha256": "1942feae7e031d4376196f21c3fcac3c8e57cec2f5eb197b78895f9443d1ba57"
+    },
+    {
+      "path": "assets/idols/설아.png",
+      "sha256": "72f2464f77e9cb729641a8c6864ea42c0b544809a7968163fb1161188b86071f"
+    },
+    {
+      "path": "assets/idols/설윤.png",
+      "sha256": "a120bc6750e445b805cfe02a5ff0a3985a078f724b4a24bbd1beb86e7fec4a14"
+    },
+    {
+      "path": "assets/idols/성민재.png",
+      "sha256": "720931bac3ecaf5bc2019f367e0982b9c8d5c5160620b8c46c71ff67c9904a86"
+    },
+    {
+      "path": "assets/idols/성아.png",
+      "sha256": "813776387f217d586fea615e44cfd2dd470fba2b38c25ad81626a6bb4d05cdb1"
+    },
+    {
+      "path": "assets/idols/세리.png",
+      "sha256": "f0c140158e37d9f06eca8febfc9c53a6300db020eb48a6005e7e5e1aa7a49de1"
+    },
+    {
+      "path": "assets/idols/세린.png",
+      "sha256": "2d5b7ec058f4f38d43422cea614523237779751a6d7e53e035d0fed436ac35e6"
+    },
+    {
+      "path": "assets/idols/세미.png",
+      "sha256": "38fbbefac8c4d0c4db1a9c1e3d2929236cc557e0c875a66acf849ba943ce4ab9"
+    },
+    {
+      "path": "assets/idols/세빈.png",
+      "sha256": "d722fed8169f3ee34af2e51432113478f381d4f35738428c173987a3451dc7c3"
+    },
+    {
+      "path": "assets/idols/세아.png",
+      "sha256": "eaa45f69f024cf100871a75b5c98729d6bd49edc526e0a3fd6454b79290f9657"
+    },
+    {
+      "path": "assets/idols/세이.png",
+      "sha256": "2fbe735100b82ad347f2c6831a1e1e92cbd550abff3435d72a9be497d031f396"
+    },
+    {
+      "path": "assets/idols/셀린.png",
+      "sha256": "eb546ab001c1136b14997281b4d38c53fcf682431da13956df7684813826e284"
+    },
+    {
+      "path": "assets/idols/션.png",
+      "sha256": "9475131d1e3234ba0b41d256e59794a3192a28635481cf7640c0cc8ce7df05a4"
+    },
+    {
+      "path": "assets/idols/션샤인.png",
+      "sha256": "757c9d0182846679602c89bdc2d0ba08fff9e6aeef33115802c36eea210f7f0d"
+    },
+    {
+      "path": "assets/idols/소람.png",
+      "sha256": "ad320fa6ad2e9bc8467d01119eb2bce3b5c219d97cea6407fb73a4b1c5d544b7"
+    },
+    {
+      "path": "assets/idols/소소.png",
+      "sha256": "987fa00c4dd1ac09c698bbba2ae723dd8185da684f49800b251a288332e14ac4"
+    },
+    {
+      "path": "assets/idols/소원.png",
+      "sha256": "3de47b7599da1e2857fbd2ae597e7eab803f3d3193c33940e7b50ba6f85b7649"
+    },
+    {
+      "path": "assets/idols/소유.png",
+      "sha256": "012071b5ad2b6d7467040950242a1d36a7f016d073562327d3541ed7dce80a77"
+    },
+    {
+      "path": "assets/idols/소율.png",
+      "sha256": "7330cb5bc1277250677aca42b76e854393fd90d7bb4b7ad8101ba628c15ffee7"
+    },
+    {
+      "path": "assets/idols/소이.png",
+      "sha256": "49d838d124749b366817d23e11ccc5712abe12b2bcf50c4b4e8eac4affaf3e74"
+    },
+    {
+      "path": "assets/idols/소하.png",
+      "sha256": "afe52afefb69c654abb43d999cf82efe62bdfa991aef77a95c9dcb3b783969dd"
+    },
+    {
+      "path": "assets/idols/손.png",
+      "sha256": "f81104abca34cb7b0ed365f893964ed1778175c720e9a3804bad7a144f19731f"
+    },
+    {
+      "path": "assets/idols/손나은.png",
+      "sha256": "f46eda8f4e00c9af02faecce1691c451c80152fd07f438dd5b19db378c4a6fdd"
+    },
+    {
+      "path": "assets/idols/손예원.png",
+      "sha256": "fa8a24b0e58e0670b5077613fbc5ee43ffce6de8864046ddf505cc4db66cf701"
+    },
+    {
+      "path": "assets/idols/손주원.png",
+      "sha256": "3eaf48a372e8c700085f8946bf744f1e6c40eb389c04822d27f657a16a7b13e0"
+    },
+    {
+      "path": "assets/idols/솔라.png",
+      "sha256": "05019f9bfc5c2c3bdb1c60869eb72bc899936b14ef27191ba26dac0a7f7cea12"
+    },
+    {
+      "path": "assets/idols/송유진.png",
+      "sha256": "9dee755a73c7c8a257f51c9b887ee6860e8020c11909272ddf702c2a6142f5ed"
+    },
+    {
+      "path": "assets/idols/송하영.png",
+      "sha256": "1618c641d9bd7a7cf6cc025a54fff9bc7c7499a8a500072e558efcf3ef4ee2b9"
+    },
+    {
+      "path": "assets/idols/수민.png",
+      "sha256": "88f4fae03d9c144b1f4903e218c9be8628d4d9ceaff6fc764502e7d6f49244a0"
+    },
+    {
+      "path": "assets/idols/수빈.png",
+      "sha256": "9c12a1912ea928707f51ac36fa44c31bd816e1120c0d721bb4d49d1a9d5cccbc"
+    },
+    {
+      "path": "assets/idols/수안.png",
+      "sha256": "f5d4b7e8e3e8922d138f050d1258284885901bcb9fed5d3e83097eea58af1f48"
+    },
+    {
+      "path": "assets/idols/수영.png",
+      "sha256": "2256ce61e20996170208e73bccee01fa6b77a4cf8b9f90ebe6786774733648b4"
+    },
+    {
+      "path": "assets/idols/수윤.png",
+      "sha256": "1bd4c9b4ce07b28588d5f36e60a07c94c1eb9dabc35598dd7426690526c41b75"
+    },
+    {
+      "path": "assets/idols/수이.png",
+      "sha256": "c41d2691123c09161738ec0ffe2c8767dbd067c7c2181d6ff06986792453c1f0"
+    },
+    {
+      "path": "assets/idols/수인.png",
+      "sha256": "ae2172e43dee04c10c4f16786e8bd9e677347ae8162910d5a816e4d671d0e61a"
+    },
+    {
+      "path": "assets/idols/수혜.png",
+      "sha256": "1d9bd68b31fedb7efd3a2819318449a03047e79d3f18fc062036fdb6a2b15fe7"
+    },
+    {
+      "path": "assets/idols/슈이.png",
+      "sha256": "7520db1f3df9e99f7c625b789db4f86ae97a18b0d6175d8e0f7f0dd63f9f6e70"
+    },
+    {
+      "path": "assets/idols/슈화.png",
+      "sha256": "b4d87a7b136c32d20bd280950d57fd1369fb12682ebe537fc90d5d0308623d1e"
+    },
+    {
+      "path": "assets/idols/스텔라.png",
+      "sha256": "29ed5f4bb473b90b58e7043e81ebfd0ce2e79604afdbb480905ab513e30bbf10"
+    },
+    {
+      "path": "assets/idols/슬기.png",
+      "sha256": "88561383dc3ff05b2424d08eb550881f9b03b7bee63cb32f5e6fb6fce8feabcc"
+    },
+    {
+      "path": "assets/idols/시리.png",
+      "sha256": "88865722158b14c2670be2659b5e8630b6519d6d07527bc35c9d30c25254f69e"
+    },
+    {
+      "path": "assets/idols/시연.png",
+      "sha256": "63eb7b04a35cae34b3451a2841a5601a30d8aa044bf8157b4a091cfea6d92110"
+    },
+    {
+      "path": "assets/idols/신비.png",
+      "sha256": "7d157a68f0c52b216c8c0a30ea38fd25d579b07c4a9337347f5922a0a9354016"
+    },
+    {
+      "path": "assets/idols/신아윤.png",
+      "sha256": "b21d857f62c57ed24ba4cdb57e9f170757a8917950fc9201415cb4720c52a65b"
+    },
+    {
+      "path": "assets/idols/신위.png",
+      "sha256": "7a4c13dfc6b49deaf0e54c7e7a527f9d8a2d5ee34135dca6fda5ce109d1254e3"
+    },
+    {
+      "path": "assets/idols/신혜원.png",
+      "sha256": "9d4302097f3852a2b783a5cfc55386d0b8051031c4a281ad30f048f730691bc9"
+    },
+    {
+      "path": "assets/idols/심아윤.png",
+      "sha256": "aa467f47d4b4a2990bd3db9806d435e459229d5270ae0e355f410660a9590e3f"
+    },
+    {
+      "path": "assets/idols/심예린.png",
+      "sha256": "f905401c35ca47703d5d78910962d0f2ed4ce756599794f4089552571a439e45"
+    },
+    {
+      "path": "assets/idols/심자윤.png",
+      "sha256": "a49f659a27cacddf52b40dd25ca6fc21dda81fdad4f95fa01ee1232f85528285"
+    },
+    {
+      "path": "assets/idols/써니.png",
+      "sha256": "d4ad8c02f0ffb2d2ba74d17291bf7b6db4e558cd7ff9f5149bf4b4510f7fe62a"
+    },
+    {
+      "path": "assets/idols/썸머.png",
+      "sha256": "e3db376997e6817f3c1514d0d8d85eba9ca186d5b82fc97b6d1306df4fb11eb5"
+    },
+    {
+      "path": "assets/idols/아린.png",
+      "sha256": "6d19b4cebca6f250b34c40045c438c7868a74f87b0aa0e570357db230036cc7d"
+    },
+    {
+      "path": "assets/idols/아베 하루노.png",
+      "sha256": "993ffcdbc40bba01b40a4b77987acc59275f9326243b9897852c9b894cff6434"
+    },
+    {
+      "path": "assets/idols/아사.png",
+      "sha256": "1b7b9e8771131412fdc16134edbade484f7dd4707773a7d173b2b2961d768ade"
+    },
+    {
+      "path": "assets/idols/아샤.png",
+      "sha256": "3e8d58a5b89c154bb442905987fe8db3c3a82188d6781997da887b46d285b037"
+    },
+    {
+      "path": "assets/idols/아야미.png",
+      "sha256": "3d545c9f82aa173e98a9efff7c851d5a6325a4d4645f848eb930ec503983987c"
+    },
+    {
+      "path": "assets/idols/아야카.png",
+      "sha256": "2ffa401c63657963ab1c2919744ce2db1736d422b4fb7c3eecbe0f52735f11a1"
+    },
+    {
+      "path": "assets/idols/아원.png",
+      "sha256": "a77dd08dbc82475e7e704973d2e9c9ab809f1a6d76f8dce698126259f3beda9a"
+    },
+    {
+      "path": "assets/idols/아이린.png",
+      "sha256": "ffcd10b2af66ba8581b1f411f45ac5db78b9be646a49664ad2168176d6ee29c0"
+    },
+    {
+      "path": "assets/idols/아이사.png",
+      "sha256": "9c14850614dd133bb2626ea36c2e0777f6e5e1b5c6f459131b6273fecf512885"
+    },
+    {
+      "path": "assets/idols/아이찡.png",
+      "sha256": "da3e1c927f1f1f2eadb9e8fa29daa40247f193650053b78f29349ffd277932b5"
+    },
+    {
+      "path": "assets/idols/아인.png",
+      "sha256": "bd258f88f0bf3b7e199ecf200cd9112620060df5488d8c5da63ccfc325cf5000"
+    },
+    {
+      "path": "assets/idols/아치라야.png",
+      "sha256": "26eb33e56e207f71b1d8b854b8bd7871cb2924691480458000f43ede46aaf5cf"
+    },
+    {
+      "path": "assets/idols/아테나.png",
+      "sha256": "b495ce3e590b63543492a2125b691b467356da156605c7aaa299957e31d19202"
+    },
+    {
+      "path": "assets/idols/아현.png",
+      "sha256": "5df0d350be3a40eae59c948457c5b3f0bfdeff38318ad3f9fc745b29373643ae"
+    },
+    {
+      "path": "assets/idols/안나.png",
+      "sha256": "40c5a3350f438299fb6c5debcb4d3eb5c3cf00fbd707024ed751b195b3d6cd85"
+    },
+    {
+      "path": "assets/idols/안소희.png",
+      "sha256": "3f85f9bdd13966ea4a6e7d7741a3c4b06f8cbaf92aac0f1a7a55d97a6bd6336a"
+    },
+    {
+      "path": "assets/idols/안유진.png",
+      "sha256": "7852e15ea5699bf11afdad07a95e8cf185a0d93e75c752dca87b5d6a3ededa1a"
+    },
+    {
+      "path": "assets/idols/안효진.png",
+      "sha256": "5316c2d80c21365ad5745fac92c2417f5991382e76902baf3498eec83aa303b5"
+    },
+    {
+      "path": "assets/idols/안희연.png",
+      "sha256": "34dfb59f3f7dfff958808d58d6319d667f3088b1900be4950fe5bbb47edde330"
+    },
+    {
+      "path": "assets/idols/앤.png",
+      "sha256": "9a8f064224b56f7cd640d917c8efff5c51f86d626bba4afdf795f3fe6e93a5cf"
+    },
+    {
+      "path": "assets/idols/야부키 나코.png",
+      "sha256": "edf489c8f627863d48ade77cb22e55c747604a230fcfeae7f42f752abf32f245"
+    },
+    {
+      "path": "assets/idols/야스후쿠 마린.png",
+      "sha256": "eb8dfe5dafc741212ac860bf17616ae34b07816be977c4793482af1b8d66b66e"
+    },
+    {
+      "path": "assets/idols/야코.png",
+      "sha256": "0e31b7220648e68b36b93e8888b2f06fb96ea9e85084cba55730903ab00d8281"
+    },
+    {
+      "path": "assets/idols/양예나.png",
+      "sha256": "1bd6a842a5e5d5d3fe2b7ced7d2595788245b7a7c10819e8497b9e30f08213de"
+    },
+    {
+      "path": "assets/idols/엄소희.png",
+      "sha256": "1db6fe4682128d78b1e753dd54b500feb2ec0f2f494f2b9e2f0a4d8b4d3e1591"
+    },
+    {
+      "path": "assets/idols/엄지.png",
+      "sha256": "199f85bcbabb8acab2bdb65badecd6d7d999406b1e3e052a7839bbe49ad04957"
+    },
+    {
+      "path": "assets/idols/엄지원.png",
+      "sha256": "a2ffa9271617749f0099c0e78bef3019c5d01b3a572d6a293bc273461d550fdc"
+    },
+    {
+      "path": "assets/idols/에네렐.png",
+      "sha256": "3e2f46a9dca61efa45177603eda2e4a5a7b3d3f78924fe92b116e6e3109d423d"
+    },
+    {
+      "path": "assets/idols/에이나.png",
+      "sha256": "0976618c2dabe195f6755e23d0d0fa5f74a86dac5c537f70ea3f66ce13550077"
+    },
+    {
+      "path": "assets/idols/엑시.png",
+      "sha256": "f1f1bb136e62e305ab6dcf23c84d704bc39db470a9b7645261ad56d5bba82604"
+    },
+    {
+      "path": "assets/idols/엘라.png",
+      "sha256": "977a6f83fdad14f79d29029d240e18dd17fa20582e07aee81e7cc6dc827a130a"
+    },
+    {
+      "path": "assets/idols/엘레나.png",
+      "sha256": "c8b6d3181308e186f8caedbcd502161993f1f5d920fdbe0d75b2fdb8520deefb"
+    },
+    {
+      "path": "assets/idols/엘리시아.png",
+      "sha256": "39d96f56d35a93834e26a7c247eb7e8ed9ffda2c40e92aec3acbee19d2fc64db"
+    },
+    {
+      "path": "assets/idols/엘린.png",
+      "sha256": "e8bb89141e79187d44b1d48b4ad12737e982e2cf0400a526e2230156260cbda7"
+    },
+    {
+      "path": "assets/idols/엘키.png",
+      "sha256": "7da6328eaba111a6e331315e0db03092c00b0eae98ce295491f4838a4d5fd288"
+    },
+    {
+      "path": "assets/idols/엠마.png",
+      "sha256": "35d974de84323e002afd3b3ab478e84b700f91a5c21d8769768f8d51af422acd"
+    },
+    {
+      "path": "assets/idols/여름.png",
+      "sha256": "273969e7426753fdb997a769e891f556b92e03a29d1f6f49fc41c358b0af8d0a"
+    },
+    {
+      "path": "assets/idols/여진.png",
+      "sha256": "89c52cdca765f9d9912ba3c98b07fc336d5fcfee5f4df3a8ee5b50a47c5f74ce"
+    },
+    {
+      "path": "assets/idols/연희.png",
+      "sha256": "b4a864c98566eb993b5694780ee33d46e9cef55056160a50e8ec8a651fd3d3ac"
+    },
+    {
+      "path": "assets/idols/영.png",
+      "sha256": "d421e97de896a43e8a1de1c8e407f42b066069bc08bca200defdcd662458f5eb"
+    },
+    {
+      "path": "assets/idols/예리.png",
+      "sha256": "4f6323044c67552ac967cf03ba3a3852ea8e9680fd53d28099fc3b81ec8d53b0"
+    },
+    {
+      "path": "assets/idols/예린.png",
+      "sha256": "b1da30148cb5c547ea773303cf5f3093b165ef64db3dfc5f9cf59c6859944c49"
+    },
+    {
+      "path": "assets/idols/예온.png",
+      "sha256": "ef93aabaae6bd6d5e0b5299fb583d5a55675c7590ee38730b8b3aeeeecb2760e"
+    },
+    {
+      "path": "assets/idols/예지.png",
+      "sha256": "29e13c10c5be7f64e98f11f5f1990fd50503d1d92514855d0a97015b30b6f02d"
+    },
+    {
+      "path": "assets/idols/예하나.png",
+      "sha256": "b58a7ce668dc1464a2ccdce7884470fa1d30c49f5e77261d545e6809b16facf9"
+    },
+    {
+      "path": "assets/idols/옐.png",
+      "sha256": "98737f1928c054d9bc615cde51b5ab0f81fdf7396475b3558b490913b2a70622"
+    },
+    {
+      "path": "assets/idols/오가은.png",
+      "sha256": "7c097574c4f30b435a4b15a5e3a6b5eb67f8f18341edc3192705b6a3877e25af"
+    },
+    {
+      "path": "assets/idols/오로라.png",
+      "sha256": "22b9d8fd6196375cc58e51db78c0d89471f87bfddc5be8ff7ce715ded5e8c940"
+    },
+    {
+      "path": "assets/idols/오승희.png",
+      "sha256": "d55408a0f3a3522382af5cfaef83289ad5dc6b9bedd56943d7142ff976357121"
+    },
+    {
+      "path": "assets/idols/오아.png",
+      "sha256": "5d138fdb5bc3c9a6af13b98eec5bdf39d6e1174b5e273f7d90cfdb0d41e0d226"
+    },
+    {
+      "path": "assets/idols/오윤아.png",
+      "sha256": "7730dfd3b58fdbfd139cc6483160b63444d02cdb6ecd2965d13ac21be3f74fd7"
+    },
+    {
+      "path": "assets/idols/오하영.png",
+      "sha256": "25ce341115dbb7990f7261e39355a14c5d195f6d96c70817a1e3af7bd14d1edb"
+    },
+    {
+      "path": "assets/idols/오해원.png",
+      "sha256": "198fb3c889d61b3de3c067233a4988a1c14b0eb7d368b4010eeb0d1d11889232"
+    },
+    {
+      "path": "assets/idols/오휘연.png",
+      "sha256": "67a8533038bc56b984ae987169087f0d5ccfea791581bb7a4350c7cba65f4a76"
+    },
+    {
+      "path": "assets/idols/온다.png",
+      "sha256": "c8d13423c170c2927ee7c563c334719cb1855fc298c351bdbf5a76d7d923844c"
+    },
+    {
+      "path": "assets/idols/올리비아 혜.png",
+      "sha256": "df0cb91494a2ca0d79327365485dc04b58c74edce625921b19d8a3769c787782"
+    },
+    {
+      "path": "assets/idols/왕이런.png",
+      "sha256": "3f82cb7d5e970f18cdbc66b22135794fe560b4dcef7f33ad0436987143dd88f2"
+    },
+    {
+      "path": "assets/idols/우기.png",
+      "sha256": "29536f08a865c724f27a2b5107a91023bb21d6ad3e25629698300db3bd59ad22"
+    },
+    {
+      "path": "assets/idols/우연.png",
+      "sha256": "92f8c65aab9e0031b3bc7ea5b8b742c625ad567c019e9c1a1092e2e3b4bbad04"
+    },
+    {
+      "path": "assets/idols/우혜림.png",
+      "sha256": "2d26e8a4b48f3b5648f8b60871d7db06f64c05701fa5f8be48720842a9831034"
+    },
+    {
+      "path": "assets/idols/우혜준.png",
+      "sha256": "256e3468f6c5e550827c2006b49f1faaf816b148e35e8d84c36b4e0940072ff4"
+    },
+    {
+      "path": "assets/idols/원이.png",
+      "sha256": "5c9e3de4a5f8132701bf5e9eea025bed75efec6a84836fdef058ef5d5d0f4ac3"
+    },
+    {
+      "path": "assets/idols/원지민.png",
+      "sha256": "ca8e4d95100093b0067ee4b7c97bcc4c343d6e868c01506a5bb1b155fb7b0d2d"
+    },
+    {
+      "path": "assets/idols/원채.png",
+      "sha256": "e6152d6d8e483fe3c05c0c558a273e9f8d24a5019e605a7258a28ae4af08d667"
+    },
+    {
+      "path": "assets/idols/원하늘.png",
+      "sha256": "0a085a75794553aff0ff75f5e0bcfaa79ae9f8fd7c51936c1995f6414d3de5d6"
+    },
+    {
+      "path": "assets/idols/웨이.png",
+      "sha256": "34ba8305d691637d2cb0077c0003ea28096aa76a0b8762fe5f683390447bfd66"
+    },
+    {
+      "path": "assets/idols/웬디.png",
+      "sha256": "f2eca7120301302e9b8d1970a67945f15c8cd79c86ee9c4d3675044abf3baae2"
+    },
+    {
+      "path": "assets/idols/위연정.png",
+      "sha256": "92f3a9abe7cf90a5296197c03f3d00640d61be06c6b0c57024dbb7b1763fd72d"
+    },
+    {
+      "path": "assets/idols/윈터.png",
+      "sha256": "d636824bef785c65032f210c3946a16d4ba3cb91f29f828fffc543e1506cabf4"
+    },
+    {
+      "path": "assets/idols/유.png",
+      "sha256": "011c6e75c490b68d9020b3d36e4fccb31812eb6a3ba24c5c1cd4de06e76bdb07"
+    },
+    {
+      "path": "assets/idols/유나.png",
+      "sha256": "d8a4f4f81d62de48497027057c214993ede0eb79f3cd2d5b636fcdee773712e5"
+    },
+    {
+      "path": "assets/idols/유니.png",
+      "sha256": "fd938ca9daf25d629045b8cf08d3921804725a77daca418eb83a151bdc78390e"
+    },
+    {
+      "path": "assets/idols/유니스.png",
+      "sha256": "a0c7b94b0c75f880a9630828f340241322e5d6584b1151b1d751b85fe0396b6b"
+    },
+    {
+      "path": "assets/idols/유리.png",
+      "sha256": "98e56a51105f3d1db02cdafb29f82b7934229c23f9eb4f37ca58ef20aead6af4"
+    },
+    {
+      "path": "assets/idols/유빈.png",
+      "sha256": "2a22d855ae227ae0e0eed22f817a1866b150f0b49453bbd45673d8c6a6a21742"
+    },
+    {
+      "path": "assets/idols/유빈켈리.png",
+      "sha256": "2b82c1ec655e974379ded6b3ea6546bc4a2aa437189f663dce02bd5512abc252"
+    },
+    {
+      "path": "assets/idols/유사랑.png",
+      "sha256": "8070f74f0e99c398dba4d94165466d2006162447e72dab10c143c80ff4ed65c0"
+    },
+    {
+      "path": "assets/idols/유시아.png",
+      "sha256": "d5c039d8c1be30f26033650cf6d1b258a524c2f9714742fde68a0794a8db69e0"
+    },
+    {
+      "path": "assets/idols/유아이.png",
+      "sha256": "ed0dc41ea5c7515ef61d38843feaef4d8dba87f02de4afa91def3416b4d075cd"
+    },
+    {
+      "path": "assets/idols/유연정.png",
+      "sha256": "5d4d415536e430c1a799d8ad2636db1fbde63dfafc85cef349cdba1cd29567f1"
+    },
+    {
+      "path": "assets/idols/유주.png",
+      "sha256": "47f43e4e073cb0b038be8b6dc588a0e088ad28a05ff414feea7f307f7b0305a6"
+    },
+    {
+      "path": "assets/idols/유지애.png",
+      "sha256": "0aac530330f123eddb179844465f3a074f413476b6b63efe9cd5db33198cd99d"
+    },
+    {
+      "path": "assets/idols/유진.png",
+      "sha256": "10a034b94b60642476576d7765d86c0aaeed1be5e07cff6f7753f7e4c632b236"
+    },
+    {
+      "path": "assets/idols/유키.png",
+      "sha256": "40ee3b1cd17dd207215d78fd8e488ef50c62db34966892b7f51dcfe94a8a6d6e"
+    },
+    {
+      "path": "assets/idols/유하.png",
+      "sha256": "9743c0745bcee7894893e6b7c16ce636d3fdf124e06c45c9a36efd8a4428cef6"
+    },
+    {
+      "path": "assets/idols/유현.png",
+      "sha256": "cfa7b867b575c345047eca2d6854f1ee0da283c63ece78dcbb18cfc27f33b750"
+    },
+    {
+      "path": "assets/idols/윤보라.png",
+      "sha256": "40b9d5489d2d0b95449f2d24a704c5c29cc72e218ef5fb96390cf117c7a9388c"
+    },
+    {
+      "path": "assets/idols/윤보미.png",
+      "sha256": "cfccd075df8db1a5c208c5d64bf5081fd8ae86e1d7afb9238e4baaac1b9a907d"
+    },
+    {
+      "path": "assets/idols/윤서연.png",
+      "sha256": "41739ecc91599b3993816bced3b671a555fd73869cbcac57c207e6db4e7c08ec"
+    },
+    {
+      "path": "assets/idols/윤세은.png",
+      "sha256": "5ad4064af90d0b9f3e0fdda2277ea7b7edfd2368a7efbc278ec837aa21d29f8d"
+    },
+    {
+      "path": "assets/idols/윤승주.png",
+      "sha256": "baae4feb3e6d8703eaea034bb31a7b54c82e6bef45997c4db39df7611c836acc"
+    },
+    {
+      "path": "assets/idols/윤은기.png",
+      "sha256": "735e5dcd496f2e3b7a8c46d2ecebcb73b3fbe927ccf9ffa2bde718841715d68c"
+    },
+    {
+      "path": "assets/idols/윤지윤.png",
+      "sha256": "907677f93de1351010a09838bd41c5a49253247dd47aeb4d1d7e98d5e04d3e22"
+    },
+    {
+      "path": "assets/idols/윤채경.png",
+      "sha256": "4d47df811593ef0ddabaa498738d6dac92eb01af44cf1574563f2270edd825c1"
+    },
+    {
+      "path": "assets/idols/윤채원.png",
+      "sha256": "e5020f694cfbb6d14a47e2590033a1589d36826dbcdbfd664ab817522858b408"
+    },
+    {
+      "path": "assets/idols/은서.png",
+      "sha256": "8c34a051f1e9acbf48fd087531aab79be9d3ca15284d5a51c1dfd9f47765830f"
+    },
+    {
+      "path": "assets/idols/은조.png",
+      "sha256": "add4996a0884030167199b2c8912392e8b5a776436ee0abcc5a69d7058096aa3"
+    },
+    {
+      "path": "assets/idols/은하.png",
+      "sha256": "eb2931a2112610a15c1c2a3b65f7ac9731dc3a3006c99a3face99dcff3a0cc6c"
+    },
+    {
+      "path": "assets/idols/의진.png",
+      "sha256": "4f79b9e9a6926b5a3ad8fa17db5f7b95fa81f3aa9aa6b2a2c7a899e35c790fd7"
+    },
+    {
+      "path": "assets/idols/이금조.png",
+      "sha256": "de93b588ca3d21819fc2d5f8c97ee9ab97ef28b3a8f92eb74dcbda05470502d5"
+    },
+    {
+      "path": "assets/idols/이나경.png",
+      "sha256": "a07c84db4c025ed799ed95c0a2cad6e20942231cdb9f4abe3ad492c51ae052e5"
+    },
+    {
+      "path": "assets/idols/이나린.png",
+      "sha256": "9aaf2bc4f59dfc2f4ed99aa6ef1a6969b4befef31ca9a771f75d1796fe361483"
+    },
+    {
+      "path": "assets/idols/이나은.png",
+      "sha256": "f54e7b8a160f5d5451c11f4c806715326269fe611164e62a9388e05b36eb0200"
+    },
+    {
+      "path": "assets/idols/이다경.png",
+      "sha256": "b4b3d009c10d3f2107f8b10a782f4ba324f90a81808fe1f7cae45a04af44be1d"
+    },
+    {
+      "path": "assets/idols/이다빈.png",
+      "sha256": "6bb5034aa0e4fe8c055207888c115d107cd673871c123f1119d4388679563069"
+    },
+    {
+      "path": "assets/idols/이다원.png",
+      "sha256": "05afe8806cd7d7d76bacdd8788c618529242c06a33183d4cecee83177f0fce56"
+    },
+    {
+      "path": "assets/idols/이레.png",
+      "sha256": "33d7238a3f4fe51bbe5aebeb554b36eef5ef9392d5fdcba67b232c47c7ebfba0"
+    },
+    {
+      "path": "assets/idols/이로하.png",
+      "sha256": "1c501f667386b7c5f360f722aa8b703e75bc90f7fc31c87f5d559f48e08a4c04"
+    },
+    {
+      "path": "assets/idols/이미주.png",
+      "sha256": "ea550d6e028fcd0119dd6bf1f278829274db5433619a9d812f2081afff286837"
+    },
+    {
+      "path": "assets/idols/이보람.png",
+      "sha256": "0132cb49f59abdceea9dceec7ff4d8c7c7307054b4cb41da90aa9ca6e3c38703"
+    },
+    {
+      "path": "assets/idols/이본.png",
+      "sha256": "29a33585581a85bff0f32beb68674c92974d5c6a7f67eb78d050e66ab2d1c33f"
+    },
+    {
+      "path": "assets/idols/이브.png",
+      "sha256": "60c72d626d5893bf081de6472114fe94501c8e8ae6f9a013c96b5785fe53b299"
+    },
+    {
+      "path": "assets/idols/이새롬.png",
+      "sha256": "97b96511888a57a3f269fa5b068ded62ef3bf496bc192cc5448972bc79cad2bc"
+    },
+    {
+      "path": "assets/idols/이서.png",
+      "sha256": "4524b74a7d558b409560fd5a815d6c6c7f93dfc08d2075de48336fd0ce47f049"
+    },
+    {
+      "path": "assets/idols/이서연.png",
+      "sha256": "c996ccdcb8fababbea034a4292bc9d79d7803a0150913f213e02bff3c436bb43"
+    },
+    {
+      "path": "assets/idols/이서율.png",
+      "sha256": "12033647b590ba4c15519911b1320718f9cfc7f1d8b8150998c44b59b36bd6dd"
+    },
+    {
+      "path": "assets/idols/이선미.png",
+      "sha256": "e923bb527244204a1043e92fbe2daa9b59231d4301595e4ae90203399a705d1f"
+    },
+    {
+      "path": "assets/idols/이솔.png",
+      "sha256": "d75348d96afff69361344a78ed91eb41bb111bb410e07951edb32bbf6f0ada61"
+    },
+    {
+      "path": "assets/idols/이송현.png",
+      "sha256": "6e9e8eed0fc1efa6c69c1de1c9ec1ee67d3947edb6ffea774c81e6e8045f45f4"
+    },
+    {
+      "path": "assets/idols/이수담.png",
+      "sha256": "2d240b206692cfa5e114137401e32a55094d9073c35dcc34c592efa5283c17f9"
+    },
+    {
+      "path": "assets/idols/이수진.png",
+      "sha256": "22d56e38db1f62c819b4f1e45beaa18f0c6b22b301f5ddd7c656d0ff43d695a1"
+    },
+    {
+      "path": "assets/idols/이수현.png",
+      "sha256": "9aafd045291bf2cb4137656f53505a0b142a71dd303421daeeeab6cd3f65fb2d"
+    },
+    {
+      "path": "assets/idols/이시연.png",
+      "sha256": "17abc5be11ff5dd2ee349a9afe7053487bd858a6ccf6d9f5b69e3b43395e0b44"
+    },
+    {
+      "path": "assets/idols/이아인.png",
+      "sha256": "8408f2ffc50b59fe3484b7f302ef5d6ba1bb4f51390581789ca1360e9f046864"
+    },
+    {
+      "path": "assets/idols/이안.png",
+      "sha256": "a742c7bdf5eab7128fa864758830fbdf48a939be79740654a51713a44b434c98"
+    },
+    {
+      "path": "assets/idols/이영서.png",
+      "sha256": "4a4267087d07da99ce1cd689fd3c864ce442956c6242d6a6f096da4f8048fc52"
+    },
+    {
+      "path": "assets/idols/이예나.png",
+      "sha256": "f9932b4a73c6d919ec7afb0f04a99efdf965eaf48277bf4502decacbfbecdda7"
+    },
+    {
+      "path": "assets/idols/이예지.png",
+      "sha256": "a77dceb0fa19b711c4a8369a7586585a05479d1fc08d8d2bdcd45a9a146a2cd0"
+    },
+    {
+      "path": "assets/idols/이원희.png",
+      "sha256": "5b463c79bd9503e372980907ffae61d1a2dbe0218a660ebc915173bf430568c4"
+    },
+    {
+      "path": "assets/idols/이유.png",
+      "sha256": "7dc4072636d8ac88bf11198a7b0c670a0e59dfa24b7541a5e414ac5020fa1000"
+    },
+    {
+      "path": "assets/idols/이유나.png",
+      "sha256": "0b8f5901c3e00466df2005a17605b1313b1dee6f2b1bbce8237f3a3652c0b485"
+    },
+    {
+      "path": "assets/idols/이유애린.png",
+      "sha256": "251fdc382957757ccdfa92771187d985ddf03aeb1a5045aba668dec6ed1053a4"
+    },
+    {
+      "path": "assets/idols/이유정.png",
+      "sha256": "38c62970f5e113d2c43a1e86f26b7c5b366ca00d21a7c71fd0aadb19a4d6f0e7"
+    },
+    {
+      "path": "assets/idols/이은지.png",
+      "sha256": "4de924c3b3d6ac43ce76fafe4eeacf8c95d89515bb626d81e05fe72b42ab07ac"
+    },
+    {
+      "path": "assets/idols/이재희.png",
+      "sha256": "4534051a9e3eb3e8cba3b061ebc197f4be92286265557931d9a1220b062d9608"
+    },
+    {
+      "path": "assets/idols/이주은.png",
+      "sha256": "14ee8bfe5ec947b580de43969500639cec13bcb365db890c54d33c8d6b1ebfbf"
+    },
+    {
+      "path": "assets/idols/이주현.png",
+      "sha256": "0c3adb2cf285612d4e1ced782ea500d411cad4ca3af3f643f5fd8600ab5d8922"
+    },
+    {
+      "path": "assets/idols/이지.png",
+      "sha256": "9589a4767a1bae4aa58e00d83d2f4f340304b3f3f7980c5ceb02d29a4853f3f7"
+    },
+    {
+      "path": "assets/idols/이지우.png",
+      "sha256": "c434793d8bd65147b1c8fc67ab65b9261b1f86848f826e5174e0f454caf61aed"
+    },
+    {
+      "path": "assets/idols/이진솔.png",
+      "sha256": "b94efcd035e272c838267e90f25178f33162c07721a519ea8e331ae5ed0eacf4"
+    },
+    {
+      "path": "assets/idols/이채연.png",
+      "sha256": "7d4ac83d34167ca003017a0569213b7b73cde3f415aa2700bab07550b2bcf07a"
+    },
+    {
+      "path": "assets/idols/이채영.png",
+      "sha256": "7049d766783c5d94b10acf571f161e1a70ebb93f453618ea2ee687e9fcc4e795"
+    },
+    {
+      "path": "assets/idols/이하늬.png",
+      "sha256": "39f6a1c1d47817561f5564bbfab2fe0a31ca4d6e6a2d0cf7011bbbcb74452cff"
+    },
+    {
+      "path": "assets/idols/이해인.png",
+      "sha256": "7358bb92bdda9cc99400c0ee0ea263883e9fb7ec87bf69c103e1828c748a9264"
+    },
+    {
+      "path": "assets/idols/이현주.png",
+      "sha256": "c4ef8f513adaadeb20f13129a7d43ab86c8b56f128d738f5c7808a8c3bef93fc"
+    },
+    {
+      "path": "assets/idols/이혜리.png",
+      "sha256": "5c833aed9ae918e9a2c433a425bac0625657a4b773d1d2d10126e9edac63373a"
+    },
+    {
+      "path": "assets/idols/이혜빈.png",
+      "sha256": "7eb6e0d3e01c4ba5641e3f19eddd537bfdbc243222e3e14a8fcbad54ec41e0c7"
+    },
+    {
+      "path": "assets/idols/이혜인.png",
+      "sha256": "8da7885ad9918b2d532e1a6fd19cfa183ff464462abc8a73e9985afaf1091838"
+    },
+    {
+      "path": "assets/idols/임나영.png",
+      "sha256": "5a2a80bed8a4f69e42aedeb1fa0bee0cbd916e71b157e1d544e048e79ca33d8b"
+    },
+    {
+      "path": "assets/idols/임다영.png",
+      "sha256": "b4e8f3a4099f589b488e844ded335ea0d0b437b67d4f5cd4e9f6ca8882f83e5a"
+    },
+    {
+      "path": "assets/idols/임서원.png",
+      "sha256": "d1b047695b02fbe63286b7d4925220611e3716d16a5b00266f8b275a6b9d92ea"
+    },
+    {
+      "path": "assets/idols/임수아.png",
+      "sha256": "08118dac3e059cb1a3181e5fcbf4e6f81e112d9b2b8a0cfac865cf410db5705d"
+    },
+    {
+      "path": "assets/idols/임윤아.png",
+      "sha256": "4f9448fdb08dc091cb54dcfd84d8c4d87168355b810f4f875d8598fba1ddc25c"
+    },
+    {
+      "path": "assets/idols/임하람.png",
+      "sha256": "cc79feee863955d582dd72dd936a3ea1968be62f2541815dfaa74bbca7733396"
+    },
+    {
+      "path": "assets/idols/임하영.png",
+      "sha256": "6adce9eb72854fcd708e1b7050250b41cda00343bccf3872ec541578572e8d2a"
+    },
+    {
+      "path": "assets/idols/장규리.png",
+      "sha256": "fd43a74682d2703f096c1548041ce7998f9d37369b2740af1d25c2a192e1bf12"
+    },
+    {
+      "path": "assets/idols/장규진.png",
+      "sha256": "565196ba42243acb127d605c8791ed46f8d06119ab70bbe606fb3cd3242f288f"
+    },
+    {
+      "path": "assets/idols/장소진.png",
+      "sha256": "afa35261f17ebbea59f7b52c575fddc5bfe2626211d3cc04b24a21bb2add147c"
+    },
+    {
+      "path": "assets/idols/장승연.png",
+      "sha256": "1a7345895e4c01b4e73eb306eef76c418154ad785e1f7048fd32bfbc129ae31e"
+    },
+    {
+      "path": "assets/idols/장예은.png",
+      "sha256": "6af0f6a3cb01c622885fa4ad62c042415a66884d6055d5eb94d813bbb2024f73"
+    },
+    {
+      "path": "assets/idols/장원영.png",
+      "sha256": "6999ddf2f4b67e692a0543f9ad46e8297abe17040c31a85186bd70402782c422"
+    },
+    {
+      "path": "assets/idols/장효경.png",
+      "sha256": "051efe0c196cbfa82577b6583aca057cfd818b3a3e59b82441196e6cac8713fa"
+    },
+    {
+      "path": "assets/idols/재이.png",
+      "sha256": "b9d9edddc49240a0474a7c473af9de18c4f9e0283760a06ec1c30852dbdaf89d"
+    },
+    {
+      "path": "assets/idols/재클린 강.png",
+      "sha256": "8765b355cb553e0c3ac5ef0355a347d72bac9266273b1cf14c8599778cb622fe"
+    },
+    {
+      "path": "assets/idols/전소민.png",
+      "sha256": "ffcdd5466f69e0aab86b56734ef17acdd5cdcba4fb6dd4460d73986c59fd6fdd"
+    },
+    {
+      "path": "assets/idols/전지민.png",
+      "sha256": "b51d39a776d6b028e888882c5110a2e12dd282392de4e8b8d0fa3ad5a9d70f70"
+    },
+    {
+      "path": "assets/idols/전지우.png",
+      "sha256": "ccf5b6865b3a7a68d2bf69bdad6de7bd7064535ec2e1999abc9def6bebc82137"
+    },
+    {
+      "path": "assets/idols/정다현.png",
+      "sha256": "9dc6e3a8e0a68423a17112335dbc5c3082b43562df8f4a81b0372da9c93b4a08"
+    },
+    {
+      "path": "assets/idols/정리아.png",
+      "sha256": "3631a4505a6f696dcddf40d7b90156542b803fd57d91260dbf2ac22ddd760d52"
+    },
+    {
+      "path": "assets/idols/정미미.png",
+      "sha256": "292afaed335674913440ba7e010d9f4f180b94a711ef0738edcce89e4bb04227"
+    },
+    {
+      "path": "assets/idols/정민.png",
+      "sha256": "78b4639dcb431e1d60bd7a5619c3b7e476aac121235870dcdb4e3e40ad007304"
+    },
+    {
+      "path": "assets/idols/정선혜.png",
+      "sha256": "3f0c883c40b235902dfbb62887ac578eaef66b31f8c583227f1ca30ebf8f335f"
+    },
+    {
+      "path": "assets/idols/정세비.png",
+      "sha256": "7711358bbeb46554431341223062edb54af64c301586f4e64b74e960d5c1454d"
+    },
+    {
+      "path": "assets/idols/정소라.png",
+      "sha256": "ed09da845c137a45c7b15502016ca196104103945fb05bb7561be61b27d3ac44"
+    },
+    {
+      "path": "assets/idols/정소이.png",
+      "sha256": "6ec2c31c41b455a41b5cd67ae8b1aaa83bae6123a949ce7051d8ff04002b5b5c"
+    },
+    {
+      "path": "assets/idols/정연.png",
+      "sha256": "c9bafd43651dc620e9e1d1cef5c8fce43e1bde82ebd37f653d13d30032871157"
+    },
+    {
+      "path": "assets/idols/정예린.png",
+      "sha256": "71df7453bb36ba1e9a33d1fcd2968db43e323b815e2b9081764d2990825df469"
+    },
+    {
+      "path": "assets/idols/정예인.png",
+      "sha256": "1e86fec0a516e6118249363c9265c3afa5e02fed0045dcc77167870a807821c1"
+    },
+    {
+      "path": "assets/idols/정유지.png",
+      "sha256": "d89e8d49757ce43068b703ea943cf976a0b09512f91bd38a54707c375c2e4532"
+    },
+    {
+      "path": "assets/idols/정은우.png",
+      "sha256": "2edc9571ac4bc284e7e294d737c4e74fa70af248e203d99e91b1fb2e349a25ee"
+    },
+    {
+      "path": "assets/idols/정은지.png",
+      "sha256": "f6e36fff1316391a9e5ed8bda011783cc6d956abbf272f7b8ca4c963a1db3e93"
+    },
+    {
+      "path": "assets/idols/정이나.png",
+      "sha256": "05e9490d47109c043b8f48a9602528aeea0620dea75440b25d3cde2cf1647cea"
+    },
+    {
+      "path": "assets/idols/정지윤.png",
+      "sha256": "b56f2abb4a61ea0ad5871ffeca3beccc1ca3f8a0888c17e56d600c19eac1e8a5"
+    },
+    {
+      "path": "assets/idols/정진솔.png",
+      "sha256": "cafd1e6e9b75c81d15cd4090339bbd25c9bf173e740bb5c0d139b2ad63261d8d"
+    },
+    {
+      "path": "assets/idols/정채연.png",
+      "sha256": "3203a384a65a51cc2cbd2d5f46af2a8339a851367d78f53c85cfd894d7dfa97f"
+    },
+    {
+      "path": "assets/idols/정하연.png",
+      "sha256": "ba8960dbf9f26419e7f89ae77ebe01d567af0ac6d597d27ed3657858d6e70694"
+    },
+    {
+      "path": "assets/idols/정해림.png",
+      "sha256": "4004fcd759b4db3b849b05879a632fcbd20e676ad827546365bcf4bd71920e13"
+    },
+    {
+      "path": "assets/idols/정혜린.png",
+      "sha256": "6faddb81cf2933fadba67853216526631240759843550209162e99392c78bd0b"
+    },
+    {
+      "path": "assets/idols/정혜빈.png",
+      "sha256": "6bafb715b1f4dada5612aee968cf4d882563d28685e16dec83363fc9dceb579d"
+    },
+    {
+      "path": "assets/idols/정화.png",
+      "sha256": "53252ae3af1e3ae0a8092a4b682dc236c7b82f5451acc42d08097e2a56a98a52"
+    },
+    {
+      "path": "assets/idols/제나.png",
+      "sha256": "8f3503b261f4c9cc88b0648e652cf104460278ba7e777a83f061c17156fd6de9"
+    },
+    {
+      "path": "assets/idols/제니.png",
+      "sha256": "4fec200a7ad792de833e1de32faf601701f433ae87e75d870375d947a2ecad8f"
+    },
+    {
+      "path": "assets/idols/제인.png",
+      "sha256": "0eadecbeb4254524c643cc6c4d03bbaf4e6d155195aa59c0a25191a91d7bde3f"
+    },
+    {
+      "path": "assets/idols/젤리당카.png",
+      "sha256": "69ef57f0f7e4236c86af551c13c4bead53d8d3529d992a51b6aac7a830d6240d"
+    },
+    {
+      "path": "assets/idols/조가빈.png",
+      "sha256": "82d1aded5a557684d06f6cea2b9be32f439a4cb72faf5d267e2f79004b7715a7"
+    },
+    {
+      "path": "assets/idols/조미연.png",
+      "sha256": "8ab66587278bb4eb42fd0c2bf9a70a44d4236aae5a879b61d77daadae024049b"
+    },
+    {
+      "path": "assets/idols/조수이.png",
+      "sha256": "479969895578acd7d646d02f4009c39f93d508c4dedf3f76084ac12b1b8d0153"
+    },
+    {
+      "path": "assets/idols/조아.png",
+      "sha256": "4a43d328390bfc0df55be69c8649df05ddef6eec1d7b79ea1b516eca6eb87abe"
+    },
+    {
+      "path": "assets/idols/조아영.png",
+      "sha256": "5511800ac419a4c7f0404d61d430cabcd69e7c9ab74d57a615bb665d310ee4ac"
+    },
+    {
+      "path": "assets/idols/조유리.png",
+      "sha256": "e580591ef575c8715fb06266a49d4c17af83477ca240679e39b0c82fce59714a"
+    },
+    {
+      "path": "assets/idols/조이.png",
+      "sha256": "69bab130abd35dbee56406d1757f60ef93b9fcd0ec819d9da83e207033994c20"
+    },
+    {
+      "path": "assets/idols/조이현.png",
+      "sha256": "363b384a52c59a726c7092b1f0f084aebb7c5f37516df0da2a55b8f974392963"
+    },
+    {
+      "path": "assets/idols/조주은.png",
+      "sha256": "889ad94874aca0db97c70270bfd41b6d12c1e8a147814aec27e64b56e46624d6"
+    },
+    {
+      "path": "assets/idols/조혜진.png",
+      "sha256": "fd4e4968def90e28f70b4e3994f3a4abbe69dbad80469931e1a5e8eece8b4a82"
+    },
+    {
+      "path": "assets/idols/조휘린.png",
+      "sha256": "31035639e4f51c49a6515117edb70b4ddd0e3e9bdc8c3918603230ccf909eaf2"
+    },
+    {
+      "path": "assets/idols/주결경.png",
+      "sha256": "aab13320029ed634f78a690101549d0fa798c466b3c5b8d640942a9ac4a15acc"
+    },
+    {
+      "path": "assets/idols/주니.png",
+      "sha256": "7d9d02122a319bb0e716905e847ebd76fc562b89473dd883933ff661c4abedfc"
+    },
+    {
+      "path": "assets/idols/주빈.png",
+      "sha256": "258dd4c5d9278012dbbb34c710a17f1fbf85b9dae361bf6084854c10084ec5e6"
+    },
+    {
+      "path": "assets/idols/주아윤.png",
+      "sha256": "737a4cd0a1401b79040bc1c84e85c049eb1ae7140936397a88b0846e7c8f0c42"
+    },
+    {
+      "path": "assets/idols/주은.png",
+      "sha256": "995ecc57ee536bdeb62e4cb585dbb6e5b123e5c320fb76495e7d05aba217e459"
+    },
+    {
+      "path": "assets/idols/주이.png",
+      "sha256": "e010675ca53e82da3d80e4cda37616363bd489dcf2893310137440714ebc8a98"
+    },
+    {
+      "path": "assets/idols/주칭위.png",
+      "sha256": "9a4ecce5d22ae319b0149c90c5b58886f472ee0d28b18628a5f1f432b21d9099"
+    },
+    {
+      "path": "assets/idols/줄리아 리.png",
+      "sha256": "f33d815ffbe2f6497c7e3d9d18c42fe7655c1a5843106fd4fbcab8cf74fe9263"
+    },
+    {
+      "path": "assets/idols/쥴리.png",
+      "sha256": "55898b6617a15ef4dd7f991da813a9a94b05ad7e1b395abdfe151a5bae4281ca"
+    },
+    {
+      "path": "assets/idols/지니.png",
+      "sha256": "4f378b36f0ca685e399bfc74cc7be7a9ef29aaa9721eaa686f349f6f2641f9f5"
+    },
+    {
+      "path": "assets/idols/지서연.png",
+      "sha256": "8fffe1d75f64fa698b729ffbd974165568e5f8155d70cc2d5f070b6742184811"
+    },
+    {
+      "path": "assets/idols/지수.png",
+      "sha256": "ff2ae16faeb3f4b7c0c20354171b5443e2f92719dc8508a41b38395609f103df"
+    },
+    {
+      "path": "assets/idols/지수연.png",
+      "sha256": "408fe9f512b774c7a71ed53182b0a74618a75ec8a18ef29d69ae0bce3267992e"
+    },
+    {
+      "path": "assets/idols/지아나.png",
+      "sha256": "249874de6c8ed9fb0592231239277137aab76324afd2360ee77606b51e4532c1"
+    },
+    {
+      "path": "assets/idols/지영주.png",
+      "sha256": "ef9f977daaf681c083b5a9327f70bbee1a08639611cd50d40c838a5115cd44cc"
+    },
+    {
+      "path": "assets/idols/지유.png",
+      "sha256": "e0109686252fe3451b0f1b7208a888a2b8b6d2a9e3168803dcceffd7adf44ee8"
+    },
+    {
+      "path": "assets/idols/지젤.png",
+      "sha256": "ede14e424e61857300e010ee26578776eeb45f2e2103b0cbcfa266a187e48a9a"
+    },
+    {
+      "path": "assets/idols/지지원.png",
+      "sha256": "bb6ba40433de70c42941d6f6e81be8f34745821a4c837684ae0b53fe322e7cd4"
+    },
+    {
+      "path": "assets/idols/지한.png",
+      "sha256": "ee6e2233af0d74625ef0ac3252255803505e3d24bec0ecf7960c21b0cbec2034"
+    },
+    {
+      "path": "assets/idols/지현.png",
+      "sha256": "193f537898a013ba837fe5c8a4f0f811e9b133015920f6e8bf221b4513af1059"
+    },
+    {
+      "path": "assets/idols/지효.png",
+      "sha256": "c27c8c6a52fdf3826fbf539b48347401f8299ebafad1c3880e87ad66e0ebec33"
+    },
+    {
+      "path": "assets/idols/진현주.png",
+      "sha256": "7288313f56f73280d57d89e95384731f75473c8c4ddeacf5e54d72f578c9808b"
+    },
+    {
+      "path": "assets/idols/쯔위.png",
+      "sha256": "3ebf9192cebb95834ed7f7cea348e13c2cf57554557ec4f8724c5c79b274ee12"
+    },
+    {
+      "path": "assets/idols/차오루.png",
+      "sha256": "48a797204bb600c978b5d060b15772984104a491a14b5d2276c9839c4f279e54"
+    },
+    {
+      "path": "assets/idols/차주현.png",
+      "sha256": "a1269a2b87e31c20d19e08edcb7a7ce7e08d0c64fe2e7d55be5c56c335e5a9ac"
+    },
+    {
+      "path": "assets/idols/채령.png",
+      "sha256": "956ffbb5ef0614df69cbf026af3d56d55a84fc4ba3973dc1cef4b273936bf009"
+    },
+    {
+      "path": "assets/idols/채린.png",
+      "sha256": "47b978b9be2645837a3f610bc823e8927b2849a96792153e7fa26f42e8f1db7c"
+    },
+    {
+      "path": "assets/idols/채빈.png",
+      "sha256": "35e158a9c48df5db57edd6b760b2755c6ef144d9648dfc8fa7ffd58c6ce9a34b"
+    },
+    {
+      "path": "assets/idols/채솔.png",
+      "sha256": "e386acbbb20bac1dc6dfb910c7bb3a62920f79c733f0f1a7466165c519f6173f"
+    },
+    {
+      "path": "assets/idols/채영.png",
+      "sha256": "11f9b2ebb29d7bd955ea3a918db30543da3287d1b1a70824e3328436a9bf7fbb"
+    },
+    {
+      "path": "assets/idols/채원.png",
+      "sha256": "168efff4118351fb43a07ed19287e2d926c0fa33f14c9c8137993149a3672411"
+    },
+    {
+      "path": "assets/idols/채이.png",
+      "sha256": "964feccf995df1f437a9167976230afff17e7d4297ebae31bef540dc554b6e2e"
+    },
+    {
+      "path": "assets/idols/채인.png",
+      "sha256": "322efe73f597da3f06969ac8ad4285de7c60c318f7d4fb6832e9ca3c6be6376e"
+    },
+    {
+      "path": "assets/idols/최리.png",
+      "sha256": "4eeb0aa4377005dbb101dcb3a2d317c05921222af97ac4191b5daeed941b593e"
+    },
+    {
+      "path": "assets/idols/최민지.png",
+      "sha256": "a2c4967aec389d5b04f954a32bd91fd207382b81e3bdd6db35f90f4bda0a0502"
+    },
+    {
+      "path": "assets/idols/최사랑.png",
+      "sha256": "5688d071213119f0ddfc58a92dd39e15b9baab2104f66491cd2edbdc60466571"
+    },
+    {
+      "path": "assets/idols/최여리.png",
+      "sha256": "ae75acb2739774b4b38e4a8bc0b7d5e921d1d57e7284114153772f84c32d7020"
+    },
+    {
+      "path": "assets/idols/최예나.png",
+      "sha256": "434ae61ce3b778eb6274508413c9e763e40781bb120fc99ab58bf0f3e9ee37eb"
+    },
+    {
+      "path": "assets/idols/최유정.png",
+      "sha256": "b95636ca98b7ed36799ac464c5b6360df94a2bd861f3950c7aa00915d4fa01de"
+    },
+    {
+      "path": "assets/idols/최유주.png",
+      "sha256": "45fb40b084c30a7faff6d40cd0c671100e1cbd2a42c57e0809ca9b0af7f6222f"
+    },
+    {
+      "path": "assets/idols/최유진.png",
+      "sha256": "10a034b94b60642476576d7765d86c0aaeed1be5e07cff6f7753f7e4c632b236"
+    },
+    {
+      "path": "assets/idols/최정은.png",
+      "sha256": "0b1120205444f8661ba2257923f253d7c93b55e9f80ba77ec93803f2ca93e74c"
+    },
+    {
+      "path": "assets/idols/최지수.png",
+      "sha256": "a718caece4a58e5518672a17496b6d25a2ca836f16d62b19bd690e246a91b0b5"
+    },
+    {
+      "path": "assets/idols/최지우.png",
+      "sha256": "d204e5bbd06ddcb88116d7c5d49d60fa0a18c79a9a54484b71cea4b008564292"
+    },
+    {
+      "path": "assets/idols/최지은.png",
+      "sha256": "ba11c773d2d4936456cb0c7ca1ff03f9e15a1bb808c3b12a66568e7a311e36c2"
+    },
+    {
+      "path": "assets/idols/쵸단.png",
+      "sha256": "2b5b0f6a059923cede15e0890f61d755b35900d5a25320dbc69261cec721c017"
+    },
+    {
+      "path": "assets/idols/츠키.png",
+      "sha256": "66dca2644756a30b49ef6b7fce7bf6f69397215a5da60a24f28a7968386bc7af"
+    },
+    {
+      "path": "assets/idols/치키타.png",
+      "sha256": "4e32b3078b45b0772ae4e50264a83afd72eafc69b8c34818d1b5e63e66cd4fb0"
+    },
+    {
+      "path": "assets/idols/카니.png",
+      "sha256": "33e3f98414bbf052b63a154a3df7818c006d5d413c8de62700a085590aaa0931"
+    },
+    {
+      "path": "assets/idols/카르멘.png",
+      "sha256": "6a8f7812b3de07b92fb6531e895bc8dca8426f815568858c6549bbe37838af62"
+    },
+    {
+      "path": "assets/idols/카리나.png",
+      "sha256": "ae90c5086b03318f8552851cedfb2ea642e8e8d1b96cc576cab50055360b5d00"
+    },
+    {
+      "path": "assets/idols/카에데.png",
+      "sha256": "39a12faebb30c9eaea26fb4e74b0c20b7ab9e98389b016825a1d2563d6e9f61e"
+    },
+    {
+      "path": "assets/idols/카일라.png",
+      "sha256": "ccddc24daa1f3041ed407a9e3fbbcc3c6abfdc76564b3c953d70329305bb2465"
+    },
+    {
+      "path": "assets/idols/카즈하.png",
+      "sha256": "92eb27bb4e82cc8b083b746e93737b7c9bbbfd608cbce4135c111bc58d0b229b"
+    },
+    {
+      "path": "assets/idols/켈리.png",
+      "sha256": "202b3eaef027f3255bb91be96e1d0142eaa1554b0aa177175e2ee54218217163"
+    },
+    {
+      "path": "assets/idols/코코.png",
+      "sha256": "93b0598914c09ab9b7e5f4130f0c09069f5c009345ce132c7b888c52ad85951f"
+    },
+    {
+      "path": "assets/idols/코토네.png",
+      "sha256": "cc274e0b7e96c460684648ebbb3ce2915969f5a775427dbe7ec5f0b28abc74f7"
+    },
+    {
+      "path": "assets/idols/코토코.png",
+      "sha256": "002255ef5a1eeedbdc21bf8daaa14566a4d0a7d8c5c14201e59b8efed907b746"
+    },
+    {
+      "path": "assets/idols/쿠니이 히나노.png",
+      "sha256": "ad96e1036ef3408b7413aaf8774f2e5580862fe4d6c523bc93bb7c0a4844bcc5"
+    },
+    {
+      "path": "assets/idols/쿠미.png",
+      "sha256": "8203a4ef3a787a69b57f4fa07679d67d0483826b8b4ffc5aa1374e2671fd3938"
+    },
+    {
+      "path": "assets/idols/클레오.png",
+      "sha256": "6240b30cf51a918beb000292b2f15ed8567c2d58e72e807dab329e39d8112cde"
+    },
+    {
+      "path": "assets/idols/클로이 영.png",
+      "sha256": "9f33675e0133a2f19dcb9a07d2527be9c2f46c83c4353734344de42fef9048d8"
+    },
+    {
+      "path": "assets/idols/클로이.png",
+      "sha256": "e7b1d20ba21d6919fe42d544592358b928ef2db9ff6c1d32cd4fc8bc2c45e9a2"
+    },
+    {
+      "path": "assets/idols/키나.png",
+      "sha256": "a00e241f3e12d6c39e22b51e2652fe941394b307bfd5740b7cb9099d5a4050df"
+    },
+    {
+      "path": "assets/idols/키라라.png",
+      "sha256": "1e39a0aa770670364fc89b97a24bf155eadc8ca9fd5765dfa677db96dbae241b"
+    },
+    {
+      "path": "assets/idols/키야.png",
+      "sha256": "e5738d6952766c62850af3ecbb2660be9535b4f15cb9c8ff7c558e2a59d4fa34"
+    },
+    {
+      "path": "assets/idols/타이라.png",
+      "sha256": "6d7b616ecf7df9506dc9851dfda94771cbeca9e8f448bfaddd881471a2fd2189"
+    },
+    {
+      "path": "assets/idols/태리.png",
+      "sha256": "a9adbe62cb32af30bdfcf6ab5a7b34d0d82f24028cce8fd86ec896bb749824eb"
+    },
+    {
+      "path": "assets/idols/태연.png",
+      "sha256": "127cdff907e157244111ebfab099f97e77caf6b1df80839036a06ba054b3616c"
+    },
+    {
+      "path": "assets/idols/테라다 메이.png",
+      "sha256": "0d64de7afdcf5b21d3a6ec3876cabfa2318633367d05915a97456c6237a1b5e7"
+    },
+    {
+      "path": "assets/idols/티나.png",
+      "sha256": "c1f1b094c3b4600074466b12be9d314f773a34c7fb33d567de73a1ecec40bc3d"
+    },
+    {
+      "path": "assets/idols/티파니.png",
+      "sha256": "6c72ca50274c1e381d1b2c09a86588b1d8a6751d1a79203b47db77c397eb1fd6"
+    },
+    {
+      "path": "assets/idols/파리타.png",
+      "sha256": "e532d47364682bddc7acf28a4b7a575b5269f1efa52f5a8760fd72ad99dad8a6"
+    },
+    {
+      "path": "assets/idols/페이.png",
+      "sha256": "c6650d93a2594863bb4716990d0dbab3daadf64b0f9d393e8d4013b6e31bee2e"
+    },
+    {
+      "path": "assets/idols/표혜미.png",
+      "sha256": "decad42d58175c786b3f742f3182606469ef6d3586af56ac55bd1f9713b06d01"
+    },
+    {
+      "path": "assets/idols/하나.png",
+      "sha256": "c719bb29ba3a9db26cc901f60ac91de6b4d3470b881a4e017f7ff37fc550c5b0"
+    },
+    {
+      "path": "assets/idols/하니.png",
+      "sha256": "10174c115f83a306d708e8753ef5b8cc2dec9d2b5d9c7183546a9438685385a8"
+    },
+    {
+      "path": "assets/idols/하람.png",
+      "sha256": "81a84b80b9426bbaa7618611298c711f582c3fee213353dfdc6bdf405281cd35"
+    },
+    {
+      "path": "assets/idols/하루.png",
+      "sha256": "0db7a082b71b05a7a57d0ae477ff95174fb839e7ab0c861b4e10c886b67bc0be"
+    },
+    {
+      "path": "assets/idols/하루나.png",
+      "sha256": "c6eb9e0635c8ac59807bc0b8d8fd2eb6be14fbd96881f9bd58516df23a1ac003"
+    },
+    {
+      "path": "assets/idols/하메우에 유이.png",
+      "sha256": "e32fea9087aebae8e8d502d28ec78ff5a386bbbdc5c960e5d3c8ad78d4ca51de"
+    },
+    {
+      "path": "assets/idols/하세윤.png",
+      "sha256": "4041de9b5ccac50c5c7beef19dc64f04b1f730fc6f576a78c546949fa9f67a6e"
+    },
+    {
+      "path": "assets/idols/하슬.png",
+      "sha256": "392aaa0284c7901ce1e9962a4cd9aaf49d684a2b7a2a2c7ca4534d94e39584fe"
+    },
+    {
+      "path": "assets/idols/하음.png",
+      "sha256": "1a448a04c3b5197e6445afce9f37fa020f77e0ed584fe78714346489d520414d"
+    },
+    {
+      "path": "assets/idols/하이디.png",
+      "sha256": "21cc3461be2430fbd3ed25e30513844a6422376952138d6613313af12158694a"
+    },
+    {
+      "path": "assets/idols/한다라.png",
+      "sha256": "74c204207f2dd50a8daf5a11cfaf6ec3e8068aa4acd0eb058d5c55dabc59aef5"
+    },
+    {
+      "path": "assets/idols/한다운.png",
+      "sha256": "28f0caa9d64a4e2186bb27556ff0a652a426c40431e2408edd24a92899ec3058"
+    },
+    {
+      "path": "assets/idols/한동.png",
+      "sha256": "111c42cf638f8c8c05d8b65e3588d7be45f177e8832ce1237deec776ddde12f0"
+    },
+    {
+      "path": "assets/idols/한승연.png",
+      "sha256": "bff14c6db87c2a27f9f5afeb5d56e0d688d7d3b48fc025966b53a9a49c246a01"
+    },
+    {
+      "path": "assets/idols/한아름.png",
+      "sha256": "f0a82d630cf8745d90f91100599ebbef3e27e85dbcf9e87723615b1d5fea1dd1"
+    },
+    {
+      "path": "assets/idols/한은지.png",
+      "sha256": "e8ff14fd46776f4096fdc1af02fcbcf8677099da5fbe18a94910b57ab5c2e152"
+    },
+    {
+      "path": "assets/idols/한지은.png",
+      "sha256": "1731e87af5cddbda61622ce1229c5b33bc52b23207fb20fd6e58acfa1e8eead4"
+    },
+    {
+      "path": "assets/idols/한초원.png",
+      "sha256": "fd3311ffc2eee9b23293728110ec940478348d095ea0ff8cd12070c835b9962c"
+    },
+    {
+      "path": "assets/idols/한혜리.png",
+      "sha256": "285f0d699474f6083ade1aa76bc3b53a98fa9327bff4bb2434dca01b868c6de1"
+    },
+    {
+      "path": "assets/idols/핫펠트.png",
+      "sha256": "209db2c662cd53af981d37e9c8ec387a8f9c8ce6299a829ac2d1973a9981f27d"
+    },
+    {
+      "path": "assets/idols/허민진.png",
+      "sha256": "721eb3b01072cd4c3eeccf035c53f0567fb32cc0a956ab7a997e2d0b4c19e95c"
+    },
+    {
+      "path": "assets/idols/허솔지.png",
+      "sha256": "c51395b4bfa7cb6a65c5ae07a37f9c309ab3386c625e11ef8939c209934f6d34"
+    },
+    {
+      "path": "assets/idols/허영지.png",
+      "sha256": "a1c80df10b33bf2cd2fc98e13aa4d64f18bba4d583460b2744fafb35f74be355"
+    },
+    {
+      "path": "assets/idols/허윤진.png",
+      "sha256": "01632aca3ad056e2a4e9223bec3a5bec5aeca3562250773a203190634ae7bb9b"
+    },
+    {
+      "path": "assets/idols/허지원.png",
+      "sha256": "cf758b6d9dff50e189cf6565e0ecfe5d7f0a3a983802d7851faa8d83fb66d227"
+    },
+    {
+      "path": "assets/idols/현승희.png",
+      "sha256": "8f3e58428a843595b40287a2573c0c572be5daac4bad7d9e37ddb41d3e6c63f0"
+    },
+    {
+      "path": "assets/idols/현진.png",
+      "sha256": "54fa801f5eadb330b2cb55f4dfaef00be6a1c3bebfbe8540b4b576396d779aed"
+    },
+    {
+      "path": "assets/idols/혜빈.png",
+      "sha256": "c93cd4323965582070bd04a05933d51597ea5894d9c99ee3611123886b751c38"
+    },
+    {
+      "path": "assets/idols/혼다 히토미.png",
+      "sha256": "75fb7d3217c8257664220927dd62a6d1d7179da27443427ab266aba5301621c9"
+    },
+    {
+      "path": "assets/idols/홍은지.png",
+      "sha256": "3830b932c254e3aeb474077c823dbd1f657317ec230c8faa2bc60822e678be01"
+    },
+    {
+      "path": "assets/idols/홍은채.png",
+      "sha256": "3a22647b7860dc09fbdd16a57c0a163e7b394e8a3fd7805b59e97aa92c36b008"
+    },
+    {
+      "path": "assets/idols/홍혜주.png",
+      "sha256": "7770facc1e465cee9de4acb410fffc335843ed5fa7bb7badcdc1e63c18c9c552"
+    },
+    {
+      "path": "assets/idols/화사.png",
+      "sha256": "e8cfea068a0250194517bf166ffe8d3ead0bc6f1e151d1828f9c8194d57dedb9"
+    },
+    {
+      "path": "assets/idols/황나윤.png",
+      "sha256": "c7758e712710b70c4e786f8f05c4d24e7fede6df16bd50593b1708ba13af6702"
+    },
+    {
+      "path": "assets/idols/황영은.png",
+      "sha256": "a6933148fa0259af2cfe89d67c1ab3e384b256f42a62a91f1f0ecd6eeebb9209"
+    },
+    {
+      "path": "assets/idols/황예지.png",
+      "sha256": "143139c2d6c78fc1d0aef557806bafa014fcb091d474229858e2b2ffbbd169f4"
+    },
+    {
+      "path": "assets/idols/효린.png",
+      "sha256": "9dc9023aa64d646cd890b078930b1dd92e2fbf29770225a76472ef9cf47ffa3a"
+    },
+    {
+      "path": "assets/idols/효연.png",
+      "sha256": "b08d60ce2565aa1989e2b794f8675b5182af7dc1c6a4530ea45bd4abd350999a"
+    },
+    {
+      "path": "assets/idols/효정.png",
+      "sha256": "8466dc481ca193730ad2b4efe25ea8b4e89033b332dd88840bcca26b8a869599"
+    },
+    {
+      "path": "assets/idols/후쿠모토 레미.png",
+      "sha256": "3b1354bc1e23334d0e1cf452f40c4d6bf579965394a7ed404a14c5fd13fd8741"
+    },
+    {
+      "path": "assets/idols/후타츠가미 유이나.png",
+      "sha256": "b51697f686ff8a882c5eb1beafc79c060ac8ca36127be26cbc576e6a3aa6acd5"
+    },
+    {
+      "path": "assets/idols/휘서.png",
+      "sha256": "507a29c024f53b50c9bf7bbeb56d0ff52c8753ea5a8825388d0b80021d44ac4a"
+    },
+    {
+      "path": "assets/idols/휘인.png",
+      "sha256": "95efce5ba5f5b25580c754c88a4c311fc60d7446d72811eaa193dbfdb52dd4cf"
+    },
+    {
+      "path": "assets/idols/휴닝바히에.png",
+      "sha256": "03e563330284abdf68a256384cb4c44c5f8ad4e468466331cf23a628d7577109"
+    },
+    {
+      "path": "assets/idols/휴이.png",
+      "sha256": "ece5486fdc0de948d6bf39109466a4ad5e0db4108598bdf0f7f24341a8d6b966"
+    },
+    {
+      "path": "assets/idols/희연.png",
+      "sha256": "a000090631cc4ee18917c6afad70ee5d5b1304d838e14d644abf60c50cce6f4d"
+    },
+    {
+      "path": "assets/idols/희진.png",
+      "sha256": "950d63ca9b2f19914840aa567faa3a46cf2c534c64befdc1efc78d5e7e29c708"
+    },
+    {
+      "path": "assets/idols/히나.png",
+      "sha256": "f168af4d1fd702da1f497b4f26d5f7a22608d89dec877c4d214408430f38cddb"
+    },
+    {
+      "path": "assets/idols/히로카와 마오.png",
+      "sha256": "a3ce2da1718cc62355d2ce58904fbf06e690ebfcb5178b7533d6786b675ec960"
+    },
+    {
+      "path": "assets/idols/히메키.png",
+      "sha256": "e02fd017262c3b2e195ed0c64615386015031898c8c4dc0b846f93477e916ea2"
+    },
+    {
+      "path": "assets/idols/히카루.png",
+      "sha256": "5a9273af890369b390e0940fa653db0ca086d7e23e8c38dde6f0ce4ddc762448"
+    },
+    {
+      "path": "assets/idols/히키.png",
+      "sha256": "c28c44115678e63f0fdb3fc5e81f10be80eb070595f81db221d3de470fd6e751"
+    },
+    {
+      "path": "assets/idols/히토미.png",
+      "sha256": "9c1a16e6bbe40702200926669613f0185c0e3588e000dee7b61565e8da4befee"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F01.png",
+      "sha256": "5e1fc31df31c9b761a42cd96ab4f4f580846bb106c71d65140a7f104b7fd80a5"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F02.png",
+      "sha256": "f1d4b138bf32226142be027b853feed5edac95b1b1f94f3918333fa2a0776327"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F03.png",
+      "sha256": "8723a73b967dc4c4df0a49839f7b2e7dede91b20d3fc29bf9ba0f3bd16458fa8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/bases/F04.png",
+      "sha256": "fe077874cc9c30316f1f6160f0cb9268efb4abfdb5ae32b1a79395e873cacb1d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/combination_rules.json",
+      "sha256": "8dee0eb52e688f5d112a282544474f3d3679c4cdd8ada4278475daafaa774600"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E01.png",
+      "sha256": "c0df54295a35883e859afbf2e48877b69a10a04f3a027b0f814a79ca933f7249"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E02.png",
+      "sha256": "e218072688679b1dca77e891b078b42a9e7ff59e02bffebd35e2da4e348322ef"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E03.png",
+      "sha256": "d58523bb3e92d2dfa8c843c2e9d1e7bf93ac65f2db137f565338536b1a3c13cc"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E04.png",
+      "sha256": "132b0655ff26d3d2eb744b7174f9e5b624798f9657f79c47757ca59aa9e25dd0"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E05.png",
+      "sha256": "57f4f1c50acb267e3ffc6f4dd7f5d7eb9009ae079e49d043d6802363e1288c30"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E06.png",
+      "sha256": "2885d8ca3d03661929df688a23eadfcd00a55b7abcbc157337b859b6992095e8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E07.png",
+      "sha256": "d96d7d76265e401f225e0d01064fd438edfae9c1b8726879e4b359d6997e1993"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E08.png",
+      "sha256": "efc28f16c474410273adc9d68cd637a781a21513b11cf2e086468bf3486d16eb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E09.png",
+      "sha256": "97b2285a12cedc863d900ab3e235da5b2f292ae71b06038cca1f672f2e38cd8d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E10.png",
+      "sha256": "39eb6c979d621901bcc133e06b34c0c78fa45315ee54f42f37f0d06a973210e4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E11.png",
+      "sha256": "3f155e8c4bc33e167e7a41f8dd330f9f65c8c787ab5c2ac1b61a1c075b5dc37b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E12.png",
+      "sha256": "e9b69d883f2c60de261c8318c251631b085656f6e3b0926b064023e87c4f1126"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E13.png",
+      "sha256": "2f4bf6269bcc95785b5d7e61f81de18cc9ee472c2771556984e11847f65e6d72"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E14.png",
+      "sha256": "7c075e5317a24aa199955c443036d98df3de6fd8aec7fa9ca5fdec9fbab35f47"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E15.png",
+      "sha256": "d074a4fa3fd00516d4ab57144b43628b882dc9e84ff8f961a667fd5282567fde"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E16.png",
+      "sha256": "3cb2ed8c5193663ec917b9b906ecf119ed0208cc03674d187dc269cd22594f13"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E17.png",
+      "sha256": "f6f3d75f49c6a4d574b6b6b1e0dfd72303045bed3b2a7bd4e7f7e3c5f2000e7e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E18.png",
+      "sha256": "225789a9eb74730d1ce5c080d1f77230cb8dc1850e296e16a498dbc03acdac4b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E19.png",
+      "sha256": "35930791ea92c6e966cba85f590b80d87c2e4c08e58b0bcaf96dcb6d585a77ce"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/eyes/E20.png",
+      "sha256": "0cd2d1e5686bac81372c41c05cb3a8ae6af10fd5e0e6b17c4cf19d76aac10f7e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H01.png",
+      "sha256": "437c902800aa552f9bdebe8423f0957393490152c8a2335f4d6a0d347f0edc82"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H02.png",
+      "sha256": "158f4d3ce6f572088b4c258688591d447561b53dfae7f306e09c4b51afcc617a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H03.png",
+      "sha256": "27893f3506918396e0e50fa207b7eed9323d84bb5f40c9ae22bf6e2feeed713d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H04.png",
+      "sha256": "34ede238b8e99c7ce30c4a7796a503b378406963865aadcf3d1e6bd4f6e705d4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H05.png",
+      "sha256": "5341830ac78dbbbe0055b2dbdf4d26007522017b58e327a316d81fd259d6ef29"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H06.png",
+      "sha256": "72ee365d983f5991e075d4fb4181540b81766aff353604f3f5f84133b598ae91"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H07.png",
+      "sha256": "30400e061fa2fa83204f2e9bc889ac74107d7168eba92dc26ffe44df04764713"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H08.png",
+      "sha256": "50a82e8da7ba687a14278a4f23d25f7021a934129b3ffeb6fe7ee5fd3da8d1a4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H09.png",
+      "sha256": "c046eebc88bc2a0fe0f7877714c8c08d638a5c7d794d2c70257bae99b984f958"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H10.png",
+      "sha256": "a55fccd489fa4df813cf7ab9d37323ebc42f83817902498a1648d85c0845a732"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H11.png",
+      "sha256": "cad2a9e1bf90b0b2c8eae36c151bc40b24e5774f74803ed300b68dc62c8d9ab4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H12.png",
+      "sha256": "5bbeab44cc4f452b575fc60e796ce5635dfd74a492c6da5b6cc03a4afe0af27c"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H13.png",
+      "sha256": "b7db94b4825bfe2f92b112e88e0c74550f2599fcd52dbb0d23eb274a4633e46a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H14.png",
+      "sha256": "6e46863c8ee6907d91bf6dbad7664b92bb7865bb6aad649a1c85cd56cbca7ddb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H15.png",
+      "sha256": "56d3fc14d0c9556c0642a69bb970d54e2a64ef5a9977e54207a132197b94e468"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H16.png",
+      "sha256": "fc5f34a9a63978287b4f7c05abd454330c950cc1190cdcc7adcb1c216a9babf6"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H17.png",
+      "sha256": "f4ea0d55cb9870a95f2edbf74f2787c4ab00d42fa02abceb7695ec2e7c82d3ed"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H18.png",
+      "sha256": "dcdab7335c04dc88ddfa3c9925eaaa13c6c10f09427d82fb385d25f14083784d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H19.png",
+      "sha256": "84f7c38dc00321874e02540109062867a53510178acbf9ef6bc05ed12e6cdfaf"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair/H20.png",
+      "sha256": "1f49413a1e3408feec6e14f0fc986e16ef50a16459db1d42f326394786ae453d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/hair_fit.json",
+      "sha256": "8002bd36ab0992f4b9b8ce7ad3396e948acd78eb5aa4828bbc39862b8d6aa0f4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/common_costume.png",
+      "sha256": "141c9a0990d9ea40deceb15f9a4eed8c934a85e21384565da4753ea09909a1e8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E01_iris.png",
+      "sha256": "5d02079d1de0bb064a6961cbc77fa84e3cb8d997f2260f0866a5bd70d2aee25f"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E02_iris.png",
+      "sha256": "fec629caf3297ae16f463201c307ba98b3ee4f24841eb588ceb96ae67e02f76b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E03_iris.png",
+      "sha256": "212209045cb38b837418b47222724e6a791f69d2398d2bafca7c95b6e8bb121e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E04_iris.png",
+      "sha256": "8d73760d48c6082475bcf63842601644a6ed8db477410eb4aaaf5576701d2ee8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E05_iris.png",
+      "sha256": "d4af9d880c128576da7730776f5b68fca295cb294408db9d8e0537932632e4a4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E06_iris.png",
+      "sha256": "f3ce41494c262cad47cca2fd61007c3065455c136d9ba5d6d4f2d0ad9c3b6936"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E07_iris.png",
+      "sha256": "366484f133db2e8c20992471256d17cfb43044f63f64a56f877bbbffca0d8103"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E08_iris.png",
+      "sha256": "bad15f6a69996de382ecdf7c9cba02f4ff8002684986efa8bc337d35fd989d2d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E09_iris.png",
+      "sha256": "73eb47c1fe3534394fb78239ce8140fa8d8488721df3188133a9eed6ef6aba8d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E10_iris.png",
+      "sha256": "be9c4b2ab21d474cd1357ee7a910f372b416823f3a75876c6e9543293506a756"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E11_iris.png",
+      "sha256": "a368db4cc2469d5214fa510f58e1de2896ed7e93910766a866112d5f567aa83c"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E12_iris.png",
+      "sha256": "96315125494e38f31de34ab3bc96c87a5042319ecacc7677bda9fd1ddc9428b5"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E13_iris.png",
+      "sha256": "887f50ae22291ae7b947f6c26bcbfbc69dc2641ddeda8377867047aec61bfe61"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E14_iris.png",
+      "sha256": "4203f2bccec4140ad9e17d3865d680fa48461263f10e60b30fe5fe56c0557df1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E15_iris.png",
+      "sha256": "b351894969d7dc785bd0bc208571fd3814e9b13002992eda17f905755ae1c861"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E16_iris.png",
+      "sha256": "d91ddec5090fd32477e87d74290d45eb4795e0d9c6d243478464ba7896a4c05d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E17_iris.png",
+      "sha256": "1246ee87aea651339dd1d37d469d48ca7b5af2aad7320b0ad20c8fe6d34f6587"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E18_iris.png",
+      "sha256": "29c252ec647b8a00bea0e2c7bbf9a6eef9b9fa3ed93157baab8e6a6e35ffd344"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E19_iris.png",
+      "sha256": "ed74732a66b1b342c371538458060d3a81d0020c035975b76799dda27f2fbb5f"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/E20_iris.png",
+      "sha256": "212209045cb38b837418b47222724e6a791f69d2398d2bafca7c95b6e8bb121e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F01_skin.png",
+      "sha256": "3882ddd41b10aa1fcb0d719cf417198a2fe47a21bacb4788cd4a62ef6b7cbf70"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F02_skin.png",
+      "sha256": "0b1102e6e7f02bb3fb3187d2c3a4ffe5e5d4f23aabf497194cd3fb19bfa126a1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F03_skin.png",
+      "sha256": "3968dc0d0ac09ad82feab55b5b20b60f29fa411b713a445139f92c5794564105"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/F04_skin.png",
+      "sha256": "13ce326a8c1cd610b9e1149b3817d09e7f8b3b10329c5bd91228dac9968c0c1b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M01_lip.png",
+      "sha256": "480d9f01b86c43c3d31715b916228f02d4addd6ccb89e195f47ec105a4221ac8"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M02_lip.png",
+      "sha256": "e6dd3ce37adb4ff452f3fc7cc37b8a8fcc2f002086fb3dbece07b6e4926d8009"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M03_lip.png",
+      "sha256": "03c7ef3db5c050959ff74bd09e79d767e08dd611d0ead3149067711471b5651b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M04_lip.png",
+      "sha256": "63c82e66f7e8835951245aa0835c70c216cb2a98afda290a03c082ba21cb3204"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M05_lip.png",
+      "sha256": "58c4a8f6ea033274cd3262285e732c1171d406dca2f313db2773937d85836313"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M06_lip.png",
+      "sha256": "c027cba6838b136833e85a6de4b2037e8d6a8a5e6bdd2454a617afaf3b3a2518"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M07_lip.png",
+      "sha256": "965bf39e1364b91bad4e926ffc8ecd2fa20bee189b06998e4350912be609715b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M08_lip.png",
+      "sha256": "cf76cdaabb87408db7c896e8d974056fdd6ff2eb8d6ff661f458a385a97bd6ea"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M09_lip.png",
+      "sha256": "85098cdcb1e2b2b85c3879380f167fb6972a40644224f7060ef41b30e68c21cd"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M10_lip.png",
+      "sha256": "93e2b6712a95b2ec5e92749d28d9eca040583891989cea1aa7f8bd02fd5f2e5e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M11_lip.png",
+      "sha256": "c19dce7cbf88f27ffc6a111a0d03c991340077e642d8d1d87f8c5388c76a059c"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M12_lip.png",
+      "sha256": "9669a939c983ed62454367e088c22caa2787276cec2f620fca3dc3f1040504e2"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M13_lip.png",
+      "sha256": "cb17fd14b79747482f8e455a0950dcd6750cdba4e9bd8bd3d8b3910a5e2065fa"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M14_lip.png",
+      "sha256": "b8ff3f6237f7c5ebec9db36fa3851edc71f4f7f9ef7e91eec9317ca7534d7075"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M15_lip.png",
+      "sha256": "1f5fb651d786f4a5c450a392fa9d0f2fffe0871048123db4b4611c3b9cbf75c7"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M16_lip.png",
+      "sha256": "02a39ae8cc62057c624d627b92d7cfeeb4e5daae5b1b14a4b0dad1beb28dc1c2"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M17_lip.png",
+      "sha256": "2e40e5910e913fe22921c990c9d6681d3172ff5c7f1b0373c846466f76a02aba"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M18_lip.png",
+      "sha256": "a4ded0efbfcf9dc30bc3f345b28904658f5c0e51cd4c03a300edb767d175bcc6"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M19_lip.png",
+      "sha256": "ff1fb8b0700a45f28c969fca99db1f50cb09786df6675d05639048477b1a9f42"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/masks/M20_lip.png",
+      "sha256": "eef65affd85ce79b46ea2cf9cd11d7813e3418369b03b38d81dd0c4a5a926edd"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M01.png",
+      "sha256": "fc78d01a563c88de4b8a852a645ffec2725cb9b59782349afc658d639dd449a1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M02.png",
+      "sha256": "f7ab7879670c81e4fd9028381c986ec99b52179f62dfd992c7400bc8234b6063"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M03.png",
+      "sha256": "c036741219ea835af29a3365bf56bc0ea3e9ad4d8764e16baa7b11792c7f624b"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M04.png",
+      "sha256": "6b26cc8714fb81912974cccf0fa17f7fae029a666146d804fdb1aaff40b98fa7"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M05.png",
+      "sha256": "265292a4f5bc46ca9a85206d31d6f706316a513e8e5f6d99563e8884a20c64ca"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M06.png",
+      "sha256": "5afcb0536390f30099bbc46a00baec95c5adf2e7456d2591a4a32d29d62de30a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M07.png",
+      "sha256": "732591ed0c16c14d8c22a127e0fa30102f3104f2d044e4ad80412e6a732e1c70"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M08.png",
+      "sha256": "b9a946eb4732801c928fc94c5a8800e793cce6a11c86ddf709dbef5063cc371f"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M09.png",
+      "sha256": "6e57da2a2a67d1e1377373c580a7d43f6806bd11f4dd807d305754cdbf17e7e4"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M10.png",
+      "sha256": "cb98b51809f58552c82060f498a05165e8d6abdd6ff68341db6c595941b73422"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M11.png",
+      "sha256": "55bbd7701ab626591335a16e0684a1da41ae71406a8cd5e641b095158f28cad1"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M12.png",
+      "sha256": "f78326a9905631ad03e434fc2b48e7fc1e58272fb7227fe88ee11f33ebe6cf3d"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M13.png",
+      "sha256": "b4df952605a5e7b34261ea865fd81359562840add04d216a50b95834e70ac473"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M14.png",
+      "sha256": "a933d6ae6a8b5aa48cd39be6bad66e73691ff81e43628dbb0910abe81f51b50a"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M15.png",
+      "sha256": "3226795a9e1cd9a1b3b946b12eb90a36ab25a68d4ab73bf6e165fc03903e1b77"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M16.png",
+      "sha256": "4bd77ff7ad6057f6d8c932413fc673be150f1aa58f00d9476695dd69e7fc75cb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M17.png",
+      "sha256": "092d89e7685f5231838a84a6c447c9e910c51e4b9612c2519bddb504b164dce9"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M18.png",
+      "sha256": "9a48863133f3fbb5467affc0470a445d34943db00c1efaaaf9da4d2d0b391feb"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M19.png",
+      "sha256": "6561098da33f098efb020378c4b881ecc974623ff2e70b1959a82612b4cc1cff"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/mouths/M20.png",
+      "sha256": "836013458a7bbc3c7c566ddb97b79efe8324fdb9a64fc993990112cdd8fd0491"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/palette.json",
+      "sha256": "b02e0cfb94a444d8d2ee77ee7b63090cf0c25e573ab88b08ad1d7c77ed67932e"
+    },
+    {
+      "path": "assets/pixel_idols/customize_v001/parts.json",
+      "sha256": "d688dafc0b3a727388a57a0836cb7bcb7915d1af5217e76ca663806d67b967e3"
+    },
+    {
+      "path": "assets/title/logo.ico",
+      "sha256": "f7a3fb17877b019533bc594d4a4f417e26dd0dbba06386c684468db94fb1913a"
+    },
+    {
+      "path": "assets/title/logo.png",
+      "sha256": "d410b4293241985a6c191ca8ca539a4d184734a9407f6ad6b82ccf7ee7dab023"
+    },
+    {
+      "path": "assets/title/title.png",
+      "sha256": "139abdd05cdf27780b8d5c1025bc6cad33b707d41dbe7161697adc766fe39e5c"
+    },
+    {
+      "path": "config/annual_draft.json",
+      "sha256": "2d3ff4a0f714cd8ea4a63618789d2084fa0c08ec4ba03a35b9d50fb63e276b41"
+    },
+    {
+      "path": "config/development.json",
+      "sha256": "316648db7573b4146aa98d06874220975b7a57c8ac8e2be0a9061b9e4a35c884"
+    },
+    {
+      "path": "config/finance.json",
+      "sha256": "9c9297ae8d0e19e6ae244fa9e0c2e86adb47c850644d3d5657b3838b494b117f"
+    },
+    {
+      "path": "config/generation.json",
+      "sha256": "d6344c659389549eaf655a14674b039e113fecd0aa0c8f5c25bbbe6af547f758"
+    },
+    {
+      "path": "config/season_schedule.json",
+      "sha256": "2b6deed8199540554eba8fa07cb0914d58e3de935d52c1b1e9794d8c55030715"
+    },
+    {
+      "path": "idol_manager/__init__.py",
+      "sha256": "b58aa16b897a52bacde9037c78f841503db8c31c91a2f931059239e4955fa3f6"
+    },
+    {
+      "path": "idol_manager/agencies.py",
+      "sha256": "f123d761f772ac36c10db32f8f1dad3f6a26234681d9bc2f0168cdaa91ad1d67"
+    },
+    {
+      "path": "idol_manager/ai_development.py",
+      "sha256": "f5e130070dd53f49711c8e1300ccb3618c9327e703ec8c3906df77cc00b3df8a"
+    },
+    {
+      "path": "idol_manager/ai_finance.py",
+      "sha256": "4ceb65d9c5e726d5e806e0861f8530496c81dfc25e4bd1697822cbd38dbe874a"
+    },
+    {
+      "path": "idol_manager/ai_policy.py",
+      "sha256": "542bce75cae8657156bf7a53da5c36f5e8b3067eed12518e0f40d6a2780d8c4d"
+    },
+    {
+      "path": "idol_manager/ai_trade_schema.py",
+      "sha256": "a9fa93f41913b06f3f111fc5b68dd2f09b30687bbe061bdebbf5702d67780e52"
+    },
+    {
+      "path": "idol_manager/ai_trades.py",
+      "sha256": "e11a4b08d74da05cde0620272229eee4a1cf41a0b220807b879329b08f57be5b"
+    },
+    {
+      "path": "idol_manager/ai_training.py",
+      "sha256": "5125ddcf0ff9dfedcba3f735977d86d35c7a566bd2ee2cbe228103987f3d0152"
+    },
+    {
+      "path": "idol_manager/annual_draft.py",
+      "sha256": "3e04edee6459b92333deee87f3926f3b3d2fcbf0415b8711795152d540b67ab7"
+    },
+    {
+      "path": "idol_manager/annual_policy.py",
+      "sha256": "d83155d87182fee96fd8befdb688bd96522dcdf42d5f3bb2549eeda754d51f87"
+    },
+    {
+      "path": "idol_manager/annual_recruitment.py",
+      "sha256": "8428f3ddfca0e0d834354b8def4509a33bd7beca31a5eb27f9fda9eb3215e971"
+    },
+    {
+      "path": "idol_manager/annual_schema.py",
+      "sha256": "ffb3b9393e6fb1a9fdebc99f4932323d4ca69dbfe142667517a2f919764d9857"
+    },
+    {
+      "path": "idol_manager/app.py",
+      "sha256": "8c6444ae8fffb61a8a8c1502765b18d3c73fdd4085a94a43585b7dddf51c5d2f"
+    },
+    {
+      "path": "idol_manager/awards.py",
+      "sha256": "c6dc6e497e3f6bd6ba75c88774204f60d0c87e17b90e77d6191d41f9682d300c"
+    },
+    {
+      "path": "idol_manager/bgm.py",
+      "sha256": "fc97f95e500f1b434d9261c9fff90524c3204b00f7bab4394695f95b0fb14766"
+    },
+    {
+      "path": "idol_manager/bgm_backend.py",
+      "sha256": "c5ee475ec04da65817c923639fc4acf354b7cfec39e573c4f442ecc5d7f7f8aa"
+    },
+    {
+      "path": "idol_manager/bgm_catalog.py",
+      "sha256": "941c336b62e461646dedc8644d40319756d4b2357bb9ca7e9cf100cbb87e17be"
+    },
+    {
+      "path": "idol_manager/calendar_service.py",
+      "sha256": "8af76501b954d5674fe0f7342132762a294efbd9515c7c6b43aafc8ea38fecea"
+    },
+    {
+      "path": "idol_manager/catalog.py",
+      "sha256": "22341683251fe69afaf9cc651b03ea222beede2ce2a2eababeb5f435857df735"
+    },
+    {
+      "path": "idol_manager/coach_schema.py",
+      "sha256": "72609f11578b0321f8ea81214f1ccfd02cc105dba69b92bf2e93d3abf7fff25d"
+    },
+    {
+      "path": "idol_manager/coach_service.py",
+      "sha256": "5afd3f8ab687b3a69db37bd2dba1e2631ae5da9f6f8039aa4ecee1191a602d0f"
+    },
+    {
+      "path": "idol_manager/competition_actions.py",
+      "sha256": "4a3697694382dc34afb62e79ab5cf3cdbd2d61bbd51e323f4a1e6c65a848922b"
+    },
+    {
+      "path": "idol_manager/condition_rules.py",
+      "sha256": "647450f78798e6bb3e846d00d383067c59c17ba47e12404f892537c5dafeed02"
+    },
+    {
+      "path": "idol_manager/condition_schema.py",
+      "sha256": "71aee1ddf35ecf891883b1a29b9652f56493acbabf8ba57f7708d9266a1ee637"
+    },
+    {
+      "path": "idol_manager/conditions.py",
+      "sha256": "2ec766deab649001b2cf36cad830ba62dba9d8b8e56212a0ccb10f60df9318e4"
+    },
+    {
+      "path": "idol_manager/config.py",
+      "sha256": "e67811f383ba0dc04126a6cf5dcceba3bc36f8aa6ff5bc0d6e6047ce34d65bbd"
+    },
+    {
+      "path": "idol_manager/customization.py",
+      "sha256": "c666f11cb1f1d189f6dd09ef55425e043938be717cf5367c8d6a2ed9e72a9cb7"
+    },
+    {
+      "path": "idol_manager/database.py",
+      "sha256": "3491748179a8ed70437071f69f39c7d632c58462446bf0514ec1e08b85dbacac"
+    },
+    {
+      "path": "idol_manager/development_rules.py",
+      "sha256": "97248feed724ed6270831217209e6909e89e9a8beddb81eeb3819cbf5d5b17cc"
+    },
+    {
+      "path": "idol_manager/development_schema.py",
+      "sha256": "02298507c837c6ebd52e26e57d75dcff15d92ff4a2efb8ecd337c3054ec20bfd"
+    },
+    {
+      "path": "idol_manager/development_service.py",
+      "sha256": "421c25e8c4afa3ef383335e70ea015fc05cb47f02228bc15ae8620ce9f9d98f5"
+    },
+    {
+      "path": "idol_manager/domain.py",
+      "sha256": "0dca2917c2293cd0ac32fdd1b3964ed9830375597fabe334ceb239c21c39ffd5"
+    },
+    {
+      "path": "idol_manager/draft.py",
+      "sha256": "c3fbd72f9fb76d6712b607c041313b52cf29f8027c7dc94a6d4392ca95232db8"
+    },
+    {
+      "path": "idol_manager/draft_estimates.py",
+      "sha256": "a7a69fcc4e4cf84fea5d49e121bced97c4b3d70757912d5ed4e35e506da91af0"
+    },
+    {
+      "path": "idol_manager/draft_session.py",
+      "sha256": "04987a24d139d1caf36daf4bdcb847d187610c699cacb132a337fdd337497f4f"
+    },
+    {
+      "path": "idol_manager/fictional_identity.py",
+      "sha256": "75daddfb1c118680194256733a688a359bc3a1a319cb450f1c4f727ccd7d8f47"
+    },
+    {
+      "path": "idol_manager/fictional_names.py",
+      "sha256": "770a286f7a0dda5dbf11d55320518aa36e3e2bd4954480daa452d5f70d92cd14"
+    },
+    {
+      "path": "idol_manager/finals_schema.py",
+      "sha256": "cfc1cbd4c56fc2be9b7f4c59b2935c4c5b08ae91248d59c7c0cb4ba2a010233f"
+    },
+    {
+      "path": "idol_manager/finals_service.py",
+      "sha256": "6b136290224253dd053f7634a7bb0d330b35a5cc7eb88a61404a256b6c12317b"
+    },
+    {
+      "path": "idol_manager/finance_policy.py",
+      "sha256": "e072abb007486277a2394271131d860ec2d54a3c1d95f6c56df7e1c8d5675e6a"
+    },
+    {
+      "path": "idol_manager/finance_schema.py",
+      "sha256": "b70be90afec297fece6b4919cc56523008d4d1d8a2b29c675900c4276d91d494"
+    },
+    {
+      "path": "idol_manager/finance_service.py",
+      "sha256": "5de0f77a85e18e7e2f84e9fcfe4672585bbe41c0326b2b805c9df681961d2c50"
+    },
+    {
+      "path": "idol_manager/founding.py",
+      "sha256": "a5b7746d277d53c7cc9f772173ad4857e775c49572f84573a9899e82d9d2e540"
+    },
+    {
+      "path": "idol_manager/founding_schema.py",
+      "sha256": "e11c4e46919bc44253d9dca45258c491c37f89f5ee4a8c379cc323bf35ed57dd"
+    },
+    {
+      "path": "idol_manager/franchise.py",
+      "sha256": "880e47b3c1f40237f8ae11c763de2286f659575431db62bcac4e8029aa848484"
+    },
+    {
+      "path": "idol_manager/game_clock.py",
+      "sha256": "e9edbb1f73b501f7b4982230354c46ebf4940239d7e5f1fd4be139bbca4f1196"
+    },
+    {
+      "path": "idol_manager/health_rules.py",
+      "sha256": "a28814a870ea1876d41555655ddcbddc9f3daeaa6e9c75250add672c50465b9e"
+    },
+    {
+      "path": "idol_manager/initial_setup.py",
+      "sha256": "f580b2fea2290bc94447a189fa1ee4d87b3bc7cabc9032324a1d71bf70617eb6"
+    },
+    {
+      "path": "idol_manager/judgments.py",
+      "sha256": "61535c8cf6a88b8474d749d53553d0d5ed1b562cf572ef330d50c26a8ecf2aee"
+    },
+    {
+      "path": "idol_manager/korean_name_data.py",
+      "sha256": "bf8c81ba9d39a861192c49fce973bdae6afe47bad482043ed0d148fd3abd09a9"
+    },
+    {
+      "path": "idol_manager/league.py",
+      "sha256": "ab347505435e4402b3a3243ad87f1491e48078720165d838f58f0c45625184d6"
+    },
+    {
+      "path": "idol_manager/lineup_planning.py",
+      "sha256": "0a2433bf8f085c5a62da828138cd4bf24b9296642197441e33d77bdedc624b25"
+    },
+    {
+      "path": "idol_manager/maintenance_ai.py",
+      "sha256": "f7eec11f226f05677d65e409e458438927d4e917f04dd1af7d449848b61f08fb"
+    },
+    {
+      "path": "idol_manager/maintenance_conditions.py",
+      "sha256": "66c49c19aa61a6e4881199f8cf728a0c13cf605414fb0afeea80b3d7f78c73d5"
+    },
+    {
+      "path": "idol_manager/market_payroll.py",
+      "sha256": "69a2e1daef2059cb875b2253e4be8bc2523c24451e858e8eb76215dfddd78c56"
+    },
+    {
+      "path": "idol_manager/market_rules.py",
+      "sha256": "ad3e9d5bd1c18e3d93e302f61843369ceb647567debaaaf9716a0f839918f46a"
+    },
+    {
+      "path": "idol_manager/market_schema.py",
+      "sha256": "c87b5583fba13348626450bbb290c3bf626b58247b5538d895b0be1a88451769"
+    },
+    {
+      "path": "idol_manager/market_service.py",
+      "sha256": "f16abc32cc03d9e2a4556736a461422c07e1ea5f45ff2c3484899200dccadebc"
+    },
+    {
+      "path": "idol_manager/match_engine.py",
+      "sha256": "dca3ed60fe7f003af1b10c144811b970fe35728777676428f6d5571908883f16"
+    },
+    {
+      "path": "idol_manager/match_policy.py",
+      "sha256": "1446748f168e85103193a631271bfa3d3372a5c3dbfe36e579d33fe09d5bc074"
+    },
+    {
+      "path": "idol_manager/match_replay.py",
+      "sha256": "e7373e1cdb760c8317b73a8433b50a22e4b7ddde94aa861f9e3efc2696a5a819"
+    },
+    {
+      "path": "idol_manager/match_schema.py",
+      "sha256": "0860ac14c36ad5080abafc3654e4b20924f8d41a2a983451a008fcbf12536207"
+    },
+    {
+      "path": "idol_manager/match_service.py",
+      "sha256": "701f98e6ab6995f83abcc63e2edfd6b1079dd10331adbcbac9fafe53e7f1953d"
+    },
+    {
+      "path": "idol_manager/match_types.py",
+      "sha256": "2549d337e0881fb204897fd7b1cce729601a3cc4a335616befb10784c02727bf"
+    },
+    {
+      "path": "idol_manager/midseason_market.py",
+      "sha256": "9718aff18d6ffcf4f1d9428eb8169aa0aaa1d89b014cc9632499cd5958c1b998"
+    },
+    {
+      "path": "idol_manager/migrations.py",
+      "sha256": "219d304a35ac5476bc5af49b39cec86105072560c4b6cfaf2bb11208f73159be"
+    },
+    {
+      "path": "idol_manager/offseason_policy.py",
+      "sha256": "417c6acec5d91dc71fd540cb9dc899035695c716aa81a43203432f942b6a5b88"
+    },
+    {
+      "path": "idol_manager/performance.py",
+      "sha256": "343e4585ff9cc60434596711f1a9f93e52da34ccf8372d75cc93dc74c376ff1c"
+    },
+    {
+      "path": "idol_manager/photo_release_check.py",
+      "sha256": "95f55312c43dc624aa1d84d578441f1174fdbdb516b93c9675c456a10bb57e78"
+    },
+    {
+      "path": "idol_manager/pixel_art/__init__.py",
+      "sha256": "c148028f8cd3b04adb23ec9a0bb4ccd3f5fddc562bbddac76d42a63083275077"
+    },
+    {
+      "path": "idol_manager/pixel_art/combination_rules.py",
+      "sha256": "da8751faa422ad72c84ad377507d585ad219069996aafb4b295261d49eeb55b8"
+    },
+    {
+      "path": "idol_manager/pixel_art/renderer.py",
+      "sha256": "6ee4c3d85092e9344553546681a057495f7f19e444c7967f21910780787f86f3"
+    },
+    {
+      "path": "idol_manager/portraits.py",
+      "sha256": "2f4ff5d899884363c8e76c2b8181813034bcc742a1d3ac9d428cd7517dd21490"
+    },
+    {
+      "path": "idol_manager/postseason_operations.py",
+      "sha256": "8d5cafe8a8ab9b9d6ac6e5a88c03952e946285527f31bfd17ac9f361bb6d0c03"
+    },
+    {
+      "path": "idol_manager/preparation_calendar.py",
+      "sha256": "69fb865e429d76f8cc89c233fcc14f5069c7760bebc75cfa1354d07494035e46"
+    },
+    {
+      "path": "idol_manager/profile_biography.py",
+      "sha256": "b705203de1896a3b1b6f55b722b570670ac1fafe8142e4993e88592ed482dbcf"
+    },
+    {
+      "path": "idol_manager/profile_career.py",
+      "sha256": "9dc5f8e095f366247ca97b8a4859d9fad5f733ee9f0677a15029250b56221bce"
+    },
+    {
+      "path": "idol_manager/profile_condition.py",
+      "sha256": "21dd0f12faba88cf4f254c7af44d08b0b1b701ed8c819badf5ceb8d4c212fe63"
+    },
+    {
+      "path": "idol_manager/profile_service.py",
+      "sha256": "1d41333640d4e9b901fc0f4e39bf785a1e6ec272a7b5535969047954ff4d3e30"
+    },
+    {
+      "path": "idol_manager/records_read.py",
+      "sha256": "30f70e17494d90f8b082e326613c53e154ed69744832e0c78e6d136315dd217b"
+    },
+    {
+      "path": "idol_manager/records_service.py",
+      "sha256": "481c4d30b544420f3a35c1832b0a015771c155a5b4fed2881335da3d416dec95"
+    },
+    {
+      "path": "idol_manager/recruitment_philosophy.py",
+      "sha256": "6626688fd6c812eed221be327889bccf08bfee0ce77ce97dbe22ae056b9f77c2"
+    },
+    {
+      "path": "idol_manager/recruitment_policy.py",
+      "sha256": "fba1c41ee249db499c7da4e39f82ed75d0105b0d21be54c97370392fb876239a"
+    },
+    {
+      "path": "idol_manager/release_camp_check.py",
+      "sha256": "656111ae18fe810700e990e176308b2f766830e552d9b151b4a605eef85a44eb"
+    },
+    {
+      "path": "idol_manager/release_runtime_check.py",
+      "sha256": "ccb2befc01cab817070de387955664b59eafe0f2c223f6afab1e9f16862dd338"
+    },
+    {
+      "path": "idol_manager/retirement_policy.py",
+      "sha256": "291e8ae507331590c7892495f7e833518c87c60c434fddeba467fc0b8961522f"
+    },
+    {
+      "path": "idol_manager/retirement_records.py",
+      "sha256": "f98bb0a32d815d1dad04e79d820de6f1fface14ccd3ab466b014eb3514a3fdbc"
+    },
+    {
+      "path": "idol_manager/runtime_check.py",
+      "sha256": "607f88c06b3ca8be8967bd60d61e3c9f71c376aeb0499fdb1ef4385bb87193e5"
+    },
+    {
+      "path": "idol_manager/save_preview.py",
+      "sha256": "fee4bcb44bdaa8a49460d59d0dfe93e3440a0760d825d3d7898cdcc501cd2926"
+    },
+    {
+      "path": "idol_manager/save_slots.py",
+      "sha256": "4a784de5b67f981e0fa0c811bc1c3022ca02dee05ab2cecd21f4c7d2ff80b650"
+    },
+    {
+      "path": "idol_manager/season30_schema.py",
+      "sha256": "b72e123c839d03652cdfaaad663c65c2da07fce2b08b908cf8727d12b242853b"
+    },
+    {
+      "path": "idol_manager/season32_schema.py",
+      "sha256": "c3025dd78c853bcd38de8f6c93fb7d229d5a71fd506415cbd70e56fb280ff0ae"
+    },
+    {
+      "path": "idol_manager/season_schedule.py",
+      "sha256": "1efced0abfa87d10a5d93883c8fa7cc0805be75cdcaa1d42eea50a818b411ace"
+    },
+    {
+      "path": "idol_manager/service.py",
+      "sha256": "2e62b58ad4fb250245d21e0b046bb7f8d63f877f8eb510931f147c77f2b669ca"
+    },
+    {
+      "path": "idol_manager/special_engine.py",
+      "sha256": "1653f3e64c9b0c7ea76d7a0dfa61fe2093b699c8b65ac87714e64a798ad2f5f6"
+    },
+    {
+      "path": "idol_manager/special_policy.py",
+      "sha256": "2fcf27dea5af934f52ee488b5928abeb145ac44f8c064c07812aae1c148c63e3"
+    },
+    {
+      "path": "idol_manager/special_schema.py",
+      "sha256": "ba174192d45f3b0c39a22a29ec465f6565222051f82873fe7314d86dab45f428"
+    },
+    {
+      "path": "idol_manager/special_service.py",
+      "sha256": "553a742e7e3143cfd4b69dffa31e9f7e139d035d6edfc7afd511f5c961a20d1e"
+    },
+    {
+      "path": "idol_manager/squad_calendar.py",
+      "sha256": "dbd42514f9a13b3bc59d9cb5afe0372b9374299a183127358113d56bc0b6207d"
+    },
+    {
+      "path": "idol_manager/squad_policy.py",
+      "sha256": "e8247b8398c7f4876555967f37359eb234c2928fb5ddaf97fed1d0923fd3cb7b"
+    },
+    {
+      "path": "idol_manager/squad_types.py",
+      "sha256": "e61e029a932785651e48d06d95479a6f86fa6f4165cf739d853885def094bcad"
+    },
+    {
+      "path": "idol_manager/squads.py",
+      "sha256": "258f9a8ef7dd5c923fccdb53f81d48cea9eacd197d710d2b070c9e7e90fe46e1"
+    },
+    {
+      "path": "idol_manager/start_controller.py",
+      "sha256": "c7e6bcd71bc5984dff6523a0d8f00dd27cc77d4d97581a55798b1abd9f8ab661"
+    },
+    {
+      "path": "idol_manager/start_runtime_check.py",
+      "sha256": "1ee80a890d307867333f371d4f2186d8f0d5a215946add3ecb6864cdc3dcc0d3"
+    },
+    {
+      "path": "idol_manager/storage.py",
+      "sha256": "3ded6cf939405a255a141bc4a69b99c24b12a2ca0f82f863ba024c3a75bdc11f"
+    },
+    {
+      "path": "idol_manager/teamwork.py",
+      "sha256": "15466258026bd64f5fc6293aea1a9c2f5e742f78c87122d46b32d75195e6c472"
+    },
+    {
+      "path": "idol_manager/trade_policy.py",
+      "sha256": "615c9b3b9713a361e03ed1a3e68edf717da8c1f89f07dd5d5f0927e2113ea30a"
+    },
+    {
+      "path": "idol_manager/trainee_camp.py",
+      "sha256": "2321f9f04fdf35afbd956921f222e5764046fe72f02e8354e92c23acf80e6c36"
+    },
+    {
+      "path": "idol_manager/trainee_debut_policy.py",
+      "sha256": "24e53a640d3f61e7cadb599ec524fd0f875d2a5b8e84ca3c6b2bcd8476addcff"
+    },
+    {
+      "path": "idol_manager/trainee_policy.py",
+      "sha256": "4833a4f9b7e9fb09a61f146a026f54fbdc215cf5fd216e0d748d9bb32460706a"
+    },
+    {
+      "path": "idol_manager/trainee_recruitment.py",
+      "sha256": "ca2ee8201fb3bb40cce0d607ca7bc19b687b5f9ab8b4c5f8def088f040d3327a"
+    },
+    {
+      "path": "idol_manager/trainee_roster.py",
+      "sha256": "9e1ce1a4cf1179ec7a8f99296eba78157e810c3c38d3295de6f32e33d2779671"
+    },
+    {
+      "path": "idol_manager/training_policy.py",
+      "sha256": "b0be76069f7f4a136315e49faaa26ec6669a76e12deb2b77ebceff9d1c8f3b38"
+    },
+    {
+      "path": "idol_manager/training_service.py",
+      "sha256": "1c4697ba8b404b1c43946d611c64af046388113afcaa37deb54f05553fcefb42"
+    },
+    {
+      "path": "idol_manager/ui/__init__.py",
+      "sha256": "4e4f855ea48a7233f520962bdb356cb3e4ee2853036c56146026ace0909589a9"
+    },
+    {
+      "path": "idol_manager/ui/agency_table_layout.py",
+      "sha256": "7c776c42e041dda5fc37ee180b677f21ef53593e2b7405fc0669227f03ff7a3e"
+    },
+    {
+      "path": "idol_manager/ui/annual_page.py",
+      "sha256": "9ce07095b38f8b3e0ca0a91055f382480f2e3116566866ee5b59499a54722da3"
+    },
+    {
+      "path": "idol_manager/ui/awards_page.py",
+      "sha256": "84528ad5b2a415f2157285c60eeaadf4515955b4fd344faf8a6781110a1123c6"
+    },
+    {
+      "path": "idol_manager/ui/battle_view.py",
+      "sha256": "03acf66aa5574736b1b3eebb9b2b6c20e8e142dd0ae834a463fbc52321761258"
+    },
+    {
+      "path": "idol_manager/ui/bgm_controls.py",
+      "sha256": "44707e3fd0f8afd7e3b77a7b2e4c71ed7dffabc4bf566f29e6259d56ef461928"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_photos.py",
+      "sha256": "8c3f53619819078dc780e1d774bdc2f4a474f1ea532fe8a0b29a6267fca8fe1f"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_replay.py",
+      "sha256": "78b8bc4c778b5682e6b0e9c7cca68b2bc420cf2d75ee805c078f688b294cc743"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_settings.py",
+      "sha256": "666b9452d115aa7ae234e270e49ab5ca93a99298640b58cf6d4dbaa9df68e72d"
+    },
+    {
+      "path": "idol_manager/ui/broadcast_stage.py",
+      "sha256": "951cf5347118bd16d5fc1d2810a953484e213d026808a99e24c0df2f0da4a9e1"
+    },
+    {
+      "path": "idol_manager/ui/coach_panel.py",
+      "sha256": "54624398ebe98e8fd7bc217c4a6daf45be268e4f583e08ff19af20fe566743c4"
+    },
+    {
+      "path": "idol_manager/ui/collage_layout.py",
+      "sha256": "e6389b40c69f792918fe2c2d0722c594a8f0f512d22bdde6d793a0dcc99b0abf"
+    },
+    {
+      "path": "idol_manager/ui/collage_view.py",
+      "sha256": "4cbe0749f3180f78710edfdd217b063e84e33532d973d07ec331bcfd83bbc63b"
+    },
+    {
+      "path": "idol_manager/ui/competition_progress.py",
+      "sha256": "a89911c69c4fcd05ce1611c8dd1e303399f26b15366b574678db8b43893f5792"
+    },
+    {
+      "path": "idol_manager/ui/customization_dialog.py",
+      "sha256": "6c48e4ff9576696faf46c90973f7f82856774535a3882d85b471aa670ce8a7ed"
+    },
+    {
+      "path": "idol_manager/ui/development_page.py",
+      "sha256": "ce552051969429f943ea92dce2288e7be343bfe615ad9fb6b3816f3a507b6617"
+    },
+    {
+      "path": "idol_manager/ui/dock_install.py",
+      "sha256": "796d2e61c4e7b755a76a23ea47b522d710c09d25ee934427ffc81a43d090cdb1"
+    },
+    {
+      "path": "idol_manager/ui/dock_workspace.py",
+      "sha256": "77baebde8c3338286a0060c2f6b4759191379fdebd5c311804163357eefc393c"
+    },
+    {
+      "path": "idol_manager/ui/draft_models.py",
+      "sha256": "183fbd69f83531af7b4bb64ec9edf4dc36b6b1737cf18efd8df354fee6244a16"
+    },
+    {
+      "path": "idol_manager/ui/draft_page.py",
+      "sha256": "478d4c81fff4a4f7bef19b36d709f260979aaa25e2245359a43aa094e0097274"
+    },
+    {
+      "path": "idol_manager/ui/finals_festival.py",
+      "sha256": "2b868ee15e4db978ff80a4c6a1ae34b9bd97daccdd76f79b340eacae173f1499"
+    },
+    {
+      "path": "idol_manager/ui/finals_page.py",
+      "sha256": "36d391953743a9c2e835c49862921ea6b7a60017205cb81ca9e5fcefb818907f"
+    },
+    {
+      "path": "idol_manager/ui/finance_page.py",
+      "sha256": "933e92b87858f1d09969ec804ed2a3f20a1de746eaa6db5fea80fc7bfcdc23e3"
+    },
+    {
+      "path": "idol_manager/ui/influence_layout.py",
+      "sha256": "7945aff6ed93098f1d857e5fec475c15e989dd30f2e169db1a1742c58d4bc0e4"
+    },
+    {
+      "path": "idol_manager/ui/main_window.py",
+      "sha256": "657caf03cb1856b6cb8b6fba8dc8cb5ed45d952fa17933865b3b755f31377a40"
+    },
+    {
+      "path": "idol_manager/ui/market_page.py",
+      "sha256": "eb4021ab512fc314d8f3759cfefee0fa62397da3cb38bff137b999d05409a3bf"
+    },
+    {
+      "path": "idol_manager/ui/match_page.py",
+      "sha256": "689780dd37e5b1bcfec300b44469d393ff4b713366db5d2305f07c2624a9a600"
+    },
+    {
+      "path": "idol_manager/ui/midseason_market_page.py",
+      "sha256": "0e66644c20cdc6e6713c35fbaf8b782451d09c05ee96b30c404dbf8396762ec1"
+    },
+    {
+      "path": "idol_manager/ui/notepad.py",
+      "sha256": "ab5b2141f48ad203658d18c364fce5fda8b7374b29dc956560e5300c986e8efa"
+    },
+    {
+      "path": "idol_manager/ui/panel_splitter.py",
+      "sha256": "a6f57b067c2a696319cf82d327df63a2d2785c6588802acc0cb8877aa8e70e02"
+    },
+    {
+      "path": "idol_manager/ui/photo_influence.py",
+      "sha256": "aeede8749c6ffff71ff5c574493b12c6ce7f47001b922396a8c96fe31a36983f"
+    },
+    {
+      "path": "idol_manager/ui/portrait_layout.py",
+      "sha256": "5ec8fadc088a8c8e05028cedb3097ca4105b09ce0d5e474e0c37e55d87bfc47c"
+    },
+    {
+      "path": "idol_manager/ui/postseason_effects.py",
+      "sha256": "b6646cbc8d34ac265cafb754f38a135c0ae6d00af8a313f8cb7353d61db56be1"
+    },
+    {
+      "path": "idol_manager/ui/profile_career.py",
+      "sha256": "4e722b69fbb1c7f093c29ec8b02b35dc33920ffaae4d141b4a6f7c046c24bb5d"
+    },
+    {
+      "path": "idol_manager/ui/profile_controller.py",
+      "sha256": "3df1c44b260dd4fbdd591e60556c918e3fed5ce79033128a404362f946b01c94"
+    },
+    {
+      "path": "idol_manager/ui/profile_dialog.py",
+      "sha256": "6658932657499e5f3b009ef248565a2bf278cd0e9bc7fdbf4785d8ce0a086f52"
+    },
+    {
+      "path": "idol_manager/ui/profile_explorer.py",
+      "sha256": "c637c74e953ca5aaeffd8dd87a8ecc965acba1cb4dc05ff8b40771e0ca5cf9a2"
+    },
+    {
+      "path": "idol_manager/ui/records_page.py",
+      "sha256": "93fd3cfbcdd95b9d2461be218b9b7c5b0e04b0fa26ed6cc0b117bef370c45dbd"
+    },
+    {
+      "path": "idol_manager/ui/records_queries.py",
+      "sha256": "6b6e548dc78cbb161719c5a97a9911ca12565455c9714a6c4f5353d8cb937c1f"
+    },
+    {
+      "path": "idol_manager/ui/roster_model.py",
+      "sha256": "5aaf37a8d8c847bc799781258e364fbe4bb561d2b57300a7ffb585d69215de3d"
+    },
+    {
+      "path": "idol_manager/ui/schedule_page.py",
+      "sha256": "2780c5b652fd4703ae154f380a117b31368aa3f72516f0c97d33084e1f9920ec"
+    },
+    {
+      "path": "idol_manager/ui/season_hub.py",
+      "sha256": "b25a59d0768a5ea5d0a3b201ebdddc7505986de41e33b77527514b1fc0fa2e2a"
+    },
+    {
+      "path": "idol_manager/ui/selectable_battle.py",
+      "sha256": "0b6c9db92bf449fc819106def9f99c9c6acca98d74683d12b848edb139825d8b"
+    },
+    {
+      "path": "idol_manager/ui/special_page.py",
+      "sha256": "c370f3a394673ad26074642795c519576a1e536b0f19b89003c550733cbd719d"
+    },
+    {
+      "path": "idol_manager/ui/squad_model.py",
+      "sha256": "065699b1f2e81a80d5b88df0464b19f6f85ecbea82ee8523dd9c20b2cc8b1a59"
+    },
+    {
+      "path": "idol_manager/ui/squad_page.py",
+      "sha256": "316e593eb6e2a80554e9a878179a36b17266be6bcb75570ed26d760fec99e075"
+    },
+    {
+      "path": "idol_manager/ui/start_menu.py",
+      "sha256": "d2565e01f1e9f05d43b4712cd85879321b5e9f481b929bb6562d2110837f10c1"
+    },
+    {
+      "path": "idol_manager/ui/table_widgets.py",
+      "sha256": "52c73ecbddf198a96e0115acfb5d1dbc1b3193b922cc27e8b9727aa277213fab"
+    },
+    {
+      "path": "idol_manager/ui/territory_view.py",
+      "sha256": "deeead5721cf178a4542e305658422bef0a974cbeaf07ebd7d9bcb13a849da22"
+    },
+    {
+      "path": "idol_manager/ui/theme.py",
+      "sha256": "c87f296b5c8d42f9d584729fccbe97609eb7b7a5d32081792602e7ff85298dbb"
+    },
+    {
+      "path": "idol_manager/ui/theme_manager.py",
+      "sha256": "8d4c2d9137ee3076e24295f5ff12cc9b664a8d971d58cf65b8005e83ee5458d8"
+    },
+    {
+      "path": "idol_manager/ui/thumbnails.py",
+      "sha256": "094c1b3276131e1447d72ead09ba3e3bba61f1304e0fe586b5830f03a6c4dee7"
+    },
+    {
+      "path": "idol_manager/ui/trade_chat.py",
+      "sha256": "511436d52ebf85378abd69c98dfa383935cac20196377a33e0cda6d088f4e0b1"
+    },
+    {
+      "path": "idol_manager/ui/trainee_camp_dialog.py",
+      "sha256": "4a05fdc395711f8069b60e3072f56c8691bd22665b21c4baab04b7fe8d673e0d"
+    },
+    {
+      "path": "idol_manager/ui/training_page.py",
+      "sha256": "e784f868cb43447e07667570f1235802ee5baf390ce82cc30b67ea2928350aa4"
+    },
+    {
+      "path": "idol_manager/virtual_world.py",
+      "sha256": "3db764e9fc80b5250509e983835d4858adabf1f54c948a8f12405d970f2bde9a"
+    },
+    {
+      "path": "idol_manager/weekly_roster.py",
+      "sha256": "0aa98d20d4b80e901b624103d3385f98f320843689c995d754a443d5314ec5d5"
+    },
+    {
+      "path": "IDOL_Manager.spec",
+      "sha256": "53972b12a6bedde26809b995f48dd1f53b4103842bb0d4afd4d231c313f97415"
+    },
+    {
+      "path": "main.py",
+      "sha256": "37c0c4d684e8a99ec11baf7b26f20bc5c6d059372af6cc6c6bcc2fcbf094d47c"
+    },
+    {
+      "path": "packaging/licenses/GPL-3.0.txt",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    {
+      "path": "packaging/licenses/LGPL-2.1.txt",
+      "sha256": "246041b6ecf9bc32d718a62c57877c78b5eb397b6467e74ed7ae2626ab189c30"
+    },
+    {
+      "path": "packaging/licenses/LGPL-3.0.txt",
+      "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+    },
+    {
+      "path": "packaging/release_notes_0380.txt",
+      "sha256": "d0e388242062f569dfaa7e7d3fd1470a0603ceefb5be361dcc35587d0f678826"
+    },
+    {
+      "path": "packaging/release_notes_0401.txt",
+      "sha256": "f211c081624f1f4bbfcae8d1d3e6264be6ead8deb8c7b0033073ee4c6bd934c8"
+    },
+    {
+      "path": "packaging/windows_version.txt",
+      "sha256": "3d721bbfee12c84d234355688f418e675b0dbfa6190c597039c8d2c660cb70ae"
+    },
+    {
+      "path": "requirements-build.txt",
+      "sha256": "e1ffd8537aef74381c9cec6c739efe57275c0e859058932fa910975fab9088b3"
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "c1f73e86a8ee5454b62dab6909045e72c45f35d0f9fe6f727700a498c5f9bec6"
+    },
+    {
+      "path": "tests/__init__.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tests/game_fixtures.py",
+      "sha256": "e2f3ccd23e30a310c8f54a15f07434cf7b6e984e6011defb665a29702e5470d9"
+    },
+    {
+      "path": "tests/migration_fixtures.py",
+      "sha256": "74f573958977491b4de6615def9efaf42dfc11dc52ed15a55ae749e1cf050033"
+    },
+    {
+      "path": "tests/start_menu_fixtures.py",
+      "sha256": "2c1e84095182d54d1d3820e1348526b2329df8690343a09bbaa75f0a846fcd43"
+    },
+    {
+      "path": "tests/test_age_coach.py",
+      "sha256": "7e2aecb469b4e119eb661a90a9c3f5dc2be2957562ee06419b6285cb1c660027"
+    },
+    {
+      "path": "tests/test_ai_balance.py",
+      "sha256": "182a0778de120d42be5c65178862709762e674b9eb7d796a93304c1cfe48f359"
+    },
+    {
+      "path": "tests/test_ai_pair_trades.py",
+      "sha256": "e0ff3520d07029112467141cc44e4043c12896bc297fe22d45c73957b749c31d"
+    },
+    {
+      "path": "tests/test_ai_trades.py",
+      "sha256": "5ba04aadb45b6b5af003b44ae7307aab236b49488ec6d7f6475cb7bd65050455"
+    },
+    {
+      "path": "tests/test_ai_training.py",
+      "sha256": "619b08390c303252747f04b40a509d4325e76e764e2b129a1641cd7e1ad4399b"
+    },
+    {
+      "path": "tests/test_all8_judgments.py",
+      "sha256": "9949b01bcc15f2500321545f8a7963dfe8d2e7022eceb4632ded0c7549a05782"
+    },
+    {
+      "path": "tests/test_annual_ai_registration.py",
+      "sha256": "b8881b34428beb898028573ae5ef478a465d03c3d9d5070939c22b29982d1358"
+    },
+    {
+      "path": "tests/test_annual_draft.py",
+      "sha256": "df9e427c02522b5ae508bd181bb98f26a7dd3b8608f6d4f843c4df446d8aec83"
+    },
+    {
+      "path": "tests/test_annual_ui.py",
+      "sha256": "c9a861407d4773293c5ed9d36a1ae93ea8e5d10f02ac37e9d03783651630bd2f"
+    },
+    {
+      "path": "tests/test_awards.py",
+      "sha256": "a5b6d3a50cf8e7254e45edba61112c8400710e00c077cf8d72f2c225d89824f7"
+    },
+    {
+      "path": "tests/test_awards_top_ten.py",
+      "sha256": "685c84f3997141761ac70af7115ccfd8a95bef5494da90c737e5031dab072c01"
+    },
+    {
+      "path": "tests/test_awards_ui.py",
+      "sha256": "bc923d58dc327caf6f985b1eff9216384e9f19f676d772606960a68aaad0f278"
+    },
+    {
+      "path": "tests/test_battle_view.py",
+      "sha256": "90a7cbd4ee193938c9bd432c01da0265dd0ed8b041f45c8af8c135f813b1d6dc"
+    },
+    {
+      "path": "tests/test_bgm.py",
+      "sha256": "92ec2c63981679426f8864c0029b26dbcb1d256493a52bccde61aa9710c23eca"
+    },
+    {
+      "path": "tests/test_bgm_native.py",
+      "sha256": "851eadbfb4b08fd07cc773bd8e5c133948ad726cb3ac9a9c419a7f514ba08d30"
+    },
+    {
+      "path": "tests/test_broadcast_integration.py",
+      "sha256": "f80fb246bcd1620d2eb8248469dd69b81c428bf13b5390be82d8d9025e6897f2"
+    },
+    {
+      "path": "tests/test_calendar.py",
+      "sha256": "1affc8e65b7096b57a39f789c7b2f1db47da196a846c81f638ac6f3ebb25aaa3"
+    },
+    {
+      "path": "tests/test_calendar_ui.py",
+      "sha256": "9e9a8fc120208a5684a022596441cc6886e9a05af8477b3599600f2e4badd12d"
+    },
+    {
+      "path": "tests/test_coach_chat.py",
+      "sha256": "358fb86fe09605d1bdde73d740637b030255d04df681a741382fe2eb0fc99c4a"
+    },
+    {
+      "path": "tests/test_company_name_layout.py",
+      "sha256": "79c712fa4f96f7da326f10ddd1852afbc24fe24fac48b2a818ed74118d05fd60"
+    },
+    {
+      "path": "tests/test_competition_progress.py",
+      "sha256": "b39440b1752cae7d695e21d09f7825ee737ea1f63582519c4bf8aed240e3d4b4"
+    },
+    {
+      "path": "tests/test_condition_migration.py",
+      "sha256": "28b854d601a132a6b7ab4c3600e6ac35866635dddc1a127f696349fc949aa228"
+    },
+    {
+      "path": "tests/test_conditions.py",
+      "sha256": "3d0fef0a0f0875ef07a6505175f93b635b529fb480d3d76c3300eaebb1f81298"
+    },
+    {
+      "path": "tests/test_core.py",
+      "sha256": "ee465b42c6efb90d5b421781bbfdffeec2f38d6521859ed87e84100c508bc8a0"
+    },
+    {
+      "path": "tests/test_customization.py",
+      "sha256": "f42fc3f2aa2be08a527741cc808c9be31e9be519e3e3985375c839c982e8a9e1"
+    },
+    {
+      "path": "tests/test_dark_theme_readability.py",
+      "sha256": "4ef8ed753700b889d1dec956c735d33d4b979166b47bbb89d9209991caa0f800"
+    },
+    {
+      "path": "tests/test_debut_guarantee.py",
+      "sha256": "1b44dd12b119ce4c008fd668359f4ab4ce4e0c960e6106f4253334eb5f542fb4"
+    },
+    {
+      "path": "tests/test_development.py",
+      "sha256": "55094905355aa54486e7f3aa8222914579c8835c4341118ee044cc550f025237"
+    },
+    {
+      "path": "tests/test_development_activity.py",
+      "sha256": "939b5db59216e7b8c30752daa51d12b750a0b450038bd566360ee0ddc7264dac"
+    },
+    {
+      "path": "tests/test_development_ui_migration.py",
+      "sha256": "876ac93be57edbda16173e086451807db3cd48b1b99a441eadd567b4cea4df5e"
+    },
+    {
+      "path": "tests/test_dock_ui.py",
+      "sha256": "254bc2a6a292a7a92bc0e21a73b878be93bdf46933b404ff0e2a0636a7dcce52"
+    },
+    {
+      "path": "tests/test_dock_workspace.py",
+      "sha256": "89ad50a146585d9169c3b0549e1dac9fe7530fdc0b45af2580fefc97c81e4c3c"
+    },
+    {
+      "path": "tests/test_draft.py",
+      "sha256": "2de2756d4f9ced82cd57eaed93567a57c4a5584114d1b68cf22345bd5387a2f3"
+    },
+    {
+      "path": "tests/test_draft_contract_rules.py",
+      "sha256": "429efb4ddae25628e8ccc440ce41ee7202222d62daa1685802ff413173e8e2ff"
+    },
+    {
+      "path": "tests/test_draft_estimates.py",
+      "sha256": "c2bae27554e7091183de58e92fc9ea104cb8db58ecf274ec9361c4e28b0f2c31"
+    },
+    {
+      "path": "tests/test_draft_estimates_ui.py",
+      "sha256": "ab048ac7bfc9ba5150720e986b04abe9c218263bd2207e7994ccc6a7cb76d3db"
+    },
+    {
+      "path": "tests/test_draft_session.py",
+      "sha256": "a7f4d09b93bb0890db82cdfe350479cf2d344e2d8e7a5632fccf2ba1c9d79ed7"
+    },
+    {
+      "path": "tests/test_draft_turn_contracts.py",
+      "sha256": "c60929305469444530b983f7d25236af47402b977bbd85a3fcf90d644c4f82e4"
+    },
+    {
+      "path": "tests/test_draft_ui.py",
+      "sha256": "b9c074004012a7fab805acbb8f10b20707718426e7f2c3085148fa5bd9d1f6ae"
+    },
+    {
+      "path": "tests/test_eye_size.py",
+      "sha256": "1a83da6d6cddddf2eef68a49bf305b25d9ad52b44c6ead47141e095172c4a30c"
+    },
+    {
+      "path": "tests/test_eye_spacing.py",
+      "sha256": "66fa4003aa5052d24ee3bad893f0af0ac186e1bb7f3e391580c99528771a892d"
+    },
+    {
+      "path": "tests/test_fictional_identity.py",
+      "sha256": "4a2d1af4cf2556a30cd4e3935ed344fb4bc07f39024f0134d5814a57aa1afeb3"
+    },
+    {
+      "path": "tests/test_finals.py",
+      "sha256": "65bda7d9b86a7831fd6c005d37b06d3f13c6df84b7ea9a5b51bfff18ff5201cd"
+    },
+    {
+      "path": "tests/test_finals_festival.py",
+      "sha256": "0988cc77a6b5945541970107feec629fb11ec13f232f58ab72ea8627d32a33df"
+    },
+    {
+      "path": "tests/test_finals_migration.py",
+      "sha256": "91fb6ca7bd4948ebd05e1075f74997b96ef86e543c89a6c8c8361760b54f3aef"
+    },
+    {
+      "path": "tests/test_finals_ui.py",
+      "sha256": "4f230ad99812ff1ce49f68c60d6a0d82d5389d44a8f33d9fb96057408b80fb6b"
+    },
+    {
+      "path": "tests/test_finance.py",
+      "sha256": "55c0e2533e91ef0bb1539dce4b695578f5bf30b725742f3f83db7275c42a5516"
+    },
+    {
+      "path": "tests/test_finance_migration.py",
+      "sha256": "6b0b4520ef115fcd856fed9c9daa3b88a96f9a8a7a94b241153e0d77eae692f6"
+    },
+    {
+      "path": "tests/test_finance_ui.py",
+      "sha256": "048f8f6afec65b997421d16795ed646cabf1cf857d1c83f71b722d2501792774"
+    },
+    {
+      "path": "tests/test_followup.py",
+      "sha256": "92f35a3bd6c05e9dbf5f10bc726bb4551518ac157f499503932b171f389aae31"
+    },
+    {
+      "path": "tests/test_followup_ai_gui.py",
+      "sha256": "b21d189f9aef3d6eec3bc1172f4b67683d83455e01cbdeff85c69e279f938896"
+    },
+    {
+      "path": "tests/test_founding_recruitment.py",
+      "sha256": "f9045851d69ddcaab127554540bf2dbdbc3f08b85049676f816f235b17c3b476"
+    },
+    {
+      "path": "tests/test_founding_schedule.py",
+      "sha256": "9d7befebb7e92fd9b3c9d2340e922575d60e431c23b674c2b4b6eb7722337685"
+    },
+    {
+      "path": "tests/test_franchise.py",
+      "sha256": "b2a8960c155081ccccb33685f94f7281562029fa5cfcd7125f1d2b9133e9ea6c"
+    },
+    {
+      "path": "tests/test_franchise_contract_seasons.py",
+      "sha256": "9dbe4e95dee72ae6e82f9f6a610d980587b03e313e5f20d04d61a84919cf8860"
+    },
+    {
+      "path": "tests/test_game_customization_integration.py",
+      "sha256": "806b7c29e8266ddcbac72b3d7ec6693b9bc29bca832f75cddd837f3c966675de"
+    },
+    {
+      "path": "tests/test_growth_calendar.py",
+      "sha256": "7b247a201a384b4df783fe8847ed25ab44a02a10d3a13d1e31c59e9a44fee72e"
+    },
+    {
+      "path": "tests/test_health90.py",
+      "sha256": "e8ff44c0f976cb371ebc597bd4c1215a64d828df9e3dc1f218ee2d84d001aee6"
+    },
+    {
+      "path": "tests/test_influence_stage.py",
+      "sha256": "359090f91504bc356b1e1f4578640a9f685859ec654f53acafdbb2fc51522026"
+    },
+    {
+      "path": "tests/test_initial_recovery.py",
+      "sha256": "5ae2952f02e88c04a9d96c111f654dd24a59ff559f6f07166cca1cf591f2891e"
+    },
+    {
+      "path": "tests/test_injury_rest_label.py",
+      "sha256": "a354031c0235339c218d78a9e245e6d131d81e34193670f9117d9c5c40436f18"
+    },
+    {
+      "path": "tests/test_integrated_conditions.py",
+      "sha256": "8e536fbc05486b320d7beb50d8f0aaed35eb482c7ec754c5933494b1f78a3259"
+    },
+    {
+      "path": "tests/test_integrated_stability.py",
+      "sha256": "65ec11eb20463d845319b18e47afa5c6fac4efd265ff64cc3d2516076730aa13"
+    },
+    {
+      "path": "tests/test_launcher.py",
+      "sha256": "9278485f86eff1e3bc17b5dcd09c81b39443f35d8f7c8dc96a5d0200fef3898b"
+    },
+    {
+      "path": "tests/test_leader_vacancy.py",
+      "sha256": "02ab534f42b8b62f4e459c56a343c215e29bb19e21d281c7bb5c2bd09f2987c1"
+    },
+    {
+      "path": "tests/test_lineup_all8.py",
+      "sha256": "8ff35a180092d0723621414b1e3d735e10a25cd899dcc8024ffbf9063b9c2044"
+    },
+    {
+      "path": "tests/test_lineup_teamwork.py",
+      "sha256": "89493a4d5ab54238613459837b18a4f3a5c81eff4b137b1e69d7a8510f7ed4e1"
+    },
+    {
+      "path": "tests/test_maintenance_conditions.py",
+      "sha256": "ed8d319da42c7406c741b7c46400ec6736d1ec3d47007a9aebd3b79ea4af89c0"
+    },
+    {
+      "path": "tests/test_maintenance_friday_fa.py",
+      "sha256": "2b7388fd53bc413e845c6d4c72aebb8fb9061cd2039bffd5b39c299e1deacd9a"
+    },
+    {
+      "path": "tests/test_market.py",
+      "sha256": "51ac91a9ce9df2eb5f8619ae9edf29b4308bcf6d1c085e6c4b726b57aba51761"
+    },
+    {
+      "path": "tests/test_market_migration.py",
+      "sha256": "e8ce84deb48086426e9140d660f6a5bb6b91bf7016f55f6e5d03dc175e93e2ff"
+    },
+    {
+      "path": "tests/test_market_photo_refresh.py",
+      "sha256": "ef4c6dce733a8565ca7f9eeeb61e1fcb6f9e3a2f818fc4c8c2087151e5404e68"
+    },
+    {
+      "path": "tests/test_market_ui.py",
+      "sha256": "f79bb3b74d3c9a0f7f1b5dd870d7bea0f9106e96bd771e771b9c3f985402b52e"
+    },
+    {
+      "path": "tests/test_match_engine.py",
+      "sha256": "c15b4084c8c874110d899eb37a0c5b21cafeb2e029193fe606e495e753716149"
+    },
+    {
+      "path": "tests/test_match_replay.py",
+      "sha256": "9abe54028cc09b785b2002f8a5ddbbdfbac1922f351df9e72fa8724395dd7d69"
+    },
+    {
+      "path": "tests/test_match_ui.py",
+      "sha256": "589948300f00fb540c1bca42107987770ecb897da5e7572ed2cf3f49aee6ff29"
+    },
+    {
+      "path": "tests/test_matches.py",
+      "sha256": "8fded4b5b2757e86d202a8d943022ef78b34bd17ffafecf62c9e51d3b45e761a"
+    },
+    {
+      "path": "tests/test_midseason_market.py",
+      "sha256": "c9041c3bcfffe0a0e775035d6efae8b9b8fc5beb103a95bff38680e0e3fb8ca3"
+    },
+    {
+      "path": "tests/test_navigation_groups.py",
+      "sha256": "e4ff0bcdb63940ba5a3bfac1c1d8cd9dd71fc6142ecda71532cd01670853e8aa"
+    },
+    {
+      "path": "tests/test_negotiation_profile_ui.py",
+      "sha256": "d6b758c8a220d1b9cdd68fa4aef24bb63b964fa125150572fc69ec1dd57ac3a3"
+    },
+    {
+      "path": "tests/test_negotiation_ui.py",
+      "sha256": "3da9f3de8c6ed2614d089499a3491c3e04e8ada7ceecd8c892ed499656c55349"
+    },
+    {
+      "path": "tests/test_notepad.py",
+      "sha256": "0cbf299ad5f43d53428701a4bbc561e875062102cfe3166c86e141411f5699ff"
+    },
+    {
+      "path": "tests/test_offseason_priority.py",
+      "sha256": "349f7b5ae1909a20ce9175bc4f766029a87aa6a42f03483e3c3d26c6b3d76580"
+    },
+    {
+      "path": "tests/test_offseason_week_schedule.py",
+      "sha256": "75a87e0c5ae267878cf2465a5adb5a3ed39e61b4c5519931300270d150cf4b38"
+    },
+    {
+      "path": "tests/test_panel_splitter.py",
+      "sha256": "bc095dd4984ebfba9f7ec9602aa70d13f75b7c77c5c39920bd40c79363437a9a"
+    },
+    {
+      "path": "tests/test_performance_optimizations.py",
+      "sha256": "d73a947abe0c505b153ebf94e597616622d701fdbf6af9ac8415dabaae7365a1"
+    },
+    {
+      "path": "tests/test_phase2.py",
+      "sha256": "57c5fbd336b08ba522ca2547feb71d5c79781d41805c77713d1705dda113af66"
+    },
+    {
+      "path": "tests/test_photo_collage.py",
+      "sha256": "1a40b9cc1fbac69b834bf1c2530ac1e65dda813656ffc4c71174c26839e356b1"
+    },
+    {
+      "path": "tests/test_photo_influence.py",
+      "sha256": "2cbca3f26d04eae27c0b8fa7ef5fdd343724cbe716bd2df1488cef274d409bfa"
+    },
+    {
+      "path": "tests/test_photo_release.py",
+      "sha256": "6563d09fa29009eaf5fd1f18d513615a8a34d5cc36b62ede5620e11a45637f89"
+    },
+    {
+      "path": "tests/test_portrait_layout.py",
+      "sha256": "dc8d46dba11647b02d3c89d93c70d1a8a80d9a6a5fcb36e33d06c5d270fcb419"
+    },
+    {
+      "path": "tests/test_postseason_effects.py",
+      "sha256": "a584ed1897d831eda3c321a4d45bcdc51997a7a5fdbf1167e57dbf1141a8244b"
+    },
+    {
+      "path": "tests/test_postseason_leader_gate.py",
+      "sha256": "03a3b7046d64a5d37010c4ccd9dcb01d7f92f29004c8215870f5f6c95ee1cdcb"
+    },
+    {
+      "path": "tests/test_postseason_operations.py",
+      "sha256": "b525b0f0eecf73ed98eaeb1e1e7d6323045eacb94be5ebd52e04477e82c10b29"
+    },
+    {
+      "path": "tests/test_postseason_operations_ui.py",
+      "sha256": "00aa97b9c3b6057f1e6858b7b2c6e7430708085ac2001b6107e66656aff09a8a"
+    },
+    {
+      "path": "tests/test_preparation2.py",
+      "sha256": "27d17345f24199f65eefbe2543f021fccab3a1ed39ca4ed19ebc9a21f7699c4b"
+    },
+    {
+      "path": "tests/test_preparation_vacancy.py",
+      "sha256": "7661041b741aa97822f8b837792d6367e5c6317c13a794049bd927a56af999e1"
+    },
+    {
+      "path": "tests/test_production_virtual.py",
+      "sha256": "af1c137855c8c68597fd26e9c0e9ac46541a854bd49e537fd4e07c61ffe63880"
+    },
+    {
+      "path": "tests/test_profile_biography.py",
+      "sha256": "24da7a3632749056fd802513e3cc76e18288fabf2a5074ef3834706949151d5b"
+    },
+    {
+      "path": "tests/test_profile_career_layout.py",
+      "sha256": "e55cef49e3dec86bb4d2c85bceb0c76367ac94a0b1f23caaf3be4299917414ff"
+    },
+    {
+      "path": "tests/test_profile_compact.py",
+      "sha256": "34ac4b2d7c59305ff7909f909763bbcee63a1565538a1300b9a090b7675d9a79"
+    },
+    {
+      "path": "tests/test_profile_debut_label.py",
+      "sha256": "c9246a7ea7324fb75579ef9281aab297c4ba93174c4e7eb81ae67d7239f9b3fb"
+    },
+    {
+      "path": "tests/test_profile_debut_season_boundary.py",
+      "sha256": "318d341dc6cd17fa6a56f8c821ce78a570711c6019fca49b15196ccc617328e3"
+    },
+    {
+      "path": "tests/test_profile_special.py",
+      "sha256": "d7720051243ca968c070dfe71960c2fcd353fac8150c26d57c9018cc6cd4eeb1"
+    },
+    {
+      "path": "tests/test_profile_summaries.py",
+      "sha256": "e67d568c09887671f9b68644047a31d2060f63a442a9ebb5b1595a277e88c25e"
+    },
+    {
+      "path": "tests/test_profile_ui.py",
+      "sha256": "490669bcf500bf8078eb3e63820d10734e3761f97deedc8e43d46b5438f31dbd"
+    },
+    {
+      "path": "tests/test_profiles.py",
+      "sha256": "ad187f84bc050b8972dafa34d9f21cc0f8178fbe040da5daf9eff3b71eef2fb5"
+    },
+    {
+      "path": "tests/test_publish_latest.py",
+      "sha256": "61037ecbaa91b2b0bc6350f9dc78e3a607f75bf73f47f9fbb9345a4ed0f881c3"
+    },
+    {
+      "path": "tests/test_records.py",
+      "sha256": "b4399e1e844b2421c46464403507dc1f2011e46056014a0f8984f5764044e2b8"
+    },
+    {
+      "path": "tests/test_records_trainee_termination.py",
+      "sha256": "c9ef6ab8658b2c8aedabf30612434ddee32e1ff428e59d63efc1eebc6c50d0f2"
+    },
+    {
+      "path": "tests/test_records_ui.py",
+      "sha256": "3b078a73d8b71546133a7ffc115c8dde1e9bac7df22427eb5c147e71f1416325"
+    },
+    {
+      "path": "tests/test_recruitment_philosophy.py",
+      "sha256": "bf396fa83a23e83816e48a2046fec896e935192b86731e2761d11df10e30c01c"
+    },
+    {
+      "path": "tests/test_release26.py",
+      "sha256": "3f8eac4a5f96705c25cef84b2f6cb8941b778f5410daae724ba523787972aeb9"
+    },
+    {
+      "path": "tests/test_release27.py",
+      "sha256": "1e0bd33ad7da52dda20f003943477bd4fedc7ef40dfad37d66c1fefaec4c3aed"
+    },
+    {
+      "path": "tests/test_release28.py",
+      "sha256": "554b0afe11685401e145e0833848eda85ae69f0fdd333d5bb0ce5b05e4f3b7a8"
+    },
+    {
+      "path": "tests/test_release_prepayment.py",
+      "sha256": "438d6176cbdd2bd339de518397e9b3d1aab16edb63408c014dc2d7d615d47a2c"
+    },
+    {
+      "path": "tests/test_renew_bulk_ui.py",
+      "sha256": "8055c7a6663fd05ea555bb1c084c0f2b21981a029b54e5d6528697d9170cb638"
+    },
+    {
+      "path": "tests/test_renewal_eligibility.py",
+      "sha256": "84b37f6d65413a2b1bdf56cbf37c47e1ecfc58d06a5824217e18d210e832d514"
+    },
+    {
+      "path": "tests/test_retirement_explorer.py",
+      "sha256": "7e835738d52e5e10c8df89b6db9f1764019916380e607167472bc480e9b256bf"
+    },
+    {
+      "path": "tests/test_save_slots.py",
+      "sha256": "a947267a15b44b848af0b076d80ba056e37547f7a34f9e63e8028a4c77fdea5e"
+    },
+    {
+      "path": "tests/test_season30.py",
+      "sha256": "cf221dad0bce993fd98d564008c2b73e8a76a1fef051f032083bfc88f04f464d"
+    },
+    {
+      "path": "tests/test_season32.py",
+      "sha256": "e30dfb98c6d25167ce3f85cb1e8166dc078d37c42ee857aa1b5c452932b7c00f"
+    },
+    {
+      "path": "tests/test_season_end_registration.py",
+      "sha256": "efbea0ccd210df2a3f29750fd17b97fd90665b773d31e93b5026bdd9a3485e10"
+    },
+    {
+      "path": "tests/test_season_hub_ui.py",
+      "sha256": "5156513d2053f30c9a9a5e315d333af357ce13b6d8f5251682b8cba91467769a"
+    },
+    {
+      "path": "tests/test_season_match_labels.py",
+      "sha256": "d3ec4c820dd972490d57676fdd4c939dff8ba2f78f9ce66cd74d0e4567ebfb38"
+    },
+    {
+      "path": "tests/test_simulation25.py",
+      "sha256": "8fe997cae707b978e6b9cc20d3659d8ad4b11f3737bdbde8b7e0d6dd7abf8c93"
+    },
+    {
+      "path": "tests/test_special_engine.py",
+      "sha256": "bfe328f7a3e4b591d41cea29b88d5a4fa8b81bca8ef8d78e60f52f6f9a171c3d"
+    },
+    {
+      "path": "tests/test_special_migration.py",
+      "sha256": "2b52cf9e0007d7936fa86779774920e0672592af7b05bd3d7aa448ae923b8a6a"
+    },
+    {
+      "path": "tests/test_special_service.py",
+      "sha256": "768bc24bbdfe4dac35307283e26e8848f81deec5f2e1fffbd75c4d49d6da897b"
+    },
+    {
+      "path": "tests/test_special_sorting.py",
+      "sha256": "b254bf74357f410925214819725165a49df82642da26c27e1932fd2bd9514b43"
+    },
+    {
+      "path": "tests/test_special_ui.py",
+      "sha256": "1299939a01b49117e8f53bdf2d85859133bc253708ea3a3da02248ccc59bbc38"
+    },
+    {
+      "path": "tests/test_squad_checkbox_fix.py",
+      "sha256": "34e57ca543608eebb3d1c9b918fedaf70286dd716c0425d6d81ef65af5228f89"
+    },
+    {
+      "path": "tests/test_squad_daily_limit.py",
+      "sha256": "88765718e9df39b77688062143625cbf184b55a5b3bcab846f9e16f65666ad4b"
+    },
+    {
+      "path": "tests/test_squad_ui.py",
+      "sha256": "7e3b89103833963e11028f894e2c77fdc328574bfa320d2510cddc0e20b396b5"
+    },
+    {
+      "path": "tests/test_squads.py",
+      "sha256": "8370a7e1bc3f466fd7fc139499b8fc39ddc1b39af4a2f127eead65ede5872c4c"
+    },
+    {
+      "path": "tests/test_themes.py",
+      "sha256": "ce1f843757082f03de75787770f834e2bef4fa1285c8d2b7bb2b9cabc5049f17"
+    },
+    {
+      "path": "tests/test_title_smoke.py",
+      "sha256": "667ec30c91024c5b149e87035d320f9a3d63636db099cf9ad016a2c466df6864"
+    },
+    {
+      "path": "tests/test_trade_layout.py",
+      "sha256": "0dbd6fd8a2503fe29409d6f77417de64a581f44f61f8dd6e0cb2336c04855e63"
+    },
+    {
+      "path": "tests/test_trade_policy.py",
+      "sha256": "103d83ecfcd8ba9e459f6707eb7224a7c19f1f8ab0a34672d1ff3969bc5457f7"
+    },
+    {
+      "path": "tests/test_trainee_camp.py",
+      "sha256": "15f0351bdd59d319414a3385910882a5d3bbdbc327564298b9d3d666f6c3b60d"
+    },
+    {
+      "path": "tests/test_trainee_debut_selection.py",
+      "sha256": "b37963bf8236e1fc09411da187c9ce45ee6263e0dc61d5bb017900a35c519996"
+    },
+    {
+      "path": "tests/test_trainee_roster.py",
+      "sha256": "9603ae41423963190f7621cdc464298d3c56f66163587debf9c5e832a2dd70c8"
+    },
+    {
+      "path": "tests/test_trainee_view.py",
+      "sha256": "8334fea55cde198f8c38e3531f82325952c21f086301ad646cac4daaa226efd5"
+    },
+    {
+      "path": "tests/test_trainee_waiting.py",
+      "sha256": "42fd020791f8ac96d8608c8cd3ed44a214fe46bb15aad6b20c796c780f89e25e"
+    },
+    {
+      "path": "tests/test_training.py",
+      "sha256": "f97141dfe64cf7c278575dc3b2f65110ca584b54eb15adb26dccce765bb8e440"
+    },
+    {
+      "path": "tests/test_training_button_style.py",
+      "sha256": "fbf05e7aa7daf9c8170f651f370dc67c1ae4d3923cbf19fa39d8eb2894f38cfd"
+    },
+    {
+      "path": "tests/test_ui.py",
+      "sha256": "d32ee0dbe87e042167302754c36fd5889852ae93b9aedc4fa886e37601a343b1"
+    },
+    {
+      "path": "tests/test_ui_layout.py",
+      "sha256": "a558782d2fe7337c491c4a88843cf879c3f57b487562775a3c1620b6e8e1bb03"
+    },
+    {
+      "path": "tests/test_ui_readability.py",
+      "sha256": "ca013cbd24fef820534c511d72cee00521edd2210501dc5165d6d841ed11d901"
+    },
+    {
+      "path": "tests/test_unaffiliated_retirement.py",
+      "sha256": "e85d9e6be6c2842b931c86ec37c8ec914d07af6c578aad9cffb90396ba83a015"
+    },
+    {
+      "path": "tests/test_virtual_mode.py",
+      "sha256": "7c380de34b041dd6b7fca3407a9579898900b164034bb77b7f81d7e9e73ccb6a"
+    },
+    {
+      "path": "tests/test_weekly_recruitment_ai.py",
+      "sha256": "d221bf94175f47e2d8c449e78de8149b030a69869234c477b3264f7a6ea31e2b"
+    },
+    {
+      "path": "tools/build_start_menu.ps1",
+      "sha256": "7a1ad4e42b98073410edf59f5c31ddaabeebe51634afcc2ed5add2575af83f30"
+    },
+    {
+      "path": "tools/followup_long_run.py",
+      "sha256": "4131583f824797e989a76245caa11f46e91c3c048966ec55a90e19933dc38da5"
+    },
+    {
+      "path": "tools/make_game_icon.py",
+      "sha256": "f72c4042a2cd6f59ce49f45dfeac38c800f37191f4effcc78fedb49011314c0f"
+    },
+    {
+      "path": "tools/package_friend_release.py",
+      "sha256": "9dba6e659fb63f630b87d00fdb19ec960206e9e2dc570ce35d07c799324f27e5"
+    },
+    {
+      "path": "tools/prepare_github_release_snapshot.py",
+      "sha256": "b06ba790100a84a85215d6334b2a5463a3232c7ce440903ab5d86df346ffabea"
+    },
+    {
+      "path": "tools/prepare_photo_release_snapshot.py",
+      "sha256": "b6d956e1cc64152e138d5a25afbc667e40baa4c7eb0cbf3b94060f845ae6a4c7"
+    },
+    {
+      "path": "tools/publish_latest.py",
+      "sha256": "ce099e119e2ad89d3dd7b49f5484e3e8525b3bf7da9254bafb6abae95fefa37b"
+    },
+    {
+      "path": "tools/release_regression_check.py",
+      "sha256": "ce8a1f965d7528523dd9457df4e6b4450b25c9d7198dbe1e321ffa07603e3830"
+    },
+    {
+      "path": "tools/simulate_game.py",
+      "sha256": "e3cb99b26667c011e7b1cb3865c855a41ac38a8d64375735ebd54038e400e42d"
+    },
+    {
+      "path": "tools/verify_photo_release.py",
+      "sha256": "8bb1138a6caf7db545ad7e4629e773c28100432e14a369f13094cdd681da448d"
+    },
+    {
+      "path": "tools/verify_postseason_season.py",
+      "sha256": "cf85684796b361762da71a94529cfc73817c861f4e8071871789ce2894913961"
+    },
+    {
+      "path": "tools/verify_private_release.py",
+      "sha256": "311d83ee7a486880e006b25b7b4c8842cdfe576e395f18c285f489c9d14d6477"
+    },
+    {
+      "path": "tools/verify_release_compatibility.py",
+      "sha256": "3cc0711820e20aad8da310b886f920ff6aef7782d72fe2b5da503a51eeead757"
+    },
+    {
+      "path": "tools/verify_release_snapshot.py",
+      "sha256": "b0ef05d1dfcbce22c336ccc7fe30ba2f18dd4a73474e73386ad5c1f80facba9b"
+    },
+    {
+      "path": "tools/verify_special_season.py",
+      "sha256": "1a486778ae465bffdc2ed0b05a18789fe70b440e229c0a93f6a471e1bfa255e8"
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import json,uuid,sqlite3
 from PySide6.QtCore import Qt,QSize,Signal,QTimer,QEvent
 from PySide6.QtGui import QIcon,QColor,QFont
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QComboBox,QPushButton,QTabWidget,
- QSpinBox,QMessageBox,QListWidget,QListWidgetItem,QAbstractItemView,QLineEdit,QSizePolicy,QSplitter)
+ QSpinBox,QMessageBox,QListWidget,QListWidgetItem,QAbstractItemView,QLineEdit,QSizePolicy,QSplitter,QGroupBox,QFormLayout)
 from ..market_rules import debut_salary,acceptance,raised_offer,draft_raised_offer
 from ..game_clock import GameDate
 from .match_page import make_table,fill_table,PROFILE_ROLE,SKILL_NAMES
@@ -18,6 +18,7 @@ ROLES={'first_team':'1군','second_team':'2군','pro_pending':'편성 전','trai
 STATE['expired']='기한 만료'
 STATE['closed']='입찰 마감'
 STATE['waiting']='연습생 데뷔 대기 · 재계약 불필요'
+NEGOTIATION_TYPES={'founding':'창단 계약','draft':'드래프트','renew':'재계약','debut':'프로 데뷔','fa':'FA 영입'}
 class MarketPage(QWidget):
     state_changed=Signal()
     profile_requested=Signal(str)
@@ -44,10 +45,35 @@ class MarketPage(QWidget):
         start=QPushButton('협상 열기');start.clicked.connect(self.start_negotiation)
         self.start_button=start
         for w in (self.person,self.purpose,start):controls.addWidget(w)
-        box.addLayout(controls);self.negotiation_table=make_table();box.addWidget(self.negotiation_table,1)
-        controls=QHBoxLayout();self.offer_amount=self.amount();self.offer_duration=self.duration();self.offer_duration.valueChanged.connect(self.preview);self.chance=QLabel();offer=QPushButton('계약 제안 확정');self.offer_button=offer;offer.clicked.connect(self.offer);abandon=QPushButton('협상 포기');abandon.clicked.connect(self.abandon)
-        for w in (QLabel('연봉(만원)'),self.offer_amount,self.offer_duration,self.chance,offer,abandon):controls.addWidget(w)
-        box.addLayout(controls);self.tabs.addTab(negotiation,'계약 협상')
+        self.person.setMinimumWidth(160);self.purpose.setMinimumWidth(140)
+        self.person.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Fixed)
+        controls.insertWidget(0,QLabel('새 협상'))
+        box.addLayout(controls)
+        self.negotiation_splitter=QSplitter(Qt.Orientation.Horizontal)
+        listing=QWidget();list_box=QVBoxLayout(listing);list_box.setContentsMargins(0,0,0,0)
+        filters=QHBoxLayout();self.negotiation_filter=QComboBox();self.negotiation_filter.addItem('진행 중','open');self.negotiation_filter.addItem('전체 협상','all')
+        self.negotiation_count=QLabel();filters.addWidget(self.negotiation_filter);filters.addWidget(self.negotiation_count);filters.addStretch();list_box.addLayout(filters)
+        self.negotiation_table=make_table();self.negotiation_table.setIconSize(QSize(42,54));self.negotiation_table._default_row_height=62
+        self.negotiation_table.horizontalHeader().setSortIndicator(-1,Qt.SortOrder.AscendingOrder)
+        list_box.addWidget(self.negotiation_table,1);self.negotiation_splitter.addWidget(listing)
+        detail=QGroupBox('선택한 협상');detail.setMinimumWidth(290);details=QVBoxLayout(detail)
+        portrait_row=QWidget();portrait=QHBoxLayout(portrait_row);portrait.setContentsMargins(0,0,0,0);portrait.setSpacing(12)
+        self.negotiation_photo=CardPhoto(132);self.negotiation_photo.setFixedSize(104,132)
+        self.negotiation_photo.setSizePolicy(QSizePolicy.Policy.Fixed,QSizePolicy.Policy.Fixed)
+        self.negotiation_photo.clicked.connect(self.open_negotiation_profile);portrait.addWidget(self.negotiation_photo,0,Qt.AlignmentFlag.AlignTop)
+        text_panel=QWidget();texts=QVBoxLayout(text_panel);texts.setContentsMargins(0,0,0,0)
+        self.negotiation_name=QLabel('협상을 선택해 주세요');self.negotiation_name.setObjectName('sectionTitle');self.negotiation_name.setWordWrap(True);self.negotiation_name.setStyleSheet('font-size:18px;font-weight:700;')
+        self.negotiation_detail=QLabel();self.negotiation_detail.setWordWrap(True)
+        texts.addWidget(self.negotiation_name);texts.addWidget(self.negotiation_detail);texts.addStretch();portrait.addWidget(text_panel,1);details.addWidget(portrait_row)
+        self.negotiation_status=QLabel();self.negotiation_status.setWordWrap(True);details.addWidget(self.negotiation_status)
+        self.offer_amount=self.amount();self.offer_duration=self.duration();self.offer_duration.valueChanged.connect(self.preview)
+        form=QFormLayout();form.addRow('제안 연봉 (만원)',self.offer_amount);form.addRow('계약 기간',self.offer_duration);details.addLayout(form)
+        self.chance=QLabel('목록에서 협상을 선택해 주세요.');self.chance.setWordWrap(True);details.addWidget(self.chance)
+        offer=QPushButton('계약 제안 확정');self.offer_button=offer;offer.clicked.connect(self.offer)
+        abandon=QPushButton('협상 포기');abandon.clicked.connect(self.abandon)
+        details.addWidget(offer);details.addWidget(abandon);details.addStretch();self.negotiation_splitter.addWidget(detail)
+        self.negotiation_splitter.setChildrenCollapsible(False);self.negotiation_splitter.setStretchFactor(0,3);self.negotiation_splitter.setStretchFactor(1,1)
+        box.addWidget(self.negotiation_splitter,1);self.tabs.addTab(negotiation,'계약 협상')
         trade=QWidget();box=QVBoxLayout(trade);self.other=QComboBox();box.addWidget(self.other)
         self.trade_lineups=QWidget();self.trade_lineups.setMinimumHeight(238)
         self.trade_lineups.setSizePolicy(QSizePolicy.Policy.Expanding,QSizePolicy.Policy.Minimum)
@@ -113,9 +139,16 @@ class MarketPage(QWidget):
         self.terminate_trainee_button=QPushButton('선택 연습생 계약 해지');self.terminate_trainee_button.clicked.connect(self.terminate_trainees)
         controls.addWidget(recruit);controls.addWidget(remove);controls.addWidget(clear);controls.addWidget(results);controls.addWidget(debut);controls.addWidget(self.terminate_trainee_button);box.addLayout(controls);self.tabs.addTab(trainee,'연습생 영입·데뷔')
         self.history_table=make_table();self.tabs.addTab(self.history_table,'거래 기록')
+        from .midseason_market_page import MidseasonMarketPage
+        self.midseason_tab=MidseasonMarketPage(service,self)
+        self.tabs.addTab(self.midseason_tab,'중간 이적시장')
+        self.midseason_tab.changed.connect(self.reload)
+        self.midseason_tab.changed.connect(self.state_changed.emit)
         self.negotiation_table.itemSelectionChanged.connect(self.select_negotiation)
+        self.negotiation_filter.currentIndexChanged.connect(self.render_negotiations)
         self.purpose.currentIndexChanged.connect(self.update_actions)
         self.offer_amount.valueChanged.connect(self.preview);self.person.currentIndexChanged.connect(self.preview)
+        self.person.currentIndexChanged.connect(self.update_actions)
         self.other.currentIndexChanged.connect(self.trade_people);self.pro_a.currentIndexChanged.connect(self.trade_preview);self.pro_b.currentIndexChanged.connect(self.trade_preview)
         self.renew_table.itemSelectionChanged.connect(self.select_renew)
         self.renew_table.itemChanged.connect(self.renew_checked)
@@ -125,7 +158,7 @@ class MarketPage(QWidget):
         self.photo_refresh_timer.timeout.connect(self.refresh_market_photos)
         self.photos.changed.connect(self.queue_market_photos)
         self.tabs.currentChanged.connect(self.market_tab_changed)
-        for table in (self.fa_table,self.renew_table,self.release_table,self.trainee_table,self.trade_table):
+        for table in (self.fa_table,self.renew_table,self.release_table,self.trainee_table,self.trade_table,self.negotiation_table):
             table.viewport().installEventFilter(self);table.verticalScrollBar().valueChanged.connect(self.queue_market_photos)
         self.negotiation_id=None
     def amount(self,signed=False):
@@ -172,7 +205,7 @@ class MarketPage(QWidget):
                 item.setToolTip('재계약할 선수를 체크하세요. 이름을 클릭하면 상세 프로필을 엽니다.')
             if trainee and p['agency_id']==self.agency() and p['career_status']=='trainee' and p['debut_season'] is None:
                 item=table.item(i,0);item.setFlags(item.flags()|Qt.ItemFlag.ItemIsUserCheckable);item.setCheckState(Qt.CheckState.Checked if p['id'] in checked else Qt.CheckState.Unchecked)
-                item.setToolTip('데뷔 협상은 1명을 체크하세요. 계약 해지는 여러 명 선택 가능하며 1명당 위약금 1,000만원입니다. 버튼을 누르기 전에는 저장되지 않습니다.')
+                item.setToolTip(p.get('debut_wait_reason') or '데뷔 협상은 1명을 체크하세요. 계약 해지는 여러 명 선택 가능하며 1명당 위약금 1,000만원입니다. 버튼을 누르기 전에는 저장되지 않습니다.')
             for column in (5,*range(14,23)):
                 previous=table.takeItem(i,column);item=SortItem();item.setData(Qt.ItemDataRole.DisplayRole,previous.data(Qt.ItemDataRole.DisplayRole));table.setItem(i,column,item)
                 if column==5:item.setData(Qt.ItemDataRole.UserRole+1,p['average'])
@@ -205,6 +238,58 @@ class MarketPage(QWidget):
         for name in ('fa_table','renew_table','release_table','trainee_table'):
             table=getattr(self,name,None)
             if table is not None:self.style_people_table(table)
+
+    def render_negotiations(self,*_):
+        sessions=getattr(self,'sessions',())
+        active=sum(n['status']=='open' for n in sessions)
+        self.negotiation_count.setText(f'진행 중 {active}건 · 전체 {len(sessions)}건')
+        visible=[n for n in sessions if self.negotiation_filter.currentData()=='all' or n['status']=='open']
+        people=getattr(self,'negotiation_people',{})
+        visible.sort(key=lambda n:(n['status']!='open',-(n.get('started_day') or 0),people.get(n['person_id'],{}).get('name','')))
+        data=[]
+        for n in visible:
+            last=n['offers'][-1] if n['offers'] else None
+            state='데뷔 대기' if n['status']=='waiting' else STATE.get(n['status'],'확인 필요')
+            if n['status']=='open' and last and not last['accepted']:state='재제안 대기'
+            data.append((n['id'],'',people.get(n['person_id'],{}).get('name','기록 없음'),NEGOTIATION_TYPES.get(n['purpose'],'기타 계약'),state,
+                f'{manwon(last["annual"])}만원' if last else '미제안','자동 계약' if n['purpose']=='founding' else f'{len(n["offers"])} / 3회'))
+        table=self.negotiation_table;blocked=table.blockSignals(True);table.setSortingEnabled(False)
+        fill_table(table,('협상 ID','사진','이름','협상 종류','상태','제안 연봉','협상 횟수'),data,people=[n['person_id'] for n in visible],profile_columns=(1,2))
+        for row,n in enumerate(visible):
+            item=table.item(row,1);item.setData(Qt.ItemDataRole.UserRole,n['person_id']);item.setIcon(QIcon(self.photos.placeholder))
+            table.setRowHeight(row,62)
+        table.setColumnHidden(0,True);table.setProperty('requiredVisibleColumns',[1,2,3,4,5,6])
+        for col,width in ((1,60),(2,125),(3,105),(4,105),(5,120),(6,100)):table.setColumnWidth(col,width)
+        table.setSortingEnabled(True)
+        target=next((row for row in range(table.rowCount()) if table.item(row,0).text()==self.negotiation_id),0 if visible else -1)
+        if target>=0:table.setCurrentCell(target,2)
+        else:table.clearSelection();table.setCurrentCell(-1,-1)
+        table.blockSignals(blocked)
+        if not self._loading:self.select_negotiation()
+        self.queue_market_photos()
+
+    def update_negotiation_card(self):
+        n=next((n for n in getattr(self,'sessions',()) if n['id']==getattr(self,'negotiation_id',None)),None)
+        p=getattr(self,'negotiation_people',{}).get(n['person_id']) if n else None
+        if not n or not p:
+            self.negotiation_photo.original=None;self.negotiation_photo._market_photo_key=None;self.negotiation_photo.clear()
+            self.negotiation_name.setText('협상을 선택해 주세요' if not n else '기록 없음')
+            self.negotiation_detail.clear();self.negotiation_status.setText('진행 중인 협상을 선택하거나 새 협상을 열어 주세요.' if not n else STATE.get(n['status'],'확인 필요'))
+            return
+        self.negotiation_name.setText(p['name'])
+        age=f'{p["age"]}세 · ' if p.get('age') is not None else ''
+        self.negotiation_detail.setText(age+NEGOTIATION_TYPES.get(n['purpose'],'기타 계약'))
+        last=n['offers'][-1] if n['offers'] else None
+        state='데뷔 대기 · 연습생 재계약 불필요' if n['status']=='waiting' else STATE.get(n['status'],'확인 필요')
+        self.negotiation_status.setText(state+(f'\n직전 제안 {manwon(last["annual"])}만원 · {last["duration"]}시즌 · '+('수락' if last['accepted'] else '거절') if last else '\n아직 제안하지 않았습니다.'))
+        if self.negotiation_photo.isVisible():
+            image=self.photos.get(p.get('photo_path',''))
+            if getattr(self.negotiation_photo,'_market_photo_key',None)!=image.cacheKey():
+                self.negotiation_photo._market_photo_key=image.cacheKey();self.negotiation_photo.set_photo(image)
+
+    def open_negotiation_profile(self):
+        n=next((n for n in getattr(self,'sessions',()) if n['id']==getattr(self,'negotiation_id',None)),None)
+        if n:self.profile_requested.emit(n['person_id'])
     def reload(self):
         self._loading=True
         try:
@@ -212,14 +297,15 @@ class MarketPage(QWidget):
             auctions=self.service.market.auctions();self.auctions_by_person={}
             for a in auctions:self.auctions_by_person.setdefault(a['person_id'],a)
             day=self.service.calendar.state().date;self.current_day=day.absolute_day if day else 0
+            self.midseason_tab.reload(self.by_id,self.names,agency)
             self.info.setText(f'{day} · {self.names.get(agency,"플레이어 미선택")} · 표 금액: 만원\n미지명 후보는 추정 범위, 지명·소속 이력이 있는 선수는 공개 현재 능력치를 표시합니다.')
-            if day and day.compressed and day.is_offseason:
+            if day and day.compressed and day.recruitment_period:
                 from ..offseason_policy import active,pending
                 with closing(self.service.database.connect()) as c:
                     priority=active(c,day);left=len(pending(c,agency)) if priority else 0
                 if day.revised_offseason:
                     from ..offseason_policy import description
-                    self.info.setText(self.info.text()+'\n'+description(None,day)+f'\n화요일 우선 재계약 미처리 {left}명 · 결렬·포기 선수는 수요일 지명 가능 · 금요일 입찰 마감 후 2일 대기 · 프로 방출은 비시즌 매일 가능')
+                    self.info.setText(self.info.text()+'\n'+description(None,day)+f'\n화요일 우선 재계약 미처리 {left}명 · 결렬·포기 선수는 수요일 지명 가능 · 금요일 입찰 마감 후 2일 대기 · 프로 방출은 정비 기간 매일 가능')
                 elif priority:
                     self.info.setText(self.info.text()+f'\n월 신규 70명·원소속 우선 재계약 · 화 신규·FA 통합 3R 지명 · 수 FA 시장·계약 개시 · 금 입찰 마감 · 토~일 낙찰·선수단 정리\n월요일 재계약 미처리 {left}명 · 결렬·포기 선수는 화요일 FA 전환 및 지명 가능 · 최고액 갱신 후 2일 대기 유지')
                 else:self.info.setText(self.info.text()+'\n이번 시즌은 기존 일정 유지 · 수~일 FA·계약·재계약 · 새 월요일 우선 재계약 일정은 다음 시즌부터 적용')
@@ -230,13 +316,13 @@ class MarketPage(QWidget):
             self.info.setText(self.info.text()+f'\n선수단 점검: 프로 {pros}/16 · 1군 {first}/5 · 2군 {second}/11 · 계약 누락 {missing_contracts}명'+(' · 다음 정규 시즌 전 1군 5명과 양군 리더를 준비해 주세요.' if first!=5 else ''))
             recent={a['person_id'] for a in auctions if day and a['season']==day.season}
             with closing(self.service.database.connect()) as c:
-                reserved={r[0] for r in c.execute('SELECT person_id FROM market_draft_rights WHERE season=? AND consumed=0',(day.season if day else 1,))}
+                reserved={r[0] for r in c.execute('SELECT person_id FROM market_draft_rights WHERE season=? AND consumed=0',(day.recruitment_season if day else 1,))}
             self.table_people(self.fa_table,[p for p in self.people if p['age']>=17 and p['id'] not in reserved and (p['agency_id'] is None or p['id'] in recent)])
             renewable=self.service.market.renewal_people(agency) if agency else ()
             self.table_people(self.renew_table,[p for p in renewable if p['career_status'] in ('first_team','second_team','pro_pending') or p.get('renewal_return')])
-            target_season=day.season+1 if day else 1
+            target_season=(day.season if day.two_week_preparation and day.is_preparation else day.season+1) if day else 1
             confirmed=[p for p in own if p['contract_id'] and p['end_season'] is not None and p['end_season']>=target_season and (p.get('start_season') is None or p['start_season']<=target_season)]
-            self.confirmed_heading.setText(f'다음 시즌 합류 확정 · 시즌 {target_season} · {len(confirmed)}명')
+            self.confirmed_heading.setText(f'{"개막" if day and day.two_week_preparation and day.is_preparation else "다음 시즌"} 합류 확정 · 시즌 {target_season} · {len(confirmed)}명')
             fill_table(self.confirmed_table,('이름','구분','연봉(만원)','계약 기간','상태'),
                 [(p['name'],ROLES.get(p['career_status'],p['career_status']),manwon(p['annual']),f'시즌 {p["start_season"]} ~ {p["end_season"]}' if p.get('start_season') is not None else f'시즌 {p["end_season"]}까지','계약 확정') for p in confirmed],
                 people=[p['id'] for p in confirmed],profile_columns=(0,))
@@ -248,9 +334,12 @@ class MarketPage(QWidget):
             juniors={p.id for p in self.service.recruitment.candidates()}
             application=self.service.recruitment.state(agency) if agency else None
             self.trainee_status.setText((f"{application['round_number']}차 연습생 신청 {application['count']}/2 · "+('추첨 완료' if application['closed'] else '접수 마감 · 추첨 대기' if application['submitted'] else '하루 진행 시 신청 마감')+'\n신청 중: '+(' / '.join(p['name'] for p in application['targets']) or '없음')) if application else '플레이어 기획사를 선택해 주세요.')
+            if application:self.trainee_status.setText(self.trainee_status.text()+'\n'+application['roster']['text'])
             can_apply=bool(agency and application and application['can_apply'] and self.service.draft.state().status=='completed')
             for button in (self.recruit_button,self.remove_application_button,self.clear_application_button):
-                button.setEnabled(can_apply);button.setToolTip('하루 진행 전에는 신청을 변경할 수 있습니다.' if can_apply else '비시즌 목요일, 창단 수·금요일 또는 정규 월요일의 마감 전에 신청할 수 있습니다.')
+                button.setEnabled(can_apply);button.setToolTip('하루 진행 전에는 신청을 변경할 수 있습니다.' if can_apply else '모집 1주차 목요일, 창단 수·금요일 또는 일반 월요일의 마감 전에 신청할 수 있습니다.')
+            if application and application['roster']['active'] and application['roster']['remaining']==0:
+                self.recruit_button.setToolTip('17세 이상 연습생 정원이 찼습니다. 16세 이하는 인원 제한 없이 신청할 수 있습니다. 회차별 신청 제한과 비용 조건은 유지됩니다.')
             if day and day.is_founding:
                 from ..founding import stage_hint
                 setup=self.service.founding.state()
@@ -266,14 +355,16 @@ class MarketPage(QWidget):
                 if a.id!=agency:self.other.addItem(a.name,a.id)
             self.other.setCurrentIndex(max(0,self.other.findData(selected)))
             self.sessions=self.service.market.negotiations(agency) if agency else ()
-            data=[]
-            for n in self.sessions:
-                offers=n['offers'];last=offers[-1] if offers else None
-                data.append((n['id'],self.by_id.get(n['person_id'],{}).get('name',n['person_id']),n['purpose'],STATE.get(n['status'],n['status']),len(offers),'자동 확정' if n['purpose']=='founding' else 3-len(offers),manwon(last['annual']) if last else '미제안','수락' if last and last['accepted'] else '거절' if last else '대기'))
-            fill_table(self.negotiation_table,('협상 ID','이름','종류','상태','시도','잔여','직전 연봉(만원)','결과'),data,people=[n['person_id'] for n in self.sessions],profile_columns=(1,))
-            if self.negotiation_id:
-                for row in range(self.negotiation_table.rowCount()):
-                    if self.negotiation_table.item(row,0).text()==self.negotiation_id:self.negotiation_table.setCurrentCell(row,0)
+            self.negotiation_people=dict(self.by_id)
+            missing=tuple({n['person_id'] for n in self.sessions}-self.negotiation_people.keys())
+            if missing:
+                with closing(self.service.database.connect()) as c:
+                    for p in c.execute('SELECT p.id,p.name,p.photo_path,i.age FROM people p LEFT JOIN idols i ON i.person_id=p.id WHERE p.id IN ('+','.join('?' for _ in missing)+')',missing):
+                        self.negotiation_people[p['id']]=dict(p,market=0,exact=False)
+            if not getattr(self,'_negotiation_filter_initialized',False):
+                if not any(n['status']=='open' for n in self.sessions):self.negotiation_filter.setCurrentIndex(self.negotiation_filter.findData('all'))
+                self._negotiation_filter_initialized=True
+            self.render_negotiations()
             self.trades=[t for t in self.service.market.trades() if agency in (t['agency_a'],t['agency_b'])]
             trade_rows=[]
             for t in self.trades:
@@ -293,7 +384,7 @@ class MarketPage(QWidget):
                         item=self.trade_table.item(row,column);item.setIcon(QIcon(self.photos.placeholder))
                         item.setData(PROFILE_ROLE,person['id'])
             self.trade_table.setSortingEnabled(True)
-            history=self.service.market.history()
+            history=[dict(h,kind='중간 이적시장 계약') if h['kind']=='midseason_transfer' else h for h in self.service.market.history()]
             fill_table(self.history_table,('날짜','선수','유형','이전 팀','새 팀','당시 연봉(만원)','현금(만원)','위약금(만원)','관련 거래'),[(str(self.service.database.date_at(h['absolute_day'])),self.by_id.get(h['person_id'],{}).get('name',h['person_id']),h['kind'],self.names.get(h['from_agency'],'—'),self.names.get(h['to_agency'],'—'),manwon(h['annual'] or 0),manwon(h['cash']),manwon(h['penalty']),h['related_id'] or '—') for h in history],people=[h['person_id'] for h in history],profile_columns=(1,))
         finally:self._loading=False
         self.trade_people();self.select_negotiation();self.preview();self.update_actions()
@@ -307,8 +398,12 @@ class MarketPage(QWidget):
             ('debut',(self.debut_button,)),(self.purpose.currentData(),(self.start_button,))):
             reason=self.service.market.action_reason(agency,purpose)
             for button in buttons:button.setEnabled(not reason);button.setToolTip(reason)
+        people=self.checked_trainee_ids()
         reason=self.service.market.action_reason(agency,'debut')
-        self.terminate_trainee_button.setEnabled(bool(not reason and self.checked_trainee_ids()))
+        if people:
+            try:self.service.market.trainee_termination_quote(agency,people);reason=''
+            except ValueError as error:reason=str(error)
+        self.terminate_trainee_button.setEnabled(bool(people and not reason))
         self.terminate_trainee_button.setToolTip(reason or '미데뷔 소속 연습생을 체크해 주세요. 1명당 위약금 1,000만원 · 확인 후 즉시 지급')
         count=len(self.checked_renew_ids());self.renew_count.setText(f'선택 {count}명')
         decline_reason=self.service.market.action_reason(agency,'priority_decline')
@@ -318,10 +413,12 @@ class MarketPage(QWidget):
         n=next((n for n in getattr(self,'sessions',()) if n['id']==getattr(self,'negotiation_id',None)),None)
         reason=self.service.market.action_reason(agency,n['purpose']) if n else '진행할 협상을 선택해 주세요.'
         for button in (self.offer_button,self.abandon_button):button.setEnabled(bool(n and n['status']=='open' and not reason));button.setToolTip(reason)
+        for field in (self.offer_amount,self.offer_duration):field.setEnabled(bool(n and n['status']=='open' and not reason))
         if n and n['purpose']=='founding':
             self.abandon_button.setEnabled(False);self.abandon_button.setToolTip('적정 연봉으로 100% 계약됩니다. 계약기간을 선택해 확정해 주세요.')
         if self.purpose.currentData()=='draft':
             self.start_button.setEnabled(False);self.start_button.setToolTip('새 협상을 만들지 않고 목록의 기존 지명 계약을 선택해 제안합니다.')
+        if self.person.currentData() is None:self.start_button.setEnabled(False)
         row=self.trade_table.currentRow()
         t=next((t for t in getattr(self,'trades',()) if row>=0 and t['id']==self.trade_table.item(row,0).text()),None)
         if t and t.get('ai_window'):
@@ -333,6 +430,12 @@ class MarketPage(QWidget):
     def preview(self,*_):
         if self._loading:return
         n=next((n for n in getattr(self,'sessions',()) if n['id']==getattr(self,'negotiation_id',None)),None)
+        self.update_negotiation_card()
+        if n and n['status']!='open':
+            last=n['offers'][-1] if n['offers'] else None
+            self.chance.setText(('계약 수락 · ' if n['status']=='accepted' else STATE.get(n['status'],'종료')+' · ')+(f'{manwon(last["annual"])}만원 · {last["duration"]}시즌' if last else '저장된 제안 없음'))
+            return
+        if not n:self.chance.setText('목록에서 협상을 선택해 주세요.');return
         if n and n['purpose']=='founding' and n.get('fixed_annual'):
             self.chance.setText(f'적정 연봉 {n["fixed_annual"]//10000:,}만원 고정 · 자동 계약 100%');return
         if n and n['purpose']=='draft' and n.get('fixed_annual'):
@@ -344,17 +447,21 @@ class MarketPage(QWidget):
             self.offer_amount.setReadOnly(True);self.offer_amount.blockSignals(False)
             self.offer_button.setText('데뷔 계약 확정')
             self.chance.setText(f'{self.offer_duration.value()}시즌 · 연봉 {amount:,}만원 고정 · 자동 계약 100%');return
-        p=getattr(self,'by_id',{}).get(self.person.currentData())
+        p=getattr(self,'negotiation_people',{}).get(n['person_id'])
+        last=n['offers'][-1] if n['offers'] else None
+        minimum=('다음 최소 '+manwon((draft_raised_offer if n['purpose']=='draft' else raised_offer)(last['annual']))+'만원\n') if last and not last['accepted'] else ''
         if p and p['exact'] and p['market']:
             basis=n['draft_salary'] if n and n['purpose']=='draft' else 30000000 if self.purpose.currentData()=='debut' else p['market']
-            ratio=self.offer_amount.value()*10000/basis;self.chance.setText(f'기준 대비 {ratio:.1%} · 수락 {acceptance(self.offer_amount.value()*10000,basis):.1%}')
-        else:self.chance.setText('신규 후보 실제 기준·수락 확률 비공개')
+            ratio=self.offer_amount.value()*10000/basis;self.chance.setText(minimum+f'기준 대비 {ratio:.1%} · 수락 {acceptance(self.offer_amount.value()*10000,basis):.1%}')
+        else:self.chance.setText(minimum+'신규 후보 실제 기준·수락 확률 비공개')
     def select_negotiation(self):
         if self._loading:return
         row=self.negotiation_table.currentRow()
         n=next((n for n in getattr(self,'sessions',()) if row>=0 and n['id']==self.negotiation_table.item(row,0).text()),None)
         self.offer_button.setEnabled(bool(n and n['status']=='open' and not self.service.market.action_reason(self.agency(),n['purpose'])))
-        if not n:return
+        if not n:
+            self.negotiation_id=None;self.abandon_button.setEnabled(False)
+            self.offer_amount.setEnabled(False);self.offer_duration.setEnabled(False);self.preview();return
         self.negotiation_id=n['id'];self.person.setCurrentIndex(self.person.findData(n['person_id']))
         self.purpose.setCurrentIndex(self.purpose.findData(n['purpose']))
         prior=n['offers'][-1] if n['offers'] else None
@@ -362,11 +469,11 @@ class MarketPage(QWidget):
         if n['purpose']=='draft' and not fixed:self.offer_amount.setRange(max(30000000,draft_raised_offer(prior['annual']) if prior else 30000000)//10000,1000000)
         self.offer_amount.setReadOnly(bool(fixed));self.offer_button.setText('연습생 계약 확정' if fixed and n['purpose']=='draft' else '적정 연봉 자동 계약 확정' if fixed else '계약 제안 확정')
         self.abandon_button.setEnabled(bool(n['purpose']!='founding' and n['status']=='open' and not self.service.market.action_reason(self.agency(),n['purpose'])))
-        annual=fixed or (30000000 if n['purpose']=='debut' else (draft_raised_offer(prior['annual']) if n['purpose']=='draft' else raised_offer(prior['annual'])) if prior and n['status']=='open' else prior['annual'] if prior else self.by_id[n['person_id']]['market'] or 30000000)
+        annual=fixed or (30000000 if n['purpose']=='debut' else (draft_raised_offer(prior['annual']) if n['purpose']=='draft' else raised_offer(prior['annual'])) if prior and n['status']=='open' else prior['annual'] if prior else self.negotiation_people.get(n['person_id'],{}).get('market') or 30000000)
         if n['purpose']=='draft' and not fixed and not prior:annual=n['draft_salary']
         self.offer_amount.setValue(annual//10000)
         if prior:self.offer_duration.setValue(prior['duration'])
-        self.preview()
+        self.preview();self.update_actions()
 
     def trade_people(self,*_):
         if self._loading:return
@@ -394,17 +501,18 @@ class MarketPage(QWidget):
         if not self.isVisible():return
         from .thumbnails import update_item_photo
         self.trade_preview()
-        for table in (self.fa_table,self.renew_table,self.release_table,self.trainee_table,self.trade_table):
+        self.update_negotiation_card()
+        for table in (self.fa_table,self.renew_table,self.release_table,self.trainee_table,self.trade_table,self.negotiation_table):
             if not table.isVisible():continue
             blocked=table.blockSignals(True)
             try:
                 first=max(0,table.rowAt(0));last=table.rowAt(max(0,table.viewport().height()-1))
                 if last<0:last=table.rowCount()-1
                 for row in range(first,min(last+2,table.rowCount())):
-                    for col in ((5,6) if table is self.trade_table else (0,)):
+                    for col in ((5,6) if table is self.trade_table else (1,) if table is self.negotiation_table else (0,)):
                         if table.isColumnHidden(col):continue
                         item=table.item(row,col);role=PROFILE_ROLE if table is self.trade_table else Qt.ItemDataRole.UserRole
-                        person=getattr(self,'by_id',{}).get(item.data(role)) if item else None
+                        person=(getattr(self,'negotiation_people',{}) if table is self.negotiation_table else getattr(self,'by_id',{})).get(item.data(role)) if item else None
                         if person:update_item_photo(item,self.photos.get(person['photo_path']))
             finally:table.blockSignals(blocked)
 
@@ -478,9 +586,20 @@ class MarketPage(QWidget):
             row=self.negotiation_table.currentRow()
             if row<0:raise ValueError('협상을 먼저 선택해 주세요.')
             identity=self.negotiation_table.item(row,0).text();result=self.service.market.offer(identity,self.offer_amount.value()*10000,self.offer_duration.value(),request_id=uuid.uuid4().hex)
+            if result['accepted']:
+                blocked=self.negotiation_filter.blockSignals(True)
+                self.negotiation_filter.setCurrentIndex(self.negotiation_filter.findData('all'));self.negotiation_filter.blockSignals(blocked)
             return '계약 수락' if result['accepted'] else '거절 · 다음 제안은 5% 인상, 최대 3회입니다.'
         self.action(f'연봉 {self.offer_amount.value():,}만원 · {self.offer_duration.value()}시즌 계약 제안',run)
-    def abandon(self):self.action('협상 포기',lambda:self.service.market.abandon(self.negotiation_table.item(self.negotiation_table.currentRow(),0).text(),self.agency()))
+    def abandon(self):
+        def run():
+            row=self.negotiation_table.currentRow()
+            if row<0:raise ValueError('협상을 먼저 선택해 주세요.')
+            result=self.service.market.abandon(self.negotiation_table.item(row,0).text(),self.agency())
+            blocked=self.negotiation_filter.blockSignals(True)
+            self.negotiation_filter.setCurrentIndex(self.negotiation_filter.findData('all'));self.negotiation_filter.blockSignals(blocked)
+            return result
+        self.action('협상 포기',run)
     def select_renew(self):
         if self._loading:return
         try:p=self.selected(self.renew_table)
@@ -553,6 +672,7 @@ class MarketPage(QWidget):
             person=self.by_id.get(identity)
             if not person or person['agency_id']!=self.agency() or person['career_status']!='trainee':raise ValueError('우리 기획사에 정식 소속된 연습생을 선택해 주세요.')
             if person['age']<17:raise ValueError('프로 데뷔는 17세 이상 연습생만 가능합니다.')
+            if person.get('debut_wait_reason'):raise ValueError(person['debut_wait_reason'])
         except ValueError as error:
             QMessageBox.warning(self,'프로 데뷔 협상',str(error));return
         if person.get('inherited_debut'):

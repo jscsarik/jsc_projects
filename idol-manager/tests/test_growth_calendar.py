@@ -3,7 +3,7 @@ import json,unittest
 from contextlib import closing
 from unittest.mock import patch
 from tests import test_season32 as fixture
-from idol_manager.game_clock import regular_day
+from tests.test_season32 import regular_day
 from idol_manager.development_service import activity,capture_day,apply_monday
 
 class GrowthCalendarTests(unittest.TestCase):

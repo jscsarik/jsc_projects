@@ -37,9 +37,10 @@ class CalendarUITests(unittest.TestCase):
         image=QImage(80,100,QImage.Format.Format_RGB32); image.fill(QColor("#b0c9f0"))
         for number in range(200):
             image.save(str(folder/f"아이돌{number:03}.png"))
-        self.service=GameService(self.root); self.service.new_game()
+        self.service=GameService(self.root,creation_mode="photo"); self.service.new_game()
         complete_initial_setup(self.service.database)
         self.service.calendar.initialize()
+        with closing(self.service.database.connect()) as c,c:c.execute("UPDATE game_clock SET absolute_day=7")
         self.window=MainWindow(self.service); self.addCleanup(self.window.close)
         self.window.show()
         QTest.mouseClick(self.window.schedule_menu,Qt.MouseButton.LeftButton)
@@ -50,13 +51,13 @@ class CalendarUITests(unittest.TestCase):
             return list(connection.iterdump())
 
     def test_day_button_transitions_then_readable_unprocessed_match_guard(self):
-        self.assertEqual(self.window.game_date_label.text(),"시즌 1 · 정규 1주차 · 월요일")
+        self.assertEqual(self.window.game_date_label.text(),str(GameDate(7)))
         with patch.object(QMessageBox,"question",return_value=QMessageBox.StandardButton.Yes):
             __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
-        self.assertEqual(self.service.calendar.state().date,GameDate(1))
+        self.assertEqual(self.service.calendar.state().date,GameDate(8))
         self.assertIn("화요일",self.window.game_date_label.text())
         __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
-        self.assertEqual(self.service.calendar.state().date,GameDate(2))
+        self.assertEqual(self.service.calendar.state().date,GameDate(9))
         before=self.dump()
         with patch.object(QMessageBox,"warning") as warning:
             __import__("tests.game_fixtures",fromlist=["confirm_day"]).confirm_day(self.window)
@@ -100,21 +101,21 @@ class CalendarUITests(unittest.TestCase):
             dialog=QApplication.activeModalWidget()
             if not isinstance(dialog,DatePreviewDialog):
                 QTimer.singleShot(10,respond); return
-            dialog.days.setValue(217)
+            dialog.days.setValue(210)
             seen.append(dialog.result.text())
             dialog.accept()
         QTimer.singleShot(0,respond)
         QTest.mouseClick(self.page.preview_button,Qt.MouseButton.LeftButton)
-        self.assertEqual(seen,["시즌 2 · 정규 1주차 · 월요일"])
+        self.assertEqual(seen,[str(GameDate(217))])
         self.assertEqual(before,self.dump())
-        self.assertEqual(self.service.calendar.state().date,GameDate(0))
+        self.assertEqual(self.service.calendar.state().date,GameDate(7))
 
     def test_special_type_hidden_in_table_until_its_week_monday_then_stays_visible(self):
         self.page.week_combo.setCurrentIndex(self.page.week_combo.findData(4))
         special = [(i,e) for i,e in enumerate(self.page.model.rows) if e.match_type=='특별전']
         self.assertEqual(len(special),1)
         self.assertEqual(self.page.model.index(special[0][0],4).data(),'월요일 공개 예정')
-        for day in (21,28):
+        for day in (28,35):
             with closing(self.service.database.connect()) as connection,connection:
                 connection.execute('UPDATE game_clock SET absolute_day=?',(day,))
             self.page.reload()
@@ -139,7 +140,7 @@ app.ROOT=Path(sys.argv[1])
 original=app.MainWindow.show
 def show(window):
     original(window); window.show_schedule()
-    assert window.service.calendar.state().date.absolute_day==1
+    assert window.service.calendar.state().date.absolute_day==8
     assert '화요일' in window.game_date_label.text()
     window.schedule_page.all_button.click()
     assert window.schedule_page.model.rowCount()==591

@@ -188,8 +188,10 @@ def settle_aging(c,day,runtime,rules):
 
 def settle_birthday(c,day,runtime,rules):
     date=game_date(c,day)
-    if date.day_in_season not in (91,182):return
-    milestone=12 if date.day_in_season==91 else 24
+    milestones={0:0,date.maintenance_start:12} if date.two_week_preparation else {91:12,182:24}
+    if not date.two_week_preparation and date.calendar.two_week_preparation(date.season+1):milestones.pop(182,None)
+    if date.day_in_season not in milestones:return
+    milestone=milestones[date.day_in_season]
     if c.execute('SELECT 1 FROM age_milestones WHERE game_id=1 AND season=? AND regular_week=?',(date.season,milestone)).fetchone():return
     from .coach_schema import initialize_age_policy
     initialize_age_policy(c)
@@ -201,7 +203,7 @@ def settle_birthday(c,day,runtime,rules):
     c.execute('INSERT INTO age_milestones VALUES (1,?,?,?)',(date.season,milestone,day))
     for person,p in _players(c).items():
         model=Development(p['ca'],p['pa'],random.Random(seed_for(seed,person)))
-        _store(c,settlement,person,p,model,p['role'],[],dict(season=date.season,regular_week=milestone,age_policy='regular-halves-ended'),age_after=min(100,p['age']+1))
+        _store(c,settlement,person,p,model,p['role'],[],dict(season=date.season,regular_week=milestone,age_policy='preparation-and-midseason' if date.two_week_preparation else 'regular-halves-ended'),age_after=min(100,p['age']+1))
 
     if current_game_date(c).absolute_day==day:
         from .retirement_policy import retire_unaffiliated

@@ -18,6 +18,9 @@ def bind_calendar(connection,calendar):
     connection.create_function('season_of',1,lambda day:GameDate(day,calendar).season,deterministic=True)
     connection.create_function('season_day',1,lambda day:GameDate(day,calendar).day_in_season,deterministic=True)
     connection.create_function('season_start',1,calendar.start,deterministic=True)
+    connection.create_function('is_preparation',1,lambda day:int(GameDate(day,calendar).is_preparation),deterministic=True)
+    connection.create_function('is_maintenance',1,lambda day:int(GameDate(day,calendar).is_maintenance),deterministic=True)
+    connection.create_function('roster_management',1,lambda day:int(GameDate(day,calendar).management_open),deterministic=True)
 
 
 class Database:
@@ -83,8 +86,11 @@ class Database:
             # Remove the explicitly replaced game's draft before its candidate
             # rows, respecting pick/candidate references. Failure rolls it back.
             connection.execute("DELETE FROM draft_state")
-            connection.execute("DELETE FROM idols")
             connection.execute("DELETE FROM game")
+            connection.execute("DELETE FROM idols")
+            connection.execute('DELETE FROM midseason_actions')
+            connection.execute('UPDATE midseason_policy SET first_season=1 WHERE game_id=1')
+            connection.execute('UPDATE trainee_roster_policy SET first_season=1 WHERE game_id=1')
             connection.execute("UPDATE agencies SET funds_krw=?", (INITIAL_FUNDS_KRW,))
             for person in people:
                 attributes = generate_attributes(rng, settings, age_context="initial_draft")

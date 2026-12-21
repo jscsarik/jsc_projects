@@ -1,8 +1,8 @@
-name: IDOL Manager 0.38.1 photo release
+name: IDOL Manager 0.40.1 photo release
 on:
   push:
-    branches: [release/idol-manager-0.38.1-photos]
-    paths: [idol-manager/release_manifest_0_38_1.json]
+    branches: [release/idol-manager-0.40.1-photos]
+    paths: [idol-manager/release_manifest_0_40_1.json]
 permissions:
   contents: write
 jobs:
@@ -31,7 +31,7 @@ jobs:
           python -m venv .venv
           .venv/Scripts/python.exe -m pip install PyInstaller==6.22.3 PySide6==6.12.0
       - name: Verify source and original photos
-        run: .venv/Scripts/python.exe tools/verify_release_snapshot.py release_manifest_0_38_1.json
+        run: .venv/Scripts/python.exe tools/verify_release_snapshot.py release_manifest_0_40_1.json
       - name: Photo publishing and retirement regression checks
         run: >-
           .venv/Scripts/python.exe -m unittest
@@ -39,26 +39,29 @@ jobs:
           tests.test_development.DevelopmentRuleTests
           tests.test_development.DevelopmentServiceTests.test_retirement_freezes_abilities_even_for_delayed_active_role_settlement
           tests.test_development.DevelopmentServiceTests.test_retired_abilities_stay_fixed_across_growth_aging_birthday_and_reload -v
+      - name: Mandatory trainee resolution and save preview regressions
+        run: .venv/Scripts/python.exe tools/release_regression_check.py --timeout 240 --workers 1 --modules tests.test_trainee_roster tests.test_save_slots
       - name: Build Windows photo EXE and clean package
-        run: ./tools/build_start_menu.ps1 -ReleaseName release_github_0_38_1_photos
+        run: ./tools/build_start_menu.ps1 -ReleaseName release_github_0_40_1_photos
       - name: Verify frozen photo gameplay and restart
         run: |
-          .venv/Scripts/python.exe tools/verify_photo_release.py --exe dist/release_github_0_38_1_photos/IDOL_Manager/IDOL_Manager.exe --profile reports/release_20261219/ci_photo_qa
+          .venv/Scripts/python.exe tools/verify_photo_release.py --exe dist/release_github_0_40_1_photos/IDOL_Manager/IDOL_Manager.exe --profile reports/release_20261219/ci_photo_qa
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          .venv/Scripts/python.exe tools/verify_photo_release.py --exe dist/release_github_0_38_1_photos/IDOL_Manager/IDOL_Manager.exe --profile reports/release_20261219/ci_photo_qa --resume
+          .venv/Scripts/python.exe tools/verify_photo_release.py --exe dist/release_github_0_40_1_photos/IDOL_Manager/IDOL_Manager.exe --profile reports/release_20261219/ci_photo_qa --resume
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Publish versioned photo prerelease
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create idol-manager-v0.38.1 dist/IDOL_Manager-0.38.1-Photos-Windows-x64.zip dist/IDOL_Manager-0.38.1-Photos-Windows-x64.zip.sha256 --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'IDOL Manager 0.38.1 · 사진 버전' --notes-file packaging/release_notes_0381.txt --prerelease
+          gh release create idol-manager-v0.40.1 dist/IDOL_Manager-0.40.1-Photos-Windows-x64.zip dist/IDOL_Manager-0.40.1-Photos-Windows-x64.zip.sha256 --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title 'IDOL Manager 0.40.1 · 사진 버전' --notes-file packaging/release_notes_0401.txt --prerelease
       - name: Preserve CI validation evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: idol-manager-0381-photo-validation
+          name: idol-manager-0401-photo-validation
           path: |
             idol-manager/reports/release_20261219/ci_photo_qa/validation.json
             idol-manager/reports/release_20261219/ci_photo_qa/resume-validation.json
             idol-manager/reports/release_20261219/ci_photo_qa/logs/*.png
           retention-days: 14
+

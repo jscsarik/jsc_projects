@@ -16,14 +16,14 @@ class SeasonEndRegistrationTests(unittest.TestCase):
             second=c.execute("SELECT person_id FROM player_conditions WHERE squad='second_team' LIMIT 1").fetchone()[0]
             c.execute('UPDATE player_conditions SET injured=1,injury_day=200,recovery_day=220,return_not_before=224 WHERE person_id=?',(second,))
         return first,second
-    def test_offseason_entry_zero_counters_without_changing_injury_or_protected_data(self):
+    def test_offseason_entry_recovers_injury_preserving_history_and_protected_data(self):
         first,second=self.seed();self.day(203)
         with closing(self.db.connect()) as c,c:
             protected={t:list(c.execute('SELECT * FROM '+t)) for t in ('idols','abilities','roster_memberships','squad_leaders','finance_contracts','agencies','draft_picks','scheduled_matches')}
             injury=tuple(c.execute('SELECT injured,injury_day,recovery_day,return_not_before FROM player_conditions WHERE person_id=?',(second,)).fetchone())
             enter_day(c,203)
             self.assertEqual(c.execute('SELECT COUNT(*) FROM player_conditions WHERE registration_weeks!=0 OR complete_rest_weeks!=0').fetchone()[0],0)
-            self.assertEqual(injury,tuple(c.execute('SELECT injured,injury_day,recovery_day,return_not_before FROM player_conditions WHERE person_id=?',(second,)).fetchone()))
+            self.assertEqual((0,injury[1],203,None),tuple(c.execute('SELECT injured,injury_day,recovery_day,return_not_before FROM player_conditions WHERE person_id=?',(second,)).fetchone()))
             for t,rows in protected.items():self.assertEqual(rows,list(c.execute('SELECT * FROM '+t)))
             self.assertEqual(public_condition(c,first,203).registration_weeks,0)
     def test_repeat_and_reopen_do_not_reset_again(self):

@@ -63,7 +63,7 @@ class AllEightStorageTests(unittest.TestCase):
         result=self.service.play(self.identity)
         self.assertEqual(self.rows('SELECT engine_version FROM match_runs')[0]['engine_version'],ENGINE_VERSION)
         with closing(self.db.connect()) as c:
-            before=list(c.iterdump());facts=activity(c,0,6)
+            before=list(c.iterdump());day=c.execute('SELECT absolute_day FROM game_clock').fetchone()[0];facts=activity(c,day-day%7,day-day%7+6)
             for p in result.players:
                 own=[e for e in result.events if e.person_id==p['person_id'] and e.phase in ('main','support')]
                 self.assertEqual(len(own),60)

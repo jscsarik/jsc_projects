@@ -37,7 +37,7 @@ class FinalsTests(unittest.TestCase):
     def setup_rank(self,tied=0,*,player_third=False):
         from idol_manager.league import standings
         with closing(self.db.connect()) as c,c:
-            c.execute('DELETE FROM season_finals');c.execute('UPDATE game_clock SET absolute_day=168')
+            c.execute('DELETE FROM season_finals');c.execute('UPDATE game_clock SET absolute_day=182')
             c.execute('UPDATE player_conditions SET injured=0')
             original=list(standings(c,1))
             if player_third:
@@ -52,15 +52,15 @@ class FinalsTests(unittest.TestCase):
     def play_current(self):
         return [self.finals.play(r['id']) for r in self.finals.rows() if r['status']!='completed']
 
-    def test_217_days_phases_and_legacy_semantic_conversion(self):
-        self.assertEqual(DAYS_PER_SEASON,217)
-        for d,text in ((167,'정규 24'),(168,'포스트시즌 1'),(188,'포스트시즌 3'),(189,'비시즌 1'),(216,'비시즌 4'),(217,'시즌 2')):self.assertIn(text,str(GameDate(d)))
+    def test_210_days_phases_and_legacy_semantic_conversion(self):
+        self.assertEqual(DAYS_PER_SEASON,210)
+        for d,text in ((181,'정규 24'),(182,'포스트시즌 1'),(202,'포스트시즌 3'),(203,'비시즌 1'),(209,'비시즌 1'),(210,'시즌 2')):self.assertIn(text,str(GameDate(d)))
         self.assertEqual(convert_day(168),189);self.assertEqual(convert_day(196),217);self.assertEqual(convert_day(277),298)
 
     def test_two_team_tie_zero_fatigue_no_regular_or_condition_changes(self):
         self.setup_rank(2)
         with closing(self.db.connect()) as c,c:
-            c.execute('UPDATE player_conditions SET last_appearance_day=167,consecutive_days=10')
+            c.execute('UPDATE player_conditions SET last_appearance_day=181,consecutive_days=10')
             c.execute('UPDATE idols SET health=90')
         protected={t:self.table(t) for t in ('match_results','match_events','match_player_stats','player_conditions','appearance_days')}
         row=self.finals.rows()[0];result=self.finals.play(row['id'])
@@ -90,7 +90,7 @@ class FinalsTests(unittest.TestCase):
         order=self.setup_rank();state=self.finals.season_state()
         self.assertEqual(json.loads(state['final_order_json']),order)
         rows=self.finals.rows(today_only=False)
-        self.assertEqual([r['absolute_day'] for r in rows],[170,171]);self.assertEqual(json.loads(rows[0]['agencies_json']),order[2:4])
+        self.assertEqual([r['absolute_day'] for r in rows],[184,185]);self.assertEqual(json.loads(rows[0]['agencies_json']),order[2:4])
         self.assertEqual(len(self.rows("SELECT * FROM season_honors WHERE kind='qualification'")),4)
 
     def desired_winner(self,identity,winner):
@@ -102,18 +102,18 @@ class FinalsTests(unittest.TestCase):
         with patch('idol_manager.finals_service.calculate_match',side_effect=calculate):return self.finals.play(identity)
 
     def split_series(self):
-        order=self.setup_rank(player_third=True);self.day(170);row=self.finals.rows()[0];self.desired_winner(row['id'],order[2])
-        self.day(171);row=self.finals.rows()[0];self.desired_winner(row['id'],order[3]);self.day(172)
+        order=self.setup_rank(player_third=True);self.day(184);row=self.finals.rows()[0];self.desired_winner(row['id'],order[2])
+        self.day(185);row=self.finals.rows()[0];self.desired_winner(row['id'],order[3]);self.day(186)
         return order,self.finals.rows()[0]
 
     def test_two_zero_no_friday_and_next_round_link(self):
         order=self.setup_rank()
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET health=90')
-        self.day(170);self.desired_winner(self.finals.rows()[0]['id'],order[2])
-        self.day(171);self.desired_winner(self.finals.rows()[0]['id'],order[2])
+        self.day(184);self.desired_winner(self.finals.rows()[0]['id'],order[2])
+        self.day(185);self.desired_winner(self.finals.rows()[0]['id'],order[2])
         self.assertEqual(self.rows("SELECT COUNT(*) FROM final_contests WHERE round_number=1 AND game_number=3"),[(0,)])
         self.assertEqual(self.rows('SELECT agency_a,agency_b FROM final_series WHERE round_number=2'),[(order[1],order[2])])
-        for day in (177,178,184,185):
+        for day in (191,192,198,199):
             self.day(day);self.desired_winner(self.finals.rows()[0]['id'],order[2])
         self.assertEqual(self.rows("SELECT agency_id FROM season_honors WHERE kind='regular_first'"),[(order[0],)])
         self.assertEqual(self.rows("SELECT agency_id FROM season_honors WHERE kind='champion'"),[(order[2],)])
@@ -133,14 +133,14 @@ class FinalsTests(unittest.TestCase):
 
     def test_ordinary_tuesday_wednesday_thursday_blocked(self):
         self.setup_rank();squads=SquadService(self.db)
-        for day in (169,170,171):
+        for day in (183,184,185):
             self.day(day);s=squads.snapshot()
             with self.assertRaises(SquadError):squads.set_leader('first_team',next(p.id for p in s.members if p.squad=='first_team'),expected_revision=s.revision)
 
     def test_friday_third_day_fatigue_and_ai_no_pa(self):
         order,row=self.split_series();original=self.db.connect
         with closing(original()) as c,c:
-            c.execute('UPDATE player_conditions SET last_appearance_day=171,consecutive_days=2,injured=0')
+            c.execute('UPDATE player_conditions SET last_appearance_day=185,consecutive_days=2,injured=0')
         reads=[]
         def connect():
             c=original()
@@ -155,12 +155,12 @@ class FinalsTests(unittest.TestCase):
 
     def test_unprocessed_tie_or_post_blocks_date(self):
         self.setup_rank(2)
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=168)
-        self.play_current();self.day(170)
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=170)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=182)
+        self.play_current();self.day(184)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=184)
 
     def test_concurrent_completion_once_and_result_transaction_rollback(self):
-        self.setup_rank();self.day(170);row=self.finals.rows()[0]
+        self.setup_rank();self.day(184);row=self.finals.rows()[0]
         with patch.object(FinalsService,'_advance_series',side_effect=RuntimeError('save failure')):
             before=self.table('appearance_days')
             with self.assertRaises(RuntimeError):self.finals.play(row['id'])
@@ -177,7 +177,7 @@ class FinalsTests(unittest.TestCase):
         for agency,balance in self.rows('SELECT id,funds_krw FROM agencies'):
             total=self.rows('SELECT COALESCE(SUM(cash_delta),0) FROM finance_ledger WHERE agency_id=?',(agency,))[0][0]
             self.assertEqual(balance,opening[agency]+total-prior_journal.get(agency,0))
-        self.assertEqual(report['date'],'시즌 2 · 정규 1주차 · 월요일')
+        self.assertEqual(report['date'],str(GameDate(217)))
         champion=self.rows("SELECT agency_id FROM season_honors WHERE kind='champion'")
         self.assertEqual(len(champion),1)
         for r in self.rows("SELECT id FROM final_contests WHERE status='completed'"):self.finals.play(r[0])
@@ -216,7 +216,7 @@ class FinalsTests(unittest.TestCase):
         self.assertEqual(set(result['summary']['lottery_order']),set(order[:3]))
         order=self.setup_rank()
         with closing(self.db.connect()) as c,c:c.execute('UPDATE player_conditions SET injured=1')
-        for day in (170,171):
+        for day in (184,185):
             self.day(day);row=self.finals.rows()[0];r=self.finals.play(row['id'])
             self.assertEqual(r['summary']['order'][0],order[2]);self.assertEqual(r['summary']['forfeit_policy'],'higher_frozen_regular_seed')
             self.assertEqual(r,self.finals.play(row['id']))
@@ -232,13 +232,13 @@ class FinalsTests(unittest.TestCase):
             self.assertEqual(self.rows('SELECT injured FROM player_conditions WHERE person_id=?',(p['person_id'],)),[(1,)])
 
     def test_empty_player_selection_is_not_a_forfeit(self):
-        order=self.setup_rank(player_third=True);self.day(170)
+        order=self.setup_rank(player_third=True);self.day(184)
         with self.assertRaises(MatchError):self.finals.play(self.finals.rows()[0]['id'],lineups={'ador':()})
         self.assertEqual(self.rows("SELECT COUNT(*) FROM final_contests WHERE status='completed'"),[(0,)])
 
     def test_process_exit_after_prepare_resumes_same_seed_events(self):
         from idol_manager.config import ROOT
-        self.setup_rank();self.day(170);identity=self.finals.rows()[0]['id']
+        self.setup_rank();self.day(184);identity=self.finals.rows()[0]['id']
         source='''import sys,os
 from pathlib import Path
 from unittest.mock import patch

@@ -27,5 +27,5 @@ class NavigationTests(unittest.TestCase):
         w.annual_draft_link.click();self.assertIs(w.pages.currentWidget(),w.annual_page)
         w.resize(900,1300);w.portrait_layout.refresh();w.portrait_layout.sync_navigation()
         self.assertIn('드래프트',w.portrait_layout.nav.currentText())
-        self.service.new_game();w.draft_menu.click();self.assertIs(w.pages.currentWidget(),w.draft_page)
+        self.service.new_game(mode="photo");w.draft_menu.click();self.assertIs(w.pages.currentWidget(),w.draft_page)
         self.assertFalse(w.annual_draft_link.isVisible())

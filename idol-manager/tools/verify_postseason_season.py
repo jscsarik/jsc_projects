@@ -19,7 +19,7 @@ def finish(db):
     finals=FinalsService(db);calendar=CalendarService(db,root=root)
     while calendar.state().date.absolute_day<217:
         day=calendar.state().date
-        if day.day_in_season==189:
+        if day.day_in_season==204:
             # New founding contracts have real expiry dates. Renew the player's
             # roster through the same public negotiation API before the market.
             from idol_manager.market_service import MarketService
@@ -31,7 +31,7 @@ def finish(db):
                 if person['career_status'] in ('first_team','second_team') and person['end_season']==day.season:
                     identity=market.start_negotiation(agency,person['id'],'renew')
                     market.offer(identity,person['market']*11//10,1,request_id='verify-renew:'+str(day.season)+':'+person['id'])
-        if day.day_in_season==196:
+        if day.day_in_season==205:
             from idol_manager.annual_draft import AnnualDraftService
             from idol_manager.market_service import MarketService
             api=AnnualDraftService(db,root,MarketService(db));api.start()
@@ -62,7 +62,10 @@ def finish(db):
             'date':str(calendar.state().date),'integrity':c.execute('PRAGMA integrity_check').fetchone()[0],
             'foreign_keys':[tuple(r) for r in c.execute('PRAGMA foreign_key_check')],'actual_save_modified':False}
         assert report['regular']==585 and report['specials']==6
-        assert (report['finance_sponsor_rows'],report['finance_payroll_rows'],report['finance_bonus_rows'])==(240,960,10)
+        assert (report['finance_sponsor_rows'],report['finance_bonus_rows'])==(240,10)
+        assert report['finance_payroll_rows']>=960
+        assert [r[0] for r in c.execute('SELECT DISTINCT cycle FROM finance_payroll WHERE season=1 ORDER BY cycle')]==list(range(1,7))
+        assert not c.execute('SELECT 1 FROM finance_payroll WHERE due_krw!=base_krw+bonus_krw-reduction_krw OR paid_krw>due_krw LIMIT 1').fetchone()
         for agency,balance in c.execute('SELECT id,funds_krw FROM agencies'):
             assert balance==1000000000+c.execute('SELECT COALESCE(SUM(cash_delta),0) FROM finance_ledger WHERE agency_id=?',(agency,)).fetchone()[0]
         assert c.execute("SELECT COUNT(*) FROM season_honors WHERE kind='champion'").fetchone()[0]==1

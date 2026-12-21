@@ -40,14 +40,14 @@ class IntegratedConditionTests(unittest.TestCase):
         self.assertEqual(self.profiles.get(self.person)['condition']['multiplier'],40)
 
     def test_weekly_fatigue_and_injury_restriction_is_read_only_and_offseason_excluded(self):
-        self.state(day=5,streak=3)
+        self.state(day=12,streak=3)
         with closing(self.db.connect()) as c,c:
             c.execute('''INSERT INTO condition_events(event_key,person_id,absolute_day,kind,occurred,details_json)
-                VALUES ('profile-injury',?,5,'first_rest',1,'{}')''',(self.person,))
+                VALUES ('profile-injury',?,12,'first_rest',1,'{}')''',(self.person,))
         before=self.dump();p=self.profiles.get(self.person);facts=p['condition']['weekly_growth']
         self.assertTrue(facts['three_consecutive_days']);self.assertTrue(facts['injury_occurred']);self.assertTrue(facts['rise_restricted'])
         self.assertEqual(p['condition']['injuries'][0]['squad'],'first_team');self.assertEqual(before,self.dump())
-        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=190')
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=204')
         self.assertFalse(self.profiles.get(self.person)['condition']['weekly_growth']['active'])
 
     def second(self,weeks):

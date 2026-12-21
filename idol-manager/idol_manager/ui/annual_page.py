@@ -57,11 +57,13 @@ class AnnualDraftPage(QWidget):
         if self._loading:return
         self._loading=True
         try:
+            current=self.service.calendar.state().date
             selected=self.season.currentData();years=self.service.calendar.seasons();self.season.blockSignals(True);self.season.clear()
-            for season in sorted(years,reverse=True):self.season.addItem(f'시즌 {season+1} 지명 · {season}년 비시즌',season)
+            if current and current.two_week_preparation:years=[s-1 for s in years if s>1]
+            for season in sorted(years or [1],reverse=True):self.season.addItem(f'시즌 {season+1} 지명 · 준비 1주차' if current and current.calendar.two_week_preparation(season+1) else f'시즌 {season+1} 지명 · {season}년 비시즌',season)
             self.season.setCurrentIndex(max(0,self.season.findData(selected)));self.season.blockSignals(False)
             self.data=self.api.state(self.season.currentData());d=self.data;t=d['turn'];current=self.service.calendar.state().date
-            active=bool(current and current.season==d['season'] and current.draft_open)
+            active=bool(current and current.recruitment_season==d['season'] and current.draft_open)
             event=d['event'];session=d['session'];self.title.setText(f'시즌 {d["target_season"]} 통합 드래프트')
             next_turn=next((r for r in d['turns'] if t and r['pick_number']==t['pick_number']+1),None)
             if t:
@@ -73,7 +75,7 @@ class AnnualDraftPage(QWidget):
                 from ..offseason_policy import description
                 from contextlib import closing
                 with closing(self.service.database.connect()) as c:self.notice.setText(self.notice.text()+'\n'+description(c,current))
-            self.rescan_button.setEnabled(bool(current and current.season==d['season'] and current.intake_open))
+            self.rescan_button.setEnabled(bool(current and current.recruitment_season==d['season'] and current.intake_open))
             own=bool(t and t['agency_id']==d['player'] and active)
             self._can_pick=own and t['status']=='scheduled'
             self.pick_button.setEnabled(own and t['status']=='scheduled');self.registration.setEnabled(own and t['status']=='scheduled');self.offer_button.setEnabled(own and t['status']=='negotiating')

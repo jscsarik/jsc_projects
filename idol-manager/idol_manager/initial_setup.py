@@ -90,6 +90,19 @@ KNOWN_TABLES = frozenset(('ai_trade_checks','ai_trade_windows','ai_trade_message
     'market_runtime','market_terms','market_careers','market_days','market_negotiations','market_offers','market_auctions','market_bids','market_trades','market_trade_versions','market_history','market_release_plans','market_installments','market_draft_rights','market_draft_outcomes'))
 KNOWN_TABLES = KNOWN_TABLES | frozenset(('fictional_identities','virtual_world','person_appearances','person_stage_names','person_appearance_revisions'))
 KNOWN_TABLES = KNOWN_TABLES | frozenset(('offseason_policy',))
+# Explicit DB42 metadata. Unknown tables still fail closed below.
+KNOWN_TABLES |= frozenset(('age_milestones','age_policy','calendar31_archive','championship_ring_awards','championship_rings',
+    'coach_reports','coach_runtime','coach_seen','franchise_seasons','franchise_stints','maintenance_condition_resets',
+    'midseason_actions','midseason_applications','midseason_auctions','midseason_formations','midseason_passes','midseason_players',
+    'midseason_policy','midseason_protection','midseason_windows','paid_draft_contracts','postseason_policy','preparation_calendar',
+    'recruitment_identity','recruitment_philosophies','recruitment_specialties','season32_adoption','season_break_condition_resets',
+    'season_calendar','trade_decisions','trade_rng','trainee_camps','trainee_roster_policy','training_choices','training_sheets'))
+EXTRA_PROGRESS_TABLES=('age_milestones','championship_ring_awards','championship_rings','franchise_seasons',
+    'maintenance_condition_resets','season_break_condition_resets','midseason_actions','midseason_applications',
+    'midseason_auctions','midseason_formations','midseason_passes','midseason_players','midseason_protection','midseason_windows',
+    'paid_draft_contracts','trade_decisions','trainee_camps','training_choices','training_sheets',
+    'person_stage_names','person_appearance_revisions')
+
 RESULT_TABLES = ('match_runs','match_results','match_team_stats','match_player_stats','match_ability_stats','match_events',
                  'special_sessions','special_rounds','special_team_results','special_player_stats','special_ability_stats','special_judgments','special_points',
                  'development_settlements','development_results','development_trials')
@@ -121,12 +134,16 @@ class InitialDateRecovery:
         from .migrations import SCHEMA_VERSION
         if connection.execute('PRAGMA user_version').fetchone()[0] != SCHEMA_VERSION or tables != KNOWN_TABLES:
             return reject('지원하지 않는 저장 구조·추가 진행 기록이 있어 안전한 초기 날짜 복구를 판단할 수 없습니다.')
+        if any(connection.execute(f'SELECT 1 FROM {table} LIMIT 1').fetchone() for table in EXTRA_PROGRESS_TABLES):
+            return reject('훈련·이적·연령 정산 등 추가 진행 기록이 있어 초기 날짜 복구를 차단했습니다.')
         if connection.execute("SELECT 1 FROM finance_settlements WHERE kind!='opening' LIMIT 1").fetchone():
             return reject('재정 정산 기록이 있어 초기 날짜를 강제로 되돌리지 않습니다.')
         from .founding import waiting
         if waiting(connection) or connection.execute("SELECT 1 FROM trainee_weeks WHERE status='finalized'").fetchone():
             return reject('창단 준비 또는 연습생 추첨 기록이 있어 초기 날짜를 되돌리지 않습니다.')
-        if day is None or absolute <= 7:
+        from .game_clock import regular_day_for
+        target=regular_day_for(connection,1,1)
+        if day is None or absolute <= target:
             return reject('이미 최초 월요일이거나 저장된 게임 날짜가 없습니다.')
         if day.season != 1:
             return reject('다음 시즌 진행 기록이 있어 초기 날짜로 자동 복구할 수 없습니다.')
@@ -183,8 +200,10 @@ class InitialDateRecovery:
             # No writes precede the backup. The reserved writer lock prevents
             # concurrent mutations while a separate read-only connection backs up.
             backup = backup_database(self.database.path,label='initial_date_recovery')
-            connection.execute('UPDATE game_clock SET absolute_day=7,revision=revision+1 WHERE game_id=1')
+            from .game_clock import regular_day_for
+            target=regular_day_for(connection,1,1)
+            connection.execute('UPDATE game_clock SET absolute_day=?,revision=revision+1 WHERE game_id=1',(target,))
             clock = tuple(connection.execute('SELECT game_id,absolute_day,revision FROM game_clock WHERE game_id=1').fetchone())
-            if clock != (1,0,status.revision+1) or _fingerprint(connection,original_clock=(1,status.absolute_day,status.revision)) != status.token:
+            if clock != (1,target,status.revision+1) or _fingerprint(connection,original_clock=(1,status.absolute_day,status.revision)) != status.token:
                 raise InitialRecoveryError('날짜 이외의 데이터 변경이 감지되어 복구 트랜잭션 전체를 취소했습니다. 백업은 보존했습니다.')
-            return InitialRecoveryResult(backup,status.absolute_day,game_date(connection,7))
+            return InitialRecoveryResult(backup,status.absolute_day,game_date(connection,target))

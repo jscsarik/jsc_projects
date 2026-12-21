@@ -91,14 +91,15 @@ class FranchiseStorageTests(unittest.TestCase):
             stint=c.execute('SELECT id FROM franchise_stints WHERE person_id=? AND ended_day IS NULL',(person,)).fetchone()[0]
             c.executemany('INSERT OR IGNORE INTO franchise_seasons VALUES (?,?,?,?,?)',[(stint,s,units,int(units==2),s*224-1) for s in range(1,seasons+1)])
 
-    def test_half_full_seasons_threshold_idempotence_and_roles(self):
+    def test_legacy_half_season_credits_do_not_replace_contract_and_game_requirements(self):
         p=self.person()
         with closing(self.db.connect()) as c,c:
             for season in range(1,6):settle(c,season)
             self.assertNotIn(p,eligible(c));settle(c,6);settle(c,6)
-            self.assertIn(p,eligible(c))
+            self.assertNotIn(p,eligible(c))
             self.assertEqual(c.execute('SELECT COUNT(*) FROM franchise_seasons y JOIN franchise_stints s ON s.id=y.stint_id WHERE person_id=?',(p,)).fetchone()[0],6)
             trainee=c.execute("SELECT person_id FROM initial_draft_undrafted LIMIT 1").fetchone()[0]
+            c.execute('UPDATE idols SET age=16 WHERE person_id=?',(trainee,))
             c.execute("UPDATE roster_memberships SET agency_id='ador',career_status='trainee' WHERE person_id=?",(trainee,))
             c.execute('UPDATE franchise_stints SET started_day=0 WHERE person_id=?',(trainee,))
             settle(c,7)
@@ -114,20 +115,20 @@ class FranchiseStorageTests(unittest.TestCase):
                 row=c.execute('SELECT units,first_appearance FROM franchise_seasons y JOIN franchise_stints s ON s.id=y.stint_id WHERE s.person_id=? AND season=1',(p['person_id'],)).fetchone()
                 self.assertEqual(tuple(row),(2,1))
 
-    def test_renew_same_team_preserves_but_release_return_resets_and_ui(self):
+    def test_legacy_credits_alone_never_enable_marker_and_release_return_resets_stint(self):
         p=self.person();self.credit(p)
         with closing(self.db.connect()) as c,c:
             before=c.execute('SELECT id FROM franchise_stints WHERE person_id=? AND ended_day IS NULL',(p,)).fetchone()[0]
             c.execute('UPDATE roster_memberships SET agency_id=agency_id WHERE person_id=?',(p,))
-            self.assertIn(p,eligible(c))
-        self.assertTrue(self.service.profiles.get(p)['identity']['display_name'].endswith('(프차)'))
-        with closing(self.db.connect()) as c:self.assertTrue(next(x for x in self.service.matches._public_first_team(c,'ador') if x.id==p).franchise)
+            self.assertNotIn(p,eligible(c))
+        self.assertFalse(self.service.profiles.get(p)['identity']['display_name'].endswith('♥'))
+        with closing(self.db.connect()) as c:self.assertFalse(next(x for x in self.service.matches._public_first_team(c,'ador') if x.id==p).franchise)
         with closing(self.db.connect()) as c,c:
             c.execute('DELETE FROM squad_leaders WHERE person_id=?',(p,))
             c.execute("UPDATE roster_memberships SET agency_id=NULL,career_status='fa' WHERE person_id=?",(p,))
             c.execute("UPDATE roster_memberships SET agency_id='ador',career_status='pro_pending' WHERE person_id=?",(p,))
             self.assertNotIn(p,eligible(c));self.assertEqual(c.execute('SELECT COUNT(*) FROM franchise_stints WHERE person_id=?',(p,)).fetchone()[0],2)
-        self.assertNotIn('(프차)',self.service.profiles.get(p)['identity']['display_name'])
+        self.assertNotIn('♥',self.service.profiles.get(p)['identity']['display_name'])
 
     def test_match_bonus_permanent_no_personal_ca_growth_contamination(self):
         from idol_manager.game_clock import regular_day
@@ -139,7 +140,10 @@ class FranchiseStorageTests(unittest.TestCase):
         # High public probabilities keep this short test reliably exercising bonuses.
         self.service.matches.effects.probability=lambda p,s: .97
         protected=self.rows('SELECT * FROM abilities ORDER BY person_id,skill')
-        result=self.service.matches.play(identity)
+        # Eligibility policy is tested with real contracts in the contract-season suite.
+        # Here isolate persistence/scoring after the eligibility layer supplied flags.
+        with patch('idol_manager.franchise.eligible',return_value={r[0] for r in self.rows("SELECT person_id FROM roster_memberships WHERE career_status='first_team'")}):
+            result=self.service.matches.play(identity)
         self.assertTrue(result.teamwork)
         again=self.service.matches.play(identity)
         self.assertEqual(result.summary(),again.summary())
@@ -152,10 +156,8 @@ class FranchiseStorageTests(unittest.TestCase):
 
     def test_migration_backups_and_incomplete_history_never_grants_status(self):
         protected={t:self.rows('SELECT * FROM '+t+' ORDER BY 1') for t in ('abilities','agencies','draft_picks','idols')}
-        with closing(self.db.connect()) as c,c:
-            c.execute('DROP TRIGGER franchise_join');c.execute('DROP TRIGGER franchise_move')
-            c.execute('DROP TABLE franchise_seasons');c.execute('DROP TABLE franchise_stints');c.execute('PRAGMA user_version=25')
-            c.execute('DROP TABLE maintenance_condition_resets')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,25)
         db=Database(self.path);self.assertTrue(db.last_backup_path.exists())
         with closing(db.connect()) as c:self.assertFalse(eligible(c))
         for t,data in protected.items():self.assertEqual(data,self.rows('SELECT * FROM '+t+' ORDER BY 1'))
@@ -171,7 +173,8 @@ class FranchiseStorageTests(unittest.TestCase):
         stage=BattleView(photos);self.addCleanup(stage.close)
         stage.configure('test',[('a','기획사')],[dict(id='p',agency_id='a',name=display_name('이름',True),leader=False,photo_path='')],
                         [dict(agency_id='a',after_sequence=3,success=True)])
-        self.assertEqual(stage.cards['p'].name.text(),'이름 (프차)')
+        from idol_manager.ui.territory_view import marked_name
+        self.assertEqual(marked_name(stage.cards['p'].person),'♥ 이름')
         stage.final_counts(Counter(p=10));self.assertEqual(stage.teams[0].total.text(),'11')
         photos.pool.waitForDone()
 
@@ -194,7 +197,7 @@ class FranchiseStorageTests(unittest.TestCase):
         self.service.specials.seed_factory=lambda:3
         original=self.service.specials._event
         # Isolate round persistence without simulating 95 unrelated prior fixtures.
-        with patch.object(self.service.specials,'_event',side_effect=lambda c,i,**kw:original(c,i)):
+        with patch.object(self.service.specials,'_event',side_effect=lambda c,i,**kw:original(c,i)),patch('idol_manager.franchise.eligible',return_value={r[0] for r in self.rows("SELECT person_id FROM roster_memberships WHERE agency_id IS NOT NULL")}):
             self.service.specials.start(event)
             stage=self.service.specials.state(event)['rounds'][0]['id']
             result=self.service.specials.play(stage)
@@ -203,15 +206,13 @@ class FranchiseStorageTests(unittest.TestCase):
             self.assertEqual(result.summary(),self.service.specials.result(stage).summary())
         self.assertEqual(self.rows('PRAGMA foreign_key_check'),[])
 
-    def test_proven_history_backfill_only_and_no_repeat(self):
+    def test_growth_history_backfill_never_invents_contract_based_eligibility(self):
         p=self.person();self.day(1344)
         with closing(self.db.connect()) as c,c:
-            c.execute('DROP TRIGGER franchise_join');c.execute('DROP TRIGGER franchise_move')
-            c.execute('DROP TABLE franchise_seasons');c.execute('DROP TABLE franchise_stints')
-            c.execute('DROP TABLE maintenance_condition_resets')
             c.executemany("INSERT OR IGNORE INTO development_days VALUES (1,?,?,'ador','second_team',0)",[(d,p) for d in range(1344)])
-            c.execute('PRAGMA user_version=25')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,25)
         Database(self.path)
-        with closing(self.db.connect()) as c:self.assertIn(p,eligible(c))
+        with closing(self.db.connect()) as c:self.assertNotIn(p,eligible(c))
         before=self.rows('SELECT * FROM franchise_seasons ORDER BY stint_id,season')
         Database(self.path);self.assertEqual(before,self.rows('SELECT * FROM franchise_seasons ORDER BY stint_id,season'))

@@ -38,7 +38,8 @@ def replan(c,agency):
     candidates=tuple(p for p in members if p.squad=='first_team' or promotion_allowed(c,p.id,day.absolute_day))
     if len(candidates)<5:return False
     conditions={p.id:public_condition(c,p.id,day.absolute_day) for p in candidates}
-    plan=SquadService(None).policy.plan_week(candidates,fixtures,conditions,franchises=eligible(c,agency))
+    from .midseason_market import core_priorities
+    plan=SquadService(None).policy.plan_week(candidates,fixtures,conditions,franchises=eligible(c,agency),appearance_priority=core_priorities(c,agency,members))
     before={p.id for p in members if p.squad=='first_team'};after=set(plan.first_team_ids)
     leaders=dict(c.execute('SELECT squad,person_id FROM squad_leaders WHERE agency_id=?',(agency,)))
     # Return-restricted reserves remain valid candidates for second-team leader.

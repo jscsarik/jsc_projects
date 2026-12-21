@@ -61,13 +61,18 @@ class RecordsTests(unittest.TestCase):
             c.execute("INSERT INTO market_history(id,person_id,from_agency,to_agency,absolute_day,kind) VALUES ('transfer24','p0',?,?,220,'trade')",(cls.a,cls.b))
             c.execute("UPDATE roster_memberships SET agency_id=NULL,career_status='retired' WHERE person_id='p0'")
             # One special round, one PS game and one tiebreak: separate facts.
-            e=c.execute('SELECT id FROM special_events LIMIT 1').fetchone()[0]
-            c.execute("INSERT INTO special_sessions VALUES (?,'fixed','1','[]','[]')",(e,))
+            e=c.execute('SELECT id FROM special_events WHERE week=4').fetchone()[0]
+            groups=dict(upper=cls.order[:5],lower=cls.order[5:])
+            c.execute("INSERT INTO special_sessions VALUES (?,'fixed','1','[]',?)",(e,json.dumps(groups)))
             c.execute("INSERT INTO special_rounds VALUES ('special24',?,'upper','special-x','고정 특별전','[\"vocal\",\"dance\"]',1,30,'[]','1','completed','{}','{}','')",(e,))
+            c.execute("UPDATE special_rounds SET agencies_json=? WHERE id='special24'",(json.dumps(groups['upper']),))
             c.execute("INSERT INTO special_team_results VALUES ('special24',?,1,20,0,0)",(cls.a,))
             c.execute("INSERT INTO special_player_stats VALUES ('special24','p0',?,'special-x',30,20,10,15,15,0,0,0,0,?)",(cls.a,20/30))
             for n in range(30):c.execute("INSERT INTO special_judgments VALUES ('special24',? ,?,'p0',?,'vocal',1,0,1,.5,.1,?)",(n+1,cls.a,'main' if n<15 else 'support',int(n<20)))
             c.execute("INSERT INTO special_points VALUES (?,?, 'upper','special24',2)",(e,cls.a))
+            summary=dict(teams=[dict(r) for r in c.execute("SELECT * FROM special_team_results WHERE round_id='special24'")],
+                         players=[dict(r) for r in c.execute("SELECT * FROM special_player_stats WHERE round_id='special24'")])
+            c.execute("UPDATE special_rounds SET result_json=? WHERE id='special24'",(json.dumps(summary),))
             for kind,identity,day in (('post','post24',170),('tie','tie24',168)):
                 player=dict(person_id='p0',agency_id=cls.a,content_id=cls.content,base_attempts=60,base_successes=50,outcome='win')
                 events=[dict(person_id='p0',agency_id=cls.a,phase='main' if n<30 else 'support',skill='vocal',success=n<50) for n in range(60)]

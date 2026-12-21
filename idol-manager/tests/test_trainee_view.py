@@ -24,7 +24,7 @@ class TraineeViewTests(unittest.TestCase):
         api=self.service.recruitment;person=api.candidates()[0].id
         api.apply('ador',[person]);self.page.reload();self.page.squad_tabs.setCurrentIndex(1)
         self.assertEqual(self.page.proxy.rowCount(),0)
-        with closing(self.db.connect()) as c,c:c.execute('BEGIN IMMEDIATE');finalize(c,-7,policy=lambda people,rng:())
+        with closing(self.db.connect()) as c,c:c.execute('BEGIN IMMEDIATE');finalize(c,0,policy=lambda people,rng:())
         self.page.reload();self.assertEqual(self.page.proxy.rowCount(),1)
         member=self.page.model.rows[self.page.proxy.mapToSource(self.page.proxy.index(0,2)).row()]
         self.assertEqual((member.id,member.squad),(person,'trainee'))

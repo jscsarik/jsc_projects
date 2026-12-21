@@ -25,9 +25,11 @@ class SpecialServiceTests(unittest.TestCase):
     def setUpClass(cls):
         fixture.MatchServiceTests.setUpClass.__func__(cls)
         db=Database(cls.template);calendar=CalendarService(db,rng=random.Random(88));matches=MatchService(db,seed_factory=lambda:73)
+        from idol_manager.game_clock import regular_day_for
+        with closing(db.connect()) as c:cls.special_day=regular_day_for(c,1,4,6)
         # Real regular results through the first special Sunday, not raw status edits.
         with patch('idol_manager.conditions.injury_probability',return_value=0),patch('idol_manager.match_service.injury_probability',return_value=0):
-            while calendar.state().date.absolute_day<27:
+            while calendar.state().date.absolute_day<cls.special_day:
                 for match in matches.fixtures():matches.play(match.id)
                 calendar.advance_day(expected_absolute_day=calendar.state().date.absolute_day)
 
@@ -100,7 +102,7 @@ class SpecialServiceTests(unittest.TestCase):
         self.assertEqual(self.specials.state(self.event)['status'],'completed')
         self.assertEqual(self.protected(),protected)
         potentials=self.rows('SELECT person_id,skill,potential FROM abilities ORDER BY person_id,skill')
-        self.assertEqual(self.calendar.advance_day(expected_absolute_day=27).absolute_day,28)
+        self.assertEqual(self.calendar.advance_day(expected_absolute_day=self.special_day).absolute_day,self.special_day+1)
         # The completed special itself preserves CA; the following Monday now
         # legitimately applies weekly development. Past results/PA stay fixed.
         after=self.protected()
@@ -114,9 +116,9 @@ class SpecialServiceTests(unittest.TestCase):
 
     def test_incomplete_special_blocks_day_even_after_two_groups(self):
         self.setup_special()
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=27)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=self.special_day)
         self.play_groups()
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=27)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=self.special_day)
 
     def test_standings_separate_points_negative_allowed_regular_wins_unchanged(self):
         before=self.service.standings(1);self.setup_special();final=self.play_groups();self.specials.play(final['id'])
@@ -227,7 +229,7 @@ with patch(target,side_effect=crash):SpecialService(Database(Path(sys.argv[1])))
         self.assertEqual(len(self.rows("SELECT * FROM special_rounds WHERE stage='final'")),1)
 
     def test_fatigue_snapshot_injury_after_groups_excluded_from_followup(self):
-        self.execute('UPDATE player_conditions SET last_appearance_day=26,consecutive_days=2,registration_weeks=200,registration_week=3')
+        self.execute('UPDATE player_conditions SET last_appearance_day=?,consecutive_days=2,registration_weeks=200,registration_week=?',(self.special_day-1,self.special_day//7))
         self.execute('UPDATE idols SET health=0')
         self.setup_special();state=self.specials.state(self.event)
         first=self.specials.play(state['rounds'][0]['id'])
@@ -254,11 +256,11 @@ with patch(target,side_effect=crash):SpecialService(Database(Path(sys.argv[1])))
             rows=self.rows('SELECT consecutive_days FROM player_conditions WHERE person_id=?',(p['person_id'],))
             # Some players appeared Saturday: Sunday adds one day, never two.
             self.assertLessEqual(rows[0]['consecutive_days'],5)
-            self.assertEqual(len(self.rows('SELECT * FROM appearance_days WHERE person_id=? AND absolute_day=27',(p['person_id'],))),1)
+            self.assertEqual(len(self.rows('SELECT * FROM appearance_days WHERE person_id=? AND absolute_day=?',(p['person_id'],self.special_day))),1)
             self.assertEqual(len(self.rows("SELECT * FROM condition_events WHERE event_key LIKE 'special:%' AND person_id=?",(p['person_id'],))),2)
-        self.calendar.advance_day(expected_absolute_day=27)
+        self.calendar.advance_day(expected_absolute_day=self.special_day)
         actual={r['person_id'] for r in self.rows('SELECT person_id FROM special_player_stats')}
-        rest={r['person_id'] for r in self.rows("SELECT person_id FROM condition_events WHERE absolute_day=27 AND event_key LIKE 'day:%'")}
+        rest={r['person_id'] for r in self.rows("SELECT person_id FROM condition_events WHERE absolute_day=? AND event_key LIKE 'day:%'",(self.special_day,))}
         self.assertFalse(actual&rest)
 
     def test_sql_privacy_both_stages_no_potential_or_archetype(self):

@@ -8,7 +8,7 @@ def adopt(c):
     day=current_game_date(c)
     if day is None or c.execute('SELECT 1 FROM offseason_policy WHERE game_id=1').fetchone():return
     first=max(day.season,calendar_for(c).legacy_seasons+1)
-    if day.compressed and day.is_offseason and day.weekday()>0:first=day.season+1
+    if day.compressed and day.recruitment_period and day.weekday()>0:first=day.season+1
     columns={r[1] for r in c.execute('PRAGMA table_info(offseason_policy)')}
     if 'schedule_first_season' in columns:c.execute('INSERT INTO offseason_policy VALUES(1,?,?,?)',(first,day.absolute_day,first))
     else:c.execute('INSERT INTO offseason_policy VALUES(1,?,?)',(first,day.absolute_day))
@@ -16,23 +16,25 @@ def adopt(c):
 def active(c,day=None):
     day=day or current_game_date(c)
     if not day or not day.compressed:return False
+    if day.two_week_preparation:return day.season>1
     if not c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='offseason_policy'").fetchone():return False
     row=c.execute('SELECT first_season FROM offseason_policy WHERE game_id=1').fetchone()
     return bool(row and day.season>=row[0])
 
 def renewal_open(c,day):
-    return day.is_offseason and day.weekday()==(1 if day.revised_offseason else 0) if active(c,day) else day.renewal_open
+    return day.recruitment_period and day.weekday()==(1 if day.revised_offseason else 0) if active(c,day) else day.renewal_open
 
 def description(c,day):
+    if day.two_week_preparation:return '시즌 준비 2주: 1주 월 신규 70명·나이 증가 · 화 원소속 재계약 · 수 3R 지명·계약 · 목 FA·연습생 신청 · 금 입찰 마감 · 토~일 정산 / 2주 개막 선수단 편성'
     if day.revised_offseason:return '비시즌 1주: 월 신규 70명 · 화 원소속 우선 재계약·데뷔·방출 · 수 통합 3R 지명·계약 · 목 FA 개장·미지명 연습생 신청 · 금 입찰 마감 · 토~일 낙찰·선수단 정리'
     return ('비시즌 1주: 월 신규 70명·원소속 우선 재계약 · 화 신규·FA 통합 3R 지명·계약 · 수 FA 시장·선수단 관리 · 금 입찰 마감 · 토~일 낙찰·선수단 정리'
             if active(c,day) else '비시즌 1주: 월 신규 70명 · 화 3R 지명·계약 · 수~일 FA·계약·재계약·연습생 관리')
 
-def context(day):return f'priority-renewal:{day.season}'
+def context(day):return f'priority-renewal:{day.recruitment_season}'
 
 def targets(c,agency=None):
     day=current_game_date(c)
-    if not active(c,day) or not day.is_offseason:return []
+    if not active(c,day) or not day.recruitment_period:return []
     query="""SELECT x.person_id,x.agency_id,x.id contract_id,p.name,
         (SELECT n.status FROM market_negotiations n WHERE n.agency_id=x.agency_id
          AND n.person_id=x.person_id AND n.purpose='renew' AND n.context=? LIMIT 1) status
@@ -45,8 +47,8 @@ def targets(c,agency=None):
                        AND later.start_day>x.start_day AND later.start_day<=?)"""
     # The exclusive round belongs to Monday's contracts. A later trade must
     # not invent an unprocessed Monday renewal for its new owner.
-    monday=season_start(c,day.season)+(204 if day.revised_offseason else 203)
-    args=[context(day),day.season,monday,day.absolute_day,day.absolute_day]
+    monday=season_start(c,day.season)+(1 if day.two_week_preparation else 204 if day.revised_offseason else 203)
+    args=[context(day),day.recruitment_season,monday,day.absolute_day,day.absolute_day]
     if agency:query+=' AND x.agency_id=?';args.append(agency)
     return [dict(r) for r in c.execute(query+' ORDER BY x.agency_id,p.name',args)]
 
@@ -54,7 +56,7 @@ def pending(c,agency=None):return [p for p in targets(c,agency) if p['status'] n
 
 def prepare_monday(c):
     day=current_game_date(c)
-    if active(c,day) and day.is_offseason and day.weekday()==0:
+    if active(c,day) and day.recruitment_period and day.weekday()==0:
         # Existing deals still execute on their original Monday. Resolve them
         # before choosing the actual owner for the exclusive renewal round.
         from .ai_trades import close_due
@@ -62,14 +64,14 @@ def prepare_monday(c):
 
 def issue(c,*,all_agencies=False):
     day=current_game_date(c)
-    if not active(c,day) or not day.is_offseason or day.weekday()!=(1 if day.revised_offseason else 0):return ''
+    if not active(c,day) or not day.recruitment_period or day.weekday()!=(1 if day.revised_offseason else 0):return ''
     player=c.execute('SELECT agency_id FROM player_settings').fetchone()
     if not all_agencies and not player:return ''
     remaining=pending(c,None if all_agencies else player[0])
     return f'{"화요일" if day.revised_offseason else "월요일"} 원소속 우선 재계약 {len(remaining)}명이 남았습니다. 계약 확정·3회 거절·재계약 포기 중 하나로 마쳐 주세요.' if remaining else ''
 
 def expire_declined(c,day):
-    if not active(c,day) or not day.is_offseason or day.weekday() not in ((2,3) if day.revised_offseason else (1,2)):return
+    if not active(c,day) or not day.recruitment_period or day.weekday() not in ((2,3) if day.revised_offseason else (1,2)):return
     from .market_service import active_contract,_close,_move
     for person in targets(c):
         if person['status'] not in ('failed','abandoned'):
@@ -82,7 +84,7 @@ def expire_declined(c,day):
 def finish_ai(c):
     """Same three offers and budget guards; no guaranteed renewals or new RNG."""
     day=current_game_date(c)
-    if not active(c,day) or not day.is_offseason or day.weekday()!=(1 if day.revised_offseason else 0):return
+    if not active(c,day) or not day.recruitment_period or day.weekday()!=(1 if day.revised_offseason else 0):return
     from contextlib import contextmanager
     from .market_service import MarketService,public_people
     from .market_rules import raised_offer
@@ -111,7 +113,7 @@ def install_week_schedule(c):
     day=current_game_date(c)
     if day is None:return
     first=max(day.season,calendar_for(c).legacy_seasons+1)
-    if day.is_offseason and day.weekday()>0:first=max(first,day.season+1)
+    if day.recruitment_period and day.weekday()>0:first=max(first,day.season+1)
     row=c.execute('SELECT first_season FROM offseason_policy WHERE game_id=1').fetchone()
     if row:first=max(first,row[0])
     c.execute('UPDATE offseason_policy SET schedule_first_season=? WHERE game_id=1',(first,))

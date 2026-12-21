@@ -67,9 +67,8 @@ class LeaderVacancyTests(unittest.TestCase):
 
     def test_migration_backup_changes_only_trigger(self):
         self.vacancy();before={t:self.rows('SELECT * FROM '+t+' ORDER BY 1') for t in ('squad_leaders','game_clock','abilities','draft_picks','scheduled_matches','agencies')}
-        with closing(self.db.connect()) as c,c:
-            c.execute('DROP TABLE maintenance_condition_resets')
-            c.execute('PRAGMA user_version=26')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,26)
         db=Database(self.path);self.assertTrue(db.last_backup_path.exists())
         for t,data in before.items():self.assertEqual(data,self.rows('SELECT * FROM '+t+' ORDER BY 1'))
         self.assertEqual(self.rows('PRAGMA foreign_key_check'),[])

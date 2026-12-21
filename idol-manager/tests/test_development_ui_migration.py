@@ -23,7 +23,8 @@ class DevelopmentMigrationTests(unittest.TestCase):
     def old(self):
         with closing(self.db.connect()) as c,c:
             c.execute('UPDATE game_clock SET absolute_day=3')
-            drop_development(c);c.execute('PRAGMA user_version=10')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,10)
 
     def test_additive_backup_migration_preserves_ca_pa_ages_all_original_rows(self):
         self.old()
@@ -32,7 +33,8 @@ class DevelopmentMigrationTests(unittest.TestCase):
             before={t:sorted(tuple(r) for r in c.execute(f'SELECT * FROM "{t}"')) for t in tables}
         self.db=Database(self.path);self.assertTrue(self.db.last_backup_path.is_file())
         with closing(self.db.connect()) as c:
-            for t,rows in before.items():self.assertEqual(rows,sorted(tuple(r) for r in c.execute(f'SELECT * FROM "{t}"')),t)
+            from tests.migration_fixtures import migrated_rows
+            for t,rows in before.items():self.assertEqual(migrated_rows(c,t,rows),sorted(tuple(r) for r in c.execute(f'SELECT * FROM "{t}"')),t)
             self.assertEqual(c.execute('SELECT COUNT(*) FROM development_settlements').fetchone()[0],0)
             self.assertEqual(c.execute('SELECT COUNT(*) FROM development_days').fetchone()[0],480)
             self.assertEqual(c.execute('PRAGMA foreign_key_check').fetchall(),[])
@@ -71,7 +73,8 @@ class DevelopmentUITests(unittest.TestCase):
         self.page=self.window.development_page
 
     def test_history_photo_deltas_filter_reopen_no_settlement_side_effects(self):
-        self.assertIs(self.window.pages.currentWidget(),self.page)
+        self.assertIs(self.window.pages.currentWidget(),self.window.development_hub)
+        self.assertIs(self.window.development_tabs.currentWidget(),self.page)
         self.assertTrue(self.page.rows);self.assertIn('주간 성장',self.page.period.currentText())
         self.assertEqual(self.page.table.columnCount(),16)
         self.page.changed.setChecked(False);self.assertEqual(self.page.table.rowCount(),160)

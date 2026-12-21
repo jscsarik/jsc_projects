@@ -13,8 +13,8 @@ def hub_table():
 
 
 def availability(day,wrapup=False):
-    allowed=bool(day and (day.is_offseason if wrapup else day.is_maintenance))
-    return allowed,('포스트시즌 종료 후 비시즌에 이용할 수 있습니다.' if wrapup else '정규 전반기 종료 후 중간 정비 기간에 이용할 수 있습니다.') if not allowed else ''
+    allowed=bool(day and (day.recruitment_period if wrapup else day.is_maintenance))
+    return allowed,('포스트시즌 종료 후 모집 기간에 이용할 수 있습니다.' if wrapup else '정규 전반기 종료 후 중간 정비 기간에 이용할 수 있습니다.') if not allowed else ''
 
 
 def read_summary(database,wrapup=False):
@@ -23,7 +23,7 @@ def read_summary(database,wrapup=False):
         c.row_factory=sqlite3.Row
         day=current_game_date(c)
         if not day:return None
-        season=day.season
+        season=day.recruitment_season if wrapup else day.season
         names=dict(c.execute('SELECT id,name FROM agencies'))
         row=c.execute('SELECT agency_id FROM player_settings WHERE game_id=1').fetchone()
         agency=row[0] if row else None
@@ -113,7 +113,7 @@ class SeasonHub(QWidget):
                     from ..offseason_policy import description
                     from contextlib import closing
                     with closing(self.service.database.connect()) as c:self.notice.setText(self.notice.text()+'\n'+description(c,d))
-                    if d.weekday()==6:self.notice.setText(self.notice.text()+'\n오늘은 비시즌 마지막 날입니다. 미완료 협상은 다음 시즌 진입 시 계약 없이 종료하며, 2일 대기 미충족 입찰은 무계약으로 마감합니다.')
+                    if d.weekday()==6:self.notice.setText(self.notice.text()+('\n오늘은 준비 1주차 모집 마감일입니다. 미완료 협상은 계약 없이 종료하며, 다음 주에는 개막 편성을 마칩니다.' if d.two_week_preparation else '\n오늘은 비시즌 마지막 날입니다. 미완료 협상은 다음 시즌 진입 시 계약 없이 종료하며, 2일 대기 미충족 입찰은 무계약으로 마감합니다.'))
                 fill_table(self.post,('라운드','기획사 A','기획사 B','승자'),[(r,names.get(a,a),names.get(b,b),names.get(w,'기록 없음')) for r,a,b,w in data['series']])
                 states={'open':'협상 중','accepted':'완료','failed':'실패','abandoned':'포기'}
                 fill_table(self.renewals,('이름','상태','제안 횟수'),[(n,states.get(s,s),k) for n,s,k in data['negotiations']])

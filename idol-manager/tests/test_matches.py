@@ -18,7 +18,7 @@ from idol_manager.database import Database
 from idol_manager.domain import Person
 from idol_manager.draft import DraftEngine
 from idol_manager.draft_session import DraftSession
-from idol_manager.game_clock import GameDate
+from idol_manager.game_clock import GameDate,regular_day_for
 from idol_manager.match_engine import calculate_match
 from idol_manager.match_schema import V6_STATEMENTS
 from idol_manager.match_service import MatchService
@@ -66,9 +66,12 @@ class MatchServiceTests(unittest.TestCase):
                     connection.execute("INSERT OR IGNORE INTO squad_leaders VALUES (?,?,?)",(agency.id,squad,identity))
         calendar = CalendarService(db,rng=random.Random(88))
         calendar.ensure_current_schedule()
-        with patch('idol_manager.conditions.injury_probability',return_value=0):
-            calendar.advance_day(expected_absolute_day=0)
-            calendar.advance_day(expected_absolute_day=1)
+        with closing(db.connect()) as c,c:
+            opening=regular_day_for(c,1,1);c.execute('UPDATE game_clock SET absolute_day=?',(opening,))
+        calendar.ensure_current_schedule()
+        with patch('idol_manager.conditions.injury_probability',return_value=0),patch('idol_manager.ai_training.plan'):
+            while calendar.state().date.absolute_day<opening+2:
+                calendar.advance_day(expected_absolute_day=calendar.state().date.absolute_day)
 
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory(prefix='idol_match_테스트_')
@@ -363,7 +366,7 @@ with patch.object(MatchService,'_store_result',staticmethod(terminate)):
 
     def test_doubleheader_second_order_requires_all_first_order_completed(self):
         second = self.rows('SELECT * FROM scheduled_matches WHERE day_order=2 ORDER BY match_order LIMIT 1')[0]
-        absolute = (second['season']-1)*196+(second['week']-1)*7+second['weekday']
+        with closing(self.db.connect()) as c:absolute=regular_day_for(c,second['season'],second['week'],second['weekday'])
         with closing(self.db.connect()) as connection,connection:
             connection.execute('UPDATE game_clock SET absolute_day=?',(absolute,))
         self.calendar.ensure_current_schedule()
@@ -377,26 +380,29 @@ with patch.object(MatchService,'_store_result',staticmethod(terminate)):
 
     def test_day_advances_only_after_all_regular_matches_completed_special_still_blocks(self):
         today = self.rows('SELECT id FROM scheduled_matches WHERE week=1 AND weekday=2 ORDER BY match_order')
+        now=self.calendar.state().date.absolute_day
         with self.assertRaises(CalendarError):
-            self.calendar.advance_day(expected_absolute_day=2)
+            self.calendar.advance_day(expected_absolute_day=now)
         for i,row in enumerate(today):
             self.service.play(row['id'])
             if i<len(today)-1:
                 with self.assertRaises(CalendarError):
-                    self.calendar.advance_day(expected_absolute_day=2)
-        self.assertEqual(self.calendar.advance_day(expected_absolute_day=2),GameDate(3))
+                    self.calendar.advance_day(expected_absolute_day=now)
+        self.assertEqual(self.calendar.advance_day(expected_absolute_day=now).absolute_day,now+1)
         # Finished matches remain readable after their date has passed.
         self.assertEqual(self.service.play(today[0]['id']),self.service.result(today[0]['id']))
         with closing(self.db.connect()) as connection,connection:
             # Special-date barrier in an isolated save, without inventing results.
-            connection.execute('UPDATE game_clock SET absolute_day=27')
+            special_day=regular_day_for(connection,1,4,6)
+            connection.execute('UPDATE game_clock SET absolute_day=?',(special_day,))
         with self.assertRaises(CalendarError):
-            self.calendar.advance_day(expected_absolute_day=27)
+            self.calendar.advance_day(expected_absolute_day=special_day)
         self.assertTrue(all(r['status']=='scheduled' for r in self.rows('SELECT status FROM special_events')))
 
     def test_multiple_days_accumulate_real_appearances_and_content_records_no_hidden_stats_change(self):
         before = self.protected()
-        for absolute in (2,3,4):
+        start=self.calendar.state().date.absolute_day
+        for absolute in range(start,start+3):
             day = self.calendar.state().date
             self.assertEqual(day.absolute_day,absolute)
             today = self.rows('SELECT id FROM scheduled_matches WHERE week=1 AND weekday=? ORDER BY match_order',(day.weekday(),))
@@ -414,6 +420,10 @@ with patch.object(MatchService,'_store_result',staticmethod(terminate)):
 
     def test_explicit_new_game_clears_results_atomically_and_failed_reset_preserves_them(self):
         result = self.service.play(self.identity)
+        with closing(self.db.connect()) as c,c:
+            person=c.execute('SELECT person_id FROM idols LIMIT 1').fetchone()[0]
+            c.execute("INSERT INTO training_sheets VALUES (1,7,'ador',1,0)")
+            c.execute("INSERT INTO training_choices VALUES (1,7,'ador',?,'vocal')",(person,))
         people = tuple(Person(r['id'],r['name'],r['name_key'],r['photo_path']) for r in self.rows('SELECT * FROM people'))
         from tests.migration_fixtures import fail_new_game
         with self.assertRaises(sqlite3.IntegrityError),fail_new_game(self.db):
@@ -425,22 +435,8 @@ with patch.object(MatchService,'_store_result',staticmethod(terminate)):
         self.assertEqual(self.rows('PRAGMA foreign_key_check'),[])
 
     def test_v5_migration_backed_up_preserves_every_old_row_and_rolls_back_failure(self):
-        # Reconstruct exactly the v5 table set, without touching any real save.
-        with closing(self.db.connect()) as connection,connection:
-            from idol_manager.special_schema import SPECIAL_TABLES
-            from tests.migration_fixtures import drop_finals
-            drop_finals(connection)
-            connection.execute('DROP TABLE draft_estimates')
-            for view in ('special_standings','idol_special_career_stats'):connection.execute(f'DROP VIEW {view}')
-            for table in SPECIAL_TABLES:connection.execute(f'DROP TABLE {table}')
-            for view in MATCH_VIEWS:
-                connection.execute(f'DROP VIEW {view}')
-            from idol_manager.condition_schema import CONDITION_TABLES
-            for table in CONDITION_TABLES:
-                connection.execute(f'DROP TABLE {table}')
-            for table in reversed(MATCH_TABLES):
-                connection.execute(f'DROP TABLE {table}')
-            connection.execute('PRAGMA user_version=5')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,5)
         before = self.protected(),self.fixture_fields(),self.rows('SELECT * FROM game_clock')
         with patch('idol_manager.migrations.V6_STATEMENTS',V6_STATEMENTS+('INVALID SQL',)):
             with self.assertRaises(sqlite3.OperationalError):
@@ -449,7 +445,9 @@ with patch.object(MatchService,'_store_result',staticmethod(terminate)):
         self.assertEqual(self.rows("SELECT name FROM sqlite_master WHERE name='match_results'"),[])
         upgraded = Database(self.path)
         self.assertTrue(upgraded.last_backup_path.is_file())
-        self.assertEqual((self.protected(),self.fixture_fields(),self.rows('SELECT * FROM game_clock')),before)
+        self.assertEqual((self.protected(),self.fixture_fields()),before[:2])
+        from idol_manager.season32_schema import map_day
+        self.assertEqual(self.rows('SELECT absolute_day FROM game_clock')[0]['absolute_day'],map_day(before[2][0]['absolute_day']))
         self.assert_no_results()
         self.assertEqual(self.rows('PRAGMA user_version')[0]['user_version'],SCHEMA_VERSION)
         with closing(sqlite3.connect(upgraded.last_backup_path)) as connection:
@@ -459,8 +457,9 @@ with patch.object(MatchService,'_store_result',staticmethod(terminate)):
     def test_special_types_are_revealed_only_from_their_week_monday(self):
         entries = [r for r in self.calendar.entries(1) if r.match_type=='특별전']
         self.assertTrue(all(not r.published and r.content=='월요일 공개 예정' for r in entries))
-        for absolute, published_weeks in ((21,{4}),(49,{4,8}),(168,{4,8,12,16,20,24})):
+        for week, published_weeks in ((4,{4}),(8,{4,8}),(24,{4,8,12,16,20,24})):
             with closing(self.db.connect()) as connection,connection:
+                absolute=regular_day_for(connection,1,week)
                 connection.execute('UPDATE game_clock SET absolute_day=?',(absolute,))
             entries = [r for r in self.calendar.entries(1) if r.match_type=='특별전']
             self.assertEqual({r.week for r in entries if r.published},published_weeks)

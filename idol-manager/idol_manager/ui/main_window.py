@@ -426,8 +426,12 @@ class MainWindow(QMainWindow):
     def show_development(self):
         self.pages.setCurrentWidget(self.development_hub);self.development_tabs.setCurrentIndex(0);self.development_page.reload();self.refresh_calendar()
 
+        if self.width()<=1000 and hasattr(self,'portrait_layout'):self.portrait_layout.refresh()
+
     def show_training(self):
         self.pages.setCurrentWidget(self.development_hub);self.development_tabs.setCurrentIndex(1);self.training_page.reload();self.refresh_calendar()
+
+        if self.width()<=1000 and hasattr(self,'portrait_layout'):self.portrait_layout.refresh()
 
     def show_market(self):
         self.pages.setCurrentWidget(self.market_page);self.market_page.reload();self.refresh_calendar()

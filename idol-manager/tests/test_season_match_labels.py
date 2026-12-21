@@ -19,8 +19,8 @@ class SeasonLabelsTests(unittest.TestCase):
     dump=fixture.RecordsTests.dump
     def setUp(self):fixture.RecordsTests.setUp(self)
     def test_season_rows_and_weighted_career_separate_phases(self):
-        before=self.dump();rows=self.api.player_seasons('p0');self.assertEqual(len(rows),3)
-        self.assertEqual([(r['main_successes'],r['support_successes']) for r in rows],[(30,24),(270,108),(300,132)])
+        before=self.dump();rows=self.api.player_seasons('p0');self.assertEqual(len(rows),5)
+        self.assertEqual([(r['main_successes'],r['support_successes']) for r in rows],[(30,24),(0,0),(270,108),(270,108),(300,132)])
         self.assertEqual(rows[-1]['appearances'],10);self.assertAlmostEqual(rows[-1]['rate'],.72)
         self.assertEqual(rows[-1]['leader_successes'],10);self.assertEqual(rows[-1]['deathmatch_successes'],50)
         self.assertEqual(self.dump(),before)
@@ -38,9 +38,9 @@ class SeasonLabelsTests(unittest.TestCase):
     def test_profile_season_table_and_private_candidate(self):
         service=GameService(self.root,self.path);before=self.dump();w=MainWindow(service);self.addCleanup(w.close);w.show();QTest.qWait(90);w.profiles.open('p0')
         d=w.profiles.dialog;panel=d.panels[0];panel.tabs.setCurrentIndex(3);QTest.qWait(100)
-        t=panel.season_history_table;self.assertEqual(t.rowCount(),3);self.assertIn('통산',t.item(2,0).text())
+        t=panel.season_history_table;self.assertEqual(t.rowCount(),5);self.assertIn('통산',t.item(4,0).text())
         self.assertTrue(panel.tabs.isVisible());self.assertTrue(t.isVisible());self.assertGreater(t.height(),30)
-        self.assertEqual(t.horizontalHeaderItem(3).text(),'주요 능력치 성공');self.assertEqual(t.item(2,3).data(0),300);self.assertEqual(t.item(2,4).data(0),132)
+        self.assertEqual(t.horizontalHeaderItem(3).text(),'주요 능력치 성공');self.assertEqual(t.item(4,3).data(0),300);self.assertEqual(t.item(4,4).data(0),132)
         d.grab().save(str(Path(__file__).resolve().parents[1]/'.test-artifacts/profile_seasons_windows.png'))
         d.close();w.profiles.open('p2');self.assertEqual(w.profiles.dialog.panels[0].season_history_table.rowCount(),0);w.profiles.dialog.close()
         self.assertEqual(before,self.dump())
@@ -65,5 +65,6 @@ class SeasonLabelsTests(unittest.TestCase):
                     while page.replaying:page.advance_frame()
                 snapshots.append(dict(page.live_counts))
                 self.assertEqual(page.records_table.item(0,5).data(0),30);self.assertEqual(page.records_table.item(0,6).data(0),24)
-                self.assertIn('주요 능력치 성공 30회',page.battle.cards['p0'].score.text());self.assertIn('일반 능력치 성공 24회',page.battle.cards['p0'].score.text())
+                from idol_manager.ui.territory_view import success_caption
+                self.assertEqual(success_caption(page.battle.cards['p0']),'주요 성공 30 · 일반 성공 24')
         self.assertEqual(snapshots[0],snapshots[1]);self.assertEqual(before,self.dump())

@@ -32,7 +32,7 @@ class CoverageSquadPolicy:
             return max(team,key=lambda member:(member.leadership,member.health,-member.age,member.id)).id if team else None
         return SquadPlan(ids,leader(first),leader(second))
 
-    def plan_week(self,members,fixtures,conditions,*,franchises=()):
+    def plan_week(self,members,fixtures,conditions,*,franchises=(),appearance_priority=None):
         """Shortlist five-player squads on public fixtures, then simulate rotation.
 
         The broad pass scores every 16C5 squad; the final eight are evaluated
@@ -57,6 +57,7 @@ class CoverageSquadPolicy:
             for f,base in zip(fixtures,bases):
                 values=[base[i]+(2*members[i].leadership/100 if i==head else 0) for i in indices if available(i,f)]
                 score+=sum(sorted(values,reverse=True)[:f.participants])
+            score+=sum((appearance_priority or {}).get(members[i].id,0) for i in indices)
             return (score,sum(members[i].health for i in indices),tuple(-i for i in indices))
         shortlist=nlargest(8,combinations(range(len(members)),5),key=broad)
         # Keep both the general-purpose plan and the current five: a team with
@@ -70,13 +71,14 @@ class CoverageSquadPolicy:
             head=players[leader(indices)].id;states=dict(conditions);total=0
             for step,f in enumerate(fixtures):
                 eligible=tuple(players[i] for i in indices if available(i,f))
-                chosen=policy.select_for_match(eligible,f.participants,f.main_skills,head,states,f.absolute_day,fixtures[step+1:])
+                chosen=policy.select_for_match(eligible,f.participants,f.main_skills,head,states,f.absolute_day,fixtures[step+1:],appearance_priority=appearance_priority)
                 penalties={}
                 for p in chosen:
                     old=states[p.id];run=projected_streak(old.last_day,old.streak,f.absolute_day)
                     penalties[p.id]=fatigue_penalty(run)
                     states[p.id]=replace(old,last_day=f.absolute_day,streak=run)
                 total+=expected_team_success(chosen,f.main_skills,head,penalties)
+            total+=sum((appearance_priority or {}).get(members[i].id,0) for i in indices)
             return (round(total,10),*broad(indices)[1:])
         first=max(shortlist,key=detailed);second=tuple(i for i in range(len(members)) if i not in first)
         return SquadPlan(tuple(members[i].id for i in first),members[leader(first)].id,

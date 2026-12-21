@@ -17,6 +17,7 @@ from idol_manager.conditions import (public_condition,record_appearance,finish_d
 from idol_manager.condition_schema import CONDITION_TABLES,V7_STATEMENTS
 from idol_manager.config import SKILLS
 from idol_manager.database import Database
+from idol_manager.game_clock import regular_day_for
 from idol_manager.calendar_service import CalendarService,CalendarError
 from idol_manager.match_service import MatchService
 from idol_manager.match_types import MatchError,MatchPlayer
@@ -96,7 +97,7 @@ class ConditionServiceTests(unittest.TestCase):
         self.assertEqual(len(self.rows('SELECT * FROM appearance_days WHERE person_id=?',(person,))),5)
 
     def test_probability_snapshot_all_skills_leader_and_resume(self):
-        self.execute('UPDATE player_conditions SET last_appearance_day=1,consecutive_days=2')
+        self.execute('UPDATE player_conditions SET last_appearance_day=?,consecutive_days=2',(self.calendar.state().date.absolute_day-1,))
         originals=self.rows('SELECT * FROM abilities ORDER BY person_id,skill')
         match,seed=self.service._prepare(self.identity,None,None)
         self.assertTrue(all(abs(match.probabilities[p.id][skill]-p.value(skill)/100*.9)<1e-12
@@ -170,12 +171,12 @@ class ConditionServiceTests(unittest.TestCase):
         result=self.service.play(self.identity)
         self.execute('UPDATE idols SET health=80')
         with closing(self.db.connect()) as c,c:
-            finish_day(c,2)
+            finish_day(c,self.calendar.state().date.absolute_day)
         before=self.dump_conditions()
         with closing(self.db.connect()) as c,c:
-            finish_day(c,2)
+            finish_day(c,self.calendar.state().date.absolute_day)
         self.assertEqual(before,self.dump_conditions())
-        rows=self.rows("SELECT * FROM condition_events WHERE kind IN ('first_rest','second') AND absolute_day=2")
+        rows=self.rows("SELECT * FROM condition_events WHERE kind IN ('first_rest','second') AND absolute_day=?",(self.calendar.state().date.absolute_day,))
         self.assertEqual(len(rows),160-len(result.players))
         self.assertTrue(all(r['person_id'] not in {p['person_id'] for p in result.players} for r in rows))
         for r in rows:
@@ -249,7 +250,7 @@ class ConditionServiceTests(unittest.TestCase):
 
     def test_first_doubleheader_injury_prevents_second_game_appearance(self):
         day=self.rows('SELECT week,weekday FROM scheduled_matches GROUP BY week,weekday HAVING COUNT(*)=10 LIMIT 1')[0]
-        absolute=(day['week']-1)*7+day['weekday']
+        with closing(self.db.connect()) as c:absolute=regular_day_for(c,1,day['week'],day['weekday'])
         self.execute('UPDATE game_clock SET absolute_day=?',(absolute,))
         self.calendar.ensure_current_schedule()
         self.execute('UPDATE idols SET health=0')
@@ -263,20 +264,21 @@ class ConditionServiceTests(unittest.TestCase):
         self.assertFalse(first&second)
 
     def test_calendar_cas_and_failure_roll_back_daily_risks(self):
-        self.execute('UPDATE game_clock SET absolute_day=0')
+        day=self.calendar.state().date.absolute_day-2
+        self.execute('UPDATE game_clock SET absolute_day=?',(day,))
         before=self.dump_conditions()
         with patch('idol_manager.calendar_service.enter_day',side_effect=ValueError('test rollback')):
-            with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=0)
+            with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=day)
         self.assertEqual(before,self.dump_conditions())
-        self.calendar.advance_day(expected_absolute_day=0)
+        self.calendar.advance_day(expected_absolute_day=day)
         saved=self.dump_conditions()
-        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=0)
+        with self.assertRaises(CalendarError):self.calendar.advance_day(expected_absolute_day=day)
         self.assertEqual(saved,self.dump_conditions())
 
     def test_doubleheader_same_day_streak_but_two_match_injury_rolls(self):
         # Find an existing doubleheader; no real schedules are modified.
         day=self.rows('SELECT week,weekday FROM scheduled_matches GROUP BY week,weekday HAVING COUNT(*)=10 LIMIT 1')[0]
-        absolute=(day['week']-1)*7+day['weekday']
+        with closing(self.db.connect()) as c:absolute=regular_day_for(c,1,day['week'],day['weekday'])
         self.execute('UPDATE game_clock SET absolute_day=?',(absolute,))
         self.calendar.ensure_current_schedule()
         matches=self.rows('SELECT id FROM scheduled_matches WHERE week=? AND weekday=? ORDER BY day_order,match_order',(day['week'],day['weekday']))

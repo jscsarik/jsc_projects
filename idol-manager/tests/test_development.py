@@ -11,6 +11,7 @@ from idol_manager.development_rules import Development,gap_chance,primary_role
 from idol_manager.development_service import DevelopmentService,capture_day,activity
 from idol_manager.calendar_service import CalendarService
 from idol_manager.match_service import MatchService
+from idol_manager.game_clock import regular_day_for
 from tests.game_fixtures import complete_initial_setup
 
 
@@ -101,7 +102,7 @@ class DevelopmentServiceTests(unittest.TestCase):
     def dump(self):
         with closing(self.db.connect()) as c:return list(c.iterdump())
 
-    def seed_days(self,day=7):
+    def seed_days(self,day=14):
         with closing(self.db.connect()) as c,c:
             for d in range(day-7,day):capture_day(c,d)
             c.execute('UPDATE game_clock SET absolute_day=?',(day,))
@@ -154,7 +155,8 @@ class DevelopmentServiceTests(unittest.TestCase):
 
     def test_sunday_included_real_matches_dates_and_weekly_idempotence(self):
         matches=MatchService(self.db,seed_factory=lambda:8)
-        for d in range(7):
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=7')
+        for d in range(7,14):
             for fixture in matches.fixtures():matches.play(fixture.id)
             self.calendar.advance_day(expected_absolute_day=d)
         history=self.development.history();self.assertTrue(history)
@@ -164,7 +166,7 @@ class DevelopmentServiceTests(unittest.TestCase):
         expected=self.rows("SELECT COUNT(*) FROM roster_memberships WHERE career_status IN ('first_team','second_team','trainee')")[0][0]
         self.assertEqual(len(records),expected)
         self.assertTrue(all(json.loads(r['facts_json'])['covered_days']==7 for r in records))
-        self.assertTrue(any(6 in json.loads(r['facts_json'])['appearance_dates'] for r in records))
+        self.assertTrue(any(13 in json.loads(r['facts_json'])['appearance_dates'] for r in records))
         original=self.dump();self.development.settle_current();self.assertEqual(original,self.dump())
         self.assertEqual(original,list_dump(Database(self.path)))
         self.assertFalse(self.rows('SELECT 1 FROM abilities WHERE value>potential OR value<0'))
@@ -174,11 +176,12 @@ class DevelopmentServiceTests(unittest.TestCase):
         second=self.rows("SELECT person_id FROM roster_memberships WHERE career_status='second_team' LIMIT 1")[0][0]
         trainee=self.rows("SELECT person_id FROM roster_memberships WHERE career_status='unassigned' LIMIT 1")[0][0]
         with closing(self.db.connect()) as c,c:
+            c.execute('UPDATE idols SET age=16 WHERE person_id=?',(trainee,))
             c.execute("UPDATE roster_memberships SET agency_id='ador',career_status='trainee' WHERE person_id=?",(trainee,))
-            for d in range(7):capture_day(c,d)
-            c.execute("UPDATE development_days SET role='second_team' WHERE person_id=? AND absolute_day<4",(first,))
-            c.execute("UPDATE development_days SET role='first_team' WHERE person_id=? AND absolute_day>=3",(second,))
-            c.execute('UPDATE game_clock SET absolute_day=7')
+            for d in range(7,14):capture_day(c,d)
+            c.execute("UPDATE development_days SET role='second_team' WHERE person_id=? AND absolute_day<11",(first,))
+            c.execute("UPDATE development_days SET role='first_team' WHERE person_id=? AND absolute_day>=10",(second,))
+            c.execute('UPDATE game_clock SET absolute_day=14')
         self.development.settle_current();growth=self.rows("SELECT id FROM development_settlements WHERE kind='growth'")[0][0]
         records={r['person_id']:r for r in self.development.history(growth)}
         self.assertEqual(records[first]['role'],'second_team');self.assertEqual(records[second]['role'],'first_team')
@@ -188,9 +191,9 @@ class DevelopmentServiceTests(unittest.TestCase):
     def test_injury_fatigue_facts_do_not_reset_and_doubleheader_dates(self):
         person=self.rows("SELECT person_id FROM roster_memberships WHERE career_status='first_team' LIMIT 1")[0][0]
         with closing(self.db.connect()) as c,c:
-            c.executemany('INSERT OR IGNORE INTO appearance_days VALUES (?,?)',[(person,d) for d in (2,3,4)])
-            c.execute("INSERT INTO condition_events(event_key,person_id,absolute_day,kind,occurred,details_json) VALUES ('test-injury',?,6,'match',1,'{}')",(person,))
-            f=activity(c,0,6)[person];self.assertTrue(f['fatigue']);self.assertTrue(f['injured'])
+            c.executemany('INSERT OR IGNORE INTO appearance_days VALUES (?,?)',[(person,d) for d in (9,10,11)])
+            c.execute("INSERT INTO condition_events(event_key,person_id,absolute_day,kind,occurred,details_json) VALUES ('test-injury',?,13,'match',1,'{}')",(person,))
+            f=activity(c,7,13)[person];self.assertTrue(f['fatigue']);self.assertTrue(f['injured'])
         self.seed_days();before=self.rows('SELECT * FROM appearance_days')
         self.development.settle_current();self.assertEqual(before,self.rows('SELECT * FROM appearance_days'))
         with closing(self.db.connect()) as c,c:
@@ -213,10 +216,10 @@ class DevelopmentServiceTests(unittest.TestCase):
     def test_continuous_aging_offseason_skip_and_birthday_once(self):
         with closing(self.db.connect()) as c,c:c.execute('UPDATE idols SET age=28')
         original=self.rows('SELECT person_id,skill,potential FROM abilities ORDER BY person_id,skill')
-        for day in (7,21,77,161,189,203,217):
+        for day in (14,28,91,98,182,203,210,224):
             with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(day,))
             self.development.settle_current()
-        self.assertEqual(self.rows("SELECT absolute_day FROM development_settlements WHERE kind='aging' ORDER BY absolute_day"),[(7,),(21,),(77,),(161,),(217,)])
+        self.assertEqual(self.rows("SELECT absolute_day FROM development_settlements WHERE kind='aging' ORDER BY absolute_day"),[(14,),(28,),(98,),(182,),(224,)])
         self.assertEqual(self.rows("SELECT COUNT(*) FROM development_settlements WHERE kind='birthday'"),[(2,)])
         self.assertEqual(self.rows('SELECT DISTINCT age FROM idols'),[(30,)])
         self.assertEqual(original,self.rows('SELECT person_id,skill,potential FROM abilities ORDER BY person_id,skill'))
@@ -230,7 +233,7 @@ class DevelopmentServiceTests(unittest.TestCase):
 
     def test_real_doubleheader_two_games_one_day_and_basic_trials_only(self):
         row=self.rows('''SELECT week,weekday FROM scheduled_matches GROUP BY week,weekday HAVING COUNT(*)=10 ORDER BY week,weekday LIMIT 1''')[0]
-        day=(row[0]-1)*7+row[1]
+        with closing(self.db.connect()) as c:day=regular_day_for(c,1,row[0],row[1])
         with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=?',(day,))
         self.calendar.ensure_current_schedule();matches=MatchService(self.db,seed_factory=lambda:22)
         own=[f for f in matches.fixtures() if f.player_participates]
@@ -243,14 +246,14 @@ class DevelopmentServiceTests(unittest.TestCase):
             self.assertEqual(sum(f['attempts']),120)
 
     def test_postseason_waiting_no_automatic_decline_and_history_survives_growth(self):
-        self.seed_days(175)
+        self.seed_days(189)
         before=self.rows("SELECT a.person_id,a.skill,a.value FROM abilities a JOIN roster_memberships r ON r.person_id=a.person_id WHERE r.career_status='first_team' ORDER BY a.person_id,a.skill")
         with patch.object(Development,'additional',return_value=None):self.development.settle_current()
         self.assertEqual(before,self.rows("SELECT a.person_id,a.skill,a.value FROM abilities a JOIN roster_memberships r ON r.person_id=a.person_id WHERE r.career_status='first_team' ORDER BY a.person_id,a.skill"))
         self.assertTrue(any('postseason_waiting' in json.loads(r['reasons_json']) for r in self.development.history()))
 
     def test_internal_birthday_does_not_reveal_unseen_or_unpicked_ca(self):
-        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=77')
+        with closing(self.db.connect()) as c,c:c.execute('UPDATE game_clock SET absolute_day=91')
         self.development.settle_current()
         birthday=self.rows("SELECT id FROM development_settlements WHERE kind='birthday'")[0][0]
         self.assertEqual(self.rows('SELECT COUNT(*) FROM development_results WHERE settlement_id=?',(birthday,)),[(310,)])

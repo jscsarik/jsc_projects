@@ -7,7 +7,7 @@ from ..game_clock import GameDate
 import sqlite3
 from .match_page import make_table,fill_table,PROFILE_ROLE
 
-LABELS={'release_penalty_commitment':'방출 위약금 분납 약정','release_commitment_reclassification':'방출 분납금 약정 재분류','release_due':'방출 위약금 미납','release_installment':'방출 위약금 분납','focus_training':'2군 집중 훈련비','initial_funds':'신규 시작 자금','opening_balance':'도입 기초 잔액','weekly_sponsor':'주간 후원금',
+LABELS={'trainee_camp':'연습생 훈련소 참가비','release_penalty_commitment':'방출 위약금 분납 약정','release_commitment_reclassification':'방출 분납금 약정 재분류','release_due':'방출 위약금 미납','release_installment':'방출 위약금 분납','focus_training':'2군 집중 훈련비','initial_funds':'신규 시작 자금','opening_balance':'도입 기초 잔액','weekly_sponsor':'주간 후원금',
  'season_bonus':'시즌 종료 보너스','debt_repayment':'채무 상환','salary_base':'기본 급여 의무','first_bonus':'1군 활동 보너스',
  'second_reduction':'2군 급여 감액','salary_payment':'급여 실제 지급','unpaid_salary':'미지급 급여','unpaid_operating':'운영비 미지급',
  'second_training':'2군 기본 훈련비','trainee_care':'연습생 관리비','payroll_not_backfilled':'도입 전 급여 소급 제외','partial_contract_review':'기간 중 계약 확인 필요','release_prepayment':'방출 위약금 전액 상환'}
@@ -43,6 +43,10 @@ class FinancePage(QWidget):
         self.tabs=QTabWidget();layout.addWidget(self.tabs,1)
         overview=QWidget();box=QVBoxLayout(overview);self.chart=CashChart();box.addWidget(self.chart)
         self.forecast_table=make_table();box.addWidget(self.forecast_table,1);self.tabs.addTab(overview,'예산 전망')
+        expenses=QWidget();expense_box=QVBoxLayout(expenses)
+        expense_note=QLabel('현재 계약과 선수단 기준의 항목별 예상 지출입니다. 연봉·주간 비용·남은 약정은 기간이 달라 합산하지 않습니다.\n급여의 활동 보너스·감액과 향후 선수단 변동은 제외합니다. 집중 훈련은 선택한 경우에만 지출됩니다.')
+        expense_note.setWordWrap(True);expense_box.addWidget(expense_note)
+        self.expense_table=make_table();expense_box.addWidget(self.expense_table,1);self.tabs.addTab(expenses,'예상 지출')
         self.ledger_table=make_table();self.tabs.addTab(self.ledger_table,'거래 장부')
         self.contract_table=make_table();self.tabs.addTab(self.contract_table,'선수 계약')
         self.payroll_table=make_table();self.tabs.addTab(self.payroll_table,'급여 명세')
@@ -77,7 +81,7 @@ class FinancePage(QWidget):
         self.summary.setText(f'현금 {money(d["cash"])}  ·  채무 {money(d["debt"])}  ·  순자금 {money(d["net"])}\n'
             f'방출 위약금 분납 예정 {money(d["release_commitments"])} · 채무와 별도 관리\n'
             f'이번 주 실제 수입 {money(d["week_income"])} / 지출 {money(d["week_expense"])}  ·  시즌 실제 수입 {money(d["season_income"])} / 지출 {money(d["season_expense"])}\n'
-            f'다음 급여 {nextpay} · 기본 예상 {money(d["next_payroll"])}  |  주간 운영비 {money(d["weekly_cost"])}  |  시즌 마감 예상 순자금 {money(d["end_projection"])}')
+            f'다음 급여 {nextpay} · 기본 예상 {money(d["next_payroll"])} · 상세 항목은 예상 지출 탭에서 확인')
         self.notice.setText('정규 주 마감 자동 정산 · 예상 급여는 활동 보너스·감액 제외 · 표의 금액 단위: 만원')
         self.notice.setToolTip(d['forecast_notice']+'\n집중 훈련은 훈련 탭에서 화요일에 확정하며 추가 비용은 한 번만 지급합니다.')
         self.release_balance.blockSignals(True);self.release_balance.clear()
@@ -85,8 +89,10 @@ class FinancePage(QWidget):
             if plan['remaining']>0:self.release_balance.addItem(f'{plan["name"]} · 남은 위약금 {money(plan["remaining"])}',(plan['id'],plan['remaining']))
         self.release_balance.blockSignals(False);self.update_prepay()
         self.chart.set_values([r['cash_after'] for r in d['ledger']])
-        fill_table(self.forecast_table,('주 시작일','후원금 예상','운영비 예상','기본 급여 예상','예상 순자금'),
-            [(r['date'],manwon(r['income']),manwon(r['operating']),manwon(r['payroll']),manwon(r['net'])) for r in d['forecast']])
+        fill_table(self.forecast_table,('주 시작일','후원금 예상','운영비 예상','기본 급여 예상'),
+            [(r['date'],manwon(r['income']),manwon(r['operating']),manwon(r['payroll'])) for r in d['forecast']])
+        fill_table(self.expense_table,('지출 항목','예상 금액 (만원)','적용 기간','계산 기준 및 조건'),
+            [(r['item'],manwon(r['amount']) if r['amount'] is not None else '미정',r['period'],r['basis']) for r in d['expense_items']])
         ledger=f.ledger(agency)
         fill_table(self.ledger_table,('게임 날짜','정산 주차','종류','금액/조정','현금 변동','채무 변동','거래 전 현금','거래 후 현금','선수 ID','정산 ID','설명'),
             [(str(self.service.database.date_at(r['absolute_day'])),f'S{r["season"]} W{r["week"]}',LABELS.get(r['kind'],r['kind']),manwon(r['amount']),manwon(r['cash_delta']),manwon(r['debt_delta']),manwon(r['cash_before']),manwon(r['cash_after']),r['person_id'] or '—',r['settlement_id'],r['description']) for r in ledger])
@@ -120,7 +126,7 @@ class FinancePage(QWidget):
         except (ValueError,RuntimeError,sqlite3.Error) as error:QMessageBox.warning(self,'상환 안내',str(error))
         self.render()
     def fit_visible_tables(self):
-        for table in (self.forecast_table,self.ledger_table,self.contract_table,self.payroll_table,self.debt_table,self.sale_table):
+        for table in (self.forecast_table,self.expense_table,self.ledger_table,self.contract_table,self.payroll_table,self.debt_table,self.sale_table):
             if not table.isVisible() or table in self._fitted_tables or table.viewport().width()<100:continue
             if table in (self.contract_table,self.payroll_table):table.verticalHeader().setDefaultSectionSize(30)
             table.setWordWrap(False)

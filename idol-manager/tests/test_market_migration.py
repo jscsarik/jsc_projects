@@ -1,7 +1,7 @@
 """V12 -> V13 preservation and failure recovery on temporary DBs."""
 from contextlib import closing
 from unittest.mock import patch
-import sqlite3,unittest
+import sqlite3,unittest,json
 from tests import test_market as fixture
 from tests.migration_fixtures import drop_market
 from idol_manager.database import Database
@@ -13,7 +13,8 @@ class MarketMigrationTests(unittest.TestCase):
     day=fixture.MarketTests.day
     dump=fixture.MarketTests.dump
     def old(self):
-        with closing(self.db.connect()) as c,c:drop_market(c);c.execute('PRAGMA user_version=12')
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,12)
     def test_migration_keeps_all_finance_contracts_money_payroll_and_existing_rows(self):
         self.old()
         with closing(self.db.connect()) as c:
@@ -21,7 +22,13 @@ class MarketMigrationTests(unittest.TestCase):
             old={t:sorted(tuple(r) for r in c.execute('SELECT * FROM "'+t+'"')) for t in tables}
         upgraded=Database(self.path);self.assertTrue(upgraded.last_backup_path.is_file())
         with closing(upgraded.connect()) as c:
-            for t,rows in old.items():self.assertEqual(rows,sorted(tuple(r) for r in c.execute('SELECT * FROM "'+t+'"')),t)
+            from tests.migration_fixtures import migrated_rows
+            for t,rows in old.items():
+                expected=migrated_rows(c,t,rows);actual=sorted(tuple(r) for r in c.execute('SELECT * FROM "'+t+'"'))
+                if t=='finance_runtime':
+                    def semantic(values):return [tuple(json.loads(v) if index==3 else v for index,v in enumerate(row)) for row in values]
+                    self.assertEqual(semantic(expected),semantic(actual),t)
+                else:self.assertEqual(expected,actual,t)
             self.assertFalse(c.execute('SELECT 1 FROM market_terms WHERE end_season IS NOT NULL').fetchone())
             self.assertEqual(c.execute('PRAGMA foreign_key_check').fetchall(),[])
             self.assertEqual(c.execute('PRAGMA integrity_check').fetchone()[0],'ok')

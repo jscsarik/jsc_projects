@@ -80,7 +80,7 @@ class AITradeTests(unittest.TestCase):
         from idol_manager.ui.main_window import MainWindow
         from PySide6.QtTest import QTest
         from PySide6.QtWidgets import QMessageBox
-        w=MainWindow(self.service);self.addCleanup(w.close);w.resize(1440,1000);w.show();w.chat_button.click();QTest.qWait(50)
+        w=MainWindow(self.service);self.addCleanup(w.close);w.resize(1440,1000);w.show();w.chat_header.click();QTest.qWait(50)
         chat=w.trade_chat;chat.agency.setCurrentIndex(chat.agency.findData('jyp'))
         self.assertTrue(chat.isVisible());self.assertIn('역제안 0/3',chat.summary.text())
         self.assertTrue(chat.accept.isEnabled());self.assertIn('새로운 트레이드',chat.messages.toPlainText())
@@ -107,16 +107,19 @@ class AITradeTests(unittest.TestCase):
 
     def test_v19_migration_backups_and_preserves_old_trades(self):
         from idol_manager.database import Database
+        from tests.migration_fixtures import historical_copy
+        historical_copy(self.path,self.path,19)
         with closing(self.db.connect()) as c,c:
-            for table in ('training_choices','training_sheets','ai_trade_messages','ai_trade_windows','ai_trade_checks','trade_decisions','trade_rng'):c.execute('DROP TABLE '+table)
-            c.execute('DROP INDEX trade_season_lookup')
-            c.execute('PRAGMA user_version=19')
             before={t:[tuple(r) for r in c.execute('SELECT * FROM '+t)] for t in ('game_clock','abilities','market_trades','market_trade_versions','finance_contracts','agencies','draft_picks')}
         db=Database(self.path);self.assertTrue(db.last_backup_path.is_file())
         with closing(db.connect()) as c:
             from idol_manager.migrations import SCHEMA_VERSION
             self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],SCHEMA_VERSION)
-            for t,rows in before.items():self.assertEqual(rows,[tuple(r) for r in c.execute('SELECT * FROM '+t)],t)
+            from idol_manager.season32_schema import DATE_COLUMNS,map_day
+            for t,rows in before.items():
+                columns=[r[1] for r in c.execute(f'PRAGMA table_info({t})')]
+                expected=[tuple(map_day(v) if col in DATE_COLUMNS else v for col,v in zip(columns,row)) for row in rows]
+                self.assertEqual(expected,[tuple(r) for r in c.execute('SELECT * FROM '+t)],t)
             self.assertFalse(c.execute('PRAGMA foreign_key_check').fetchall())
 
     def test_calendar_closes_on_deadline_monday_not_on_entry(self):

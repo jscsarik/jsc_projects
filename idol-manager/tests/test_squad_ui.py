@@ -40,7 +40,7 @@ class SquadUITests(unittest.TestCase):
         for number in range(310):
             image.save(str(photos/f"가상 선수{number:03}.png"))
         image.save(str(logos/"ADOR.png"))
-        service=GameService(cls.base)
+        service=GameService(cls.base,creation_mode="photo")
         service.new_game(); __import__("tests.game_fixtures",fromlist=["legacy_save"]).legacy_save(service.database,schedule=True); service.draft_session.select_agency("ador")
         service.draft.start(rng=random.Random(4))
         for number,person in enumerate(service.draft.available_candidates()[:160],1):
@@ -331,7 +331,7 @@ raise SystemExit(app.run())
 
     def test_global_date_at_top_visible_on_every_existing_page_and_squad_filter(self):
         self.open_window(formed=True)
-        expected="시즌 1 · 정규 1주차 · 월요일"
+        expected=str(self.service.calendar.state().date)
         for button in (self.window.roster_menu,self.window.draft_menu,self.window.squad_menu,self.window.schedule_menu):
             QTest.mouseClick(button,Qt.MouseButton.LeftButton)
             self.assertEqual(self.window.game_date_label.text(),expected)
@@ -405,7 +405,7 @@ raise SystemExit(app.run())
 
     def test_missing_player_has_visible_disabled_reason(self):
         self.open_window()
-        self.service.new_game()  # Synthetic temporary fixture only.
+        self.service.new_game(mode="photo")  # Synthetic temporary fixture only.
         self.window.show_squads()
         self.assertIsNone(self.page.snapshot.agency)
         self.assertFalse(self.page.first_leader_button.isEnabled())

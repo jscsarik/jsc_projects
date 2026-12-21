@@ -3,6 +3,15 @@ import random,secrets
 from .game_clock import current_game_date
 
 FIELDS={'music':(0,1,2),'visual':(4,5),'performance':(1,5),'broadcast':(3,6)}
+
+def identity(c,agency,season=None):
+    """Read the existing assignment; never allocate or reroll during queries."""
+    day=current_game_date(c);season=season or (day.season if day else 1)
+    row=c.execute('SELECT philosophy FROM recruitment_philosophies WHERE game_id=1 AND agency_id=?',(agency,)).fetchone()
+    field=c.execute('SELECT field FROM recruitment_specialties WHERE game_id=1 AND season=? AND agency_id=?',(season,agency)).fetchone()
+    kind=row[0] if row else 'balanced'
+    # A missing season specialty is unknown, not permission to reroll it.
+    return dict(philosophy=kind,field=field[0] if field else None)
 V23_STATEMENTS=(
 """CREATE TABLE IF NOT EXISTS recruitment_identity(game_id INTEGER PRIMARY KEY REFERENCES game(id) ON DELETE CASCADE,seed TEXT NOT NULL)""",
 """CREATE TABLE IF NOT EXISTS recruitment_philosophies(game_id INTEGER NOT NULL REFERENCES game(id) ON DELETE CASCADE,

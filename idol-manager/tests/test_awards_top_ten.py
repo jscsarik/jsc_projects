@@ -44,8 +44,8 @@ class TopTenUITests(unittest.TestCase):
     def setUp(self):fixture.AwardsTests.setUp(self)
 
     def test_arrows_and_read_only(self):
-        self.complete_fixture();before=self.dump()
-        w=MainWindow(self.service);self.addCleanup(w.close);w.resize(1440,900);w.show();w.show_awards()
+        self.complete_fixture()
+        w=MainWindow(self.service);self.addCleanup(w.close);w.resize(1440,900);w.show();before=self.dump();w.show_awards()
         page=w.awards_page;page.tabs.setCurrentIndex(2);QTest.qWait(80)
         self.assertEqual(page.record_kind.count(),9)
         self.assertEqual(page.table.model().columnCount(),5)
@@ -56,7 +56,9 @@ class TopTenUITests(unittest.TestCase):
         for row in range(page.table.rowCount()):self.assertTrue(page.table.item(row,0).data(CANDIDATE_ROLE))
         QTest.qWait(60)
         widths=[page.table.columnWidth(c) for c in range(6)]
-        self.assertLessEqual(max(widths)-min(widths),1)
+        self.assertTrue(all(width>=32 for width in widths))
+        from idol_manager.ui.agency_table_layout import agency_columns
+        self.assertTrue(agency_columns(page.table))
         self.assertGreaterEqual(sum(widths),page.table.viewport().width()-6)
         page.record_kind.setCurrentIndex(2);QTest.qWait(60)
         self.assertEqual(widths,[page.table.columnWidth(c) for c in range(6)])

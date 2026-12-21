@@ -38,4 +38,5 @@ class InjuryRestLabelTests(unittest.TestCase):
         # Resolve the stable person ID after the table's initial sort.
         from PySide6.QtCore import Qt
         row=next(i for i in range(page.table.rowCount()) if page.table.item(i,0).data(Qt.ItemDataRole.UserRole)==p)
-        self.assertEqual(page.table.item(row,18).text(),'부상(휴식)')
+        column=next(i for i in range(page.table.columnCount()) if page.table.horizontalHeaderItem(i).text()=='부상')
+        self.assertEqual(page.table.item(row,column).text(),'부상(휴식)')

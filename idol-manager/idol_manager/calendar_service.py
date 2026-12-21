@@ -82,15 +82,15 @@ class CalendarService:
         from .offseason_policy import issue as priority_issue
         reason=priority_issue(c)
         if reason:return reason
-        if (day.compressed and day.is_offseason and day.weekday()==0) or (not day.compressed and day.day_in_season==209):
+        if (day.compressed and day.recruitment_period and day.weekday()==0) or (not day.compressed and day.is_offseason and day.day_in_season==209):
             from .annual_recruitment import intake_issue
-            issue=intake_issue(c,day.season)
+            issue=intake_issue(c,day.recruitment_season)
             if issue:return issue
             from .offseason_policy import issue as renewal_issue
             return renewal_issue(c)
         if (day.compressed and day.draft_open) or (not day.compressed and day.day_in_season==216):
             from .annual_draft import draft_issue
-            return draft_issue(c,day.season)
+            return draft_issue(c,day.recruitment_season)
         return ''
 
     def initial_recovery_status(self):
@@ -203,6 +203,10 @@ class CalendarService:
                         process_market(connection,tomorrow.absolute_day,run_ai=tomorrow.absolute_day in (3,5,7))
                     connection.execute('UPDATE game_clock SET absolute_day=?,revision=revision+1 WHERE game_id=1',(day.after().absolute_day,))
                     return day.after()
+                from .trainee_roster import issue as trainee_roster_issue,resolve_ai as resolve_ai_trainees
+                resolve_ai_trainees(connection)
+                reason=trainee_roster_issue(connection)
+                if reason:raise CalendarError(reason)
                 reason = initial_setup_reason(connection) if day.is_regular or day.is_postseason else ''
                 if reason:
                     raise CalendarError(reason)
@@ -212,7 +216,11 @@ class CalendarService:
                     raise CalendarError(f"현재 날짜 또는 이전 날짜에 미처리 경기·특별전 {pending}건이 있습니다. "
                                         "정규 경기·특별전·동률 결정전·포스트시즌의 모든 단계를 완료해 주세요. 자동으로 완료하거나 건너뛰지 않습니다.")
                 tomorrow=day.after()
-                if (day.is_preparation or day.is_maintenance) and day.weekday()==6:
+                from .midseason_market import before_advance,open_window
+                before_advance(connection)
+                if tomorrow.is_maintenance and tomorrow.weekday()==0:
+                    open_window(connection,day.absolute_day)
+                if ((day.is_preparation and day.day_in_season==day.regular_start-1) or day.is_maintenance) and day.weekday()==6:
                     from .squad_calendar import ready_for_play
                     ready_for_play(connection)
                 from .offseason_policy import prepare_monday,finish_ai,issue as renewal_issue
@@ -222,7 +230,7 @@ class CalendarService:
                 if priority_issue:raise CalendarError(priority_issue)
                 annual_issue=self._annual_issue(connection,day)
                 if annual_issue:raise CalendarError(annual_issue)
-                if day.compressed and day.is_offseason and day.weekday()==6:
+                if day.compressed and day.recruitment_period and day.weekday()==6:
                     from .market_service import close_compressed_offseason
                     close_compressed_offseason(connection,day.absolute_day)
                 if day.weekday()==0:
@@ -235,7 +243,7 @@ class CalendarService:
                 round_day=round_info(connection)
                 if day.absolute_day==round_day['draw_day']:
                     finalize_trainees(connection,round_day['key'],expected_player_revision=expected_trainee_revision)
-                if day.day_in_season==202:
+                if day.day_in_season==day.postseason_start+20:
                     from .awards import finalize
                     # Gate before offseason growth/finance/market transactions.
                     finalize(connection,day.season)
@@ -248,12 +256,12 @@ class CalendarService:
                 advance_development(connection,day.absolute_day,tomorrow.absolute_day)
                 from .finance_service import advance_finance
                 advance_finance(connection,day.absolute_day,tomorrow.absolute_day)
-                if day.day_in_season==181:
+                if day.day_in_season==day.postseason_start-1:
                     from .awards import capture_regular_rosters
                     capture_regular_rosters(connection,day.season)
                     from .finals_service import FinalsService
                     FinalsService.ensure_started(connection,day.season)
-                if day.day_in_season==202:
+                if day.day_in_season==day.postseason_start+20:
                     final=connection.execute('SELECT status FROM season_finals WHERE season=?',(day.season,)).fetchone()
                     if not final or final[0]!='completed':raise CalendarError('챔피언 결정전을 완료한 뒤 비시즌으로 진행할 수 있습니다.')
                 enter_day(connection,tomorrow.absolute_day)
@@ -263,7 +271,7 @@ class CalendarService:
                     self._ensure_season(connection,tomorrow.season)
                 self._prepare_day(connection,tomorrow)
                 connection.execute("UPDATE game_clock SET absolute_day=?,revision=revision+1 WHERE game_id=1",(tomorrow.absolute_day,))
-                if tomorrow.day_in_season==203:
+                if tomorrow.intake_open and tomorrow.weekday()==0:
                     from .annual_recruitment import intake
                     intake(connection,self.root,user_asset_dir=self.user_asset_dir)
                 repair_ai_leaders(connection,tomorrow.absolute_day)

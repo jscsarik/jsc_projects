@@ -1,4 +1,4 @@
-from .game_clock import game_date,regular_day_for,season_start,season_end
+from .game_clock import postseason_start, game_date,regular_day_for,season_start,season_end
 from .game_clock import regular_day
 """Regular-season individual awards. Never rolls a match or reads CA/PA."""
 from collections import Counter,defaultdict
@@ -199,7 +199,7 @@ def decide(records,order,season,rng):
 
 def readiness(c,season):
     day=current_game_date(c)
-    if not day or day.absolute_day<season_start(c,season)+182:return '정규 24주가 아직 끝나지 않았습니다.'
+    if not day or day.absolute_day<postseason_start(c,season):return '정규 24주가 아직 끝나지 않았습니다.'
     count,done=c.execute("SELECT COUNT(*),SUM(status='completed') FROM scheduled_matches WHERE season=?",(season,)).fetchone()
     results=c.execute('SELECT COUNT(*) FROM match_results r JOIN scheduled_matches m ON m.id=r.match_id WHERE m.season=?',(season,)).fetchone()[0]
     if count!=585 or done!=585 or results!=585:return '정규 585경기의 공식 결과가 모두 필요합니다.'

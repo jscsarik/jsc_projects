@@ -34,7 +34,7 @@ class DraftUITests(unittest.TestCase):
         image=QImage(120,160,QImage.Format.Format_RGB32); image.fill(QColor("#b8ccef"))
         for i in range(310):
             image.save(str(folder/f"후보{i:03}.png"))
-        self.service=GameService(self.root)
+        self.service=GameService(self.root,creation_mode='photo')
         self.service.new_game()
         from tests.game_fixtures import legacy_save
         legacy_save(self.service.database,schedule=True)

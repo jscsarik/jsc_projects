@@ -88,6 +88,34 @@ class SlotTests(unittest.TestCase):
         with patch.object(Path,'rename',fail):
             with self.assertRaises(OSError):self.manager.create(1,approved=True)
         self.assertEqual(before,digest(slot.save))
+    def test_publish_retries_temporary_windows_lock(self):
+        slot=self.seed();other=self.seed(2);other_before=digest(other.save)
+        identity=read_json(slot.directory/'identity.json');rename=Path.rename;attempts=[]
+        def locked_once(path,target):
+            if path.name.startswith('.staging-slot'):
+                attempts.append(path)
+                if len(attempts)==1:
+                    error=PermissionError('temporary Windows sharing lock');error.winerror=32;raise error
+            return rename(path,target)
+        with patch.object(Path,'rename',locked_once),patch('idol_manager.save_slots.time.sleep') as pause:
+            self.manager.create(1,approved=True)
+        self.assertEqual(len(attempts),2);pause.assert_called_once_with(.05)
+        self.assertNotEqual(identity,read_json(slot.directory/'identity.json'))
+        self.assertEqual(self.manager.scan()[0]['state'],'ready')
+        self.assertEqual(other_before,digest(other.save))
+    def test_publish_persistent_windows_lock_restores_original(self):
+        slot=self.seed();other=self.seed(2);before=digest(slot.save);other_before=digest(other.save)
+        identity=read_json(slot.directory/'identity.json');rename=Path.rename;attempts=[]
+        def locked(path,target):
+            if path.name.startswith('.staging-slot'):
+                attempts.append(path);error=PermissionError('persistent Windows lock');error.winerror=5;raise error
+            return rename(path,target)
+        with patch.object(Path,'rename',locked),patch('idol_manager.save_slots.time.sleep') as pause:
+            with self.assertRaises(PermissionError):self.manager.create(1,approved=True)
+        self.assertEqual(len(attempts),6);self.assertEqual(pause.call_count,5)
+        self.assertEqual(before,digest(slot.save));self.assertEqual(identity,read_json(slot.directory/'identity.json'))
+        self.assertEqual(other_before,digest(other.save))
+        self.assertFalse(list(self.paths.saves.glob('.staging-*')))
     def test_crash_between_renames_restores_old_save(self):
         slot=self.seed();before=digest(slot.save)
         archive=self.paths.saves/'.archives/slot1-interrupted';archive.parent.mkdir();slot.directory.rename(archive)
@@ -159,19 +187,19 @@ class SlotTests(unittest.TestCase):
         self.assertEqual(len(manager.legacy_sources()),2);self.assertEqual([s['state'] for s in manager.scan()],['empty','empty'])
         self.assertTrue(self.paths.save.exists());self.assertFalse(self.paths.slot(1).save.exists())
     def test_selected_slot_only_migrated(self):
-        from tests.migration_fixtures import drop_founding
         from idol_manager.database import Database
         a=self.seed();b=self.seed(2)
-        for slot in (a,b):
-            with closing(sqlite3.connect(slot.save)) as c:drop_founding(c);c.execute('PRAGMA user_version=17');c.commit()
+        from tests.migration_fixtures import historical_copy
+        for slot in (a,b):historical_copy(slot.save,slot.save,29)
         self.manager.scan()
-        with closing(sqlite3.connect(a.save)) as c:self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],17)
+        with closing(sqlite3.connect(a.save)) as c:self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],29)
         Database(a.save)
-        with closing(sqlite3.connect(b.save)) as c:self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],17)
+        with closing(sqlite3.connect(b.save)) as c:self.assertEqual(c.execute('PRAGMA user_version').fetchone()[0],29)
         self.assertTrue(list((a.directory/'backups').glob('*.sqlite3')))
     def test_thumbnail_primary_leader_then_ca_and_secondary_no_duplicates(self):
         slot=self.seed()
-        with closing(sqlite3.connect(slot.save)) as c:
+        from idol_manager.database import Database
+        with closing(Database(slot.save).connect()) as c:
             c.execute("INSERT INTO player_settings(game_id,agency_id) VALUES (1,'ador')")
             ids=[r[0] for r in c.execute('SELECT person_id FROM idols ORDER BY person_id LIMIT 3')]
             for person in ids:c.execute("UPDATE roster_memberships SET agency_id='ador',career_status='first_team' WHERE person_id=?",(person,))
@@ -179,7 +207,7 @@ class SlotTests(unittest.TestCase):
         info=inspect_save(slot.save);self.assertEqual(info['representatives'][0]['id'],ids[2]);self.assertEqual(len({p['id'] for p in info['representatives']}),2)
     def test_thumbnail_no_players_one_player_photos_missing_and_phases(self):
         slot=self.seed();info=inspect_save(slot.save)
-        for phase in ('founding','regular','postseason','offseason'):
+        for phase in ('founding','preparation','maintenance','regular','postseason','offseason','legacy','unknown'):
             info['phase']=phase;render_thumbnail(info,self.resources,slot.directory/'thumbnail.png')
             image=QImage(str(slot.directory/'thumbnail.png'));self.assertEqual((image.width(),image.height()),(400,225))
         info['representatives']=[dict(id='x',name='한 명',photo_path='missing.png')]

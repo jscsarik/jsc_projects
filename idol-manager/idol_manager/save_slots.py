@@ -2,7 +2,7 @@
 from contextlib import closing,contextmanager
 from datetime import datetime,timezone
 from pathlib import Path
-import json,logging,os,shutil,sqlite3,tempfile,uuid
+import json,logging,os,shutil,sqlite3,tempfile,time,uuid
 from PySide6.QtCore import QLockFile
 from .storage import UserPaths,SlotPaths,StorageError
 from .save_preview import readonly,inspect_save,preview_signature,render_thumbnail
@@ -186,14 +186,21 @@ class SlotManager:
         archive.parent.mkdir(exist_ok=True)
         atomic_json(self._journal(identity),dict(archive=str(archive),stage=str(stage) if stage else None))
         try:
-            if destination.exists():destination.rename(archive)
-            if stage:Path(stage).rename(destination)
+            if destination.exists():self._rename_slot(destination,archive)
+            if stage:self._rename_slot(stage,destination)
         except Exception:
-            if not destination.exists() and archive.exists():archive.rename(destination)
+            if not destination.exists() and archive.exists():self._rename_slot(archive,destination)
             self._journal(identity).unlink(missing_ok=True)
             raise
         try:self._journal(identity).unlink()
         except OSError:logger.warning('Publish completed; journal will be reconciled on next scan',exc_info=True)
+    def _rename_slot(self,source,target):
+        source=self._safe_child(source);target=self._safe_child(target)
+        for attempt in range(6):
+            try:return source.rename(target)
+            except PermissionError as error:
+                if getattr(error,'winerror',None) not in (5,32,33) or attempt==5:raise
+                time.sleep(.05*2**attempt)
     def _replace(self,identity,builder,*,approved=False):
         with self.lease(identity):
             self._recover(identity);slot=self.slot(identity)
