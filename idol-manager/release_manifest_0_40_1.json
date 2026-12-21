@@ -4512,7 +4512,7 @@
     },
     {
       "path": "tests/test_trainee_roster.py",
-      "sha256": "9603ae41423963190f7621cdc464298d3c56f66163587debf9c5e832a2dd70c8"
+      "sha256": "a6286787fb881f7c370137a907f671cfc856cd8679835bcab353e0504449d6b1"
     },
     {
       "path": "tests/test_trainee_view.py",

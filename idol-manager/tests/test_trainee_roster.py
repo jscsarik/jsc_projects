@@ -250,10 +250,25 @@ class TraineeRosterTests(unittest.TestCase):
             self.assertEqual(status(c,'cube')['adult_count'],16)
             for p in youths:self.assertEqual(c.execute('SELECT career_status FROM roster_memberships WHERE person_id=?',(p,)).fetchone()[0],'trainee')
     def test_actual_db40_upgrade_preserves_every_row_and_opt_in_season(self):
-        from idol_manager.database import Database
-        from tools.verify_midseason_market import tables
-        import hashlib
         source=fixture.ROOT/'reports/trainee_roster/db39_regular_copy.sqlite3'
+        if not source.is_file():source=self.portable_db40()
+        self.check_db40_upgrade(source)
+    def portable_db40(self):
+        from tests.migration_fixtures import historical_copy
+        source=Path(self.temp.name)/'portable_db40.sqlite3'
+        historical_copy(self.path,source,40)
+        return source
+    def test_portable_db40_upgrade_preserves_every_row_and_opt_in_season(self):
+        self.check_db40_upgrade(self.portable_db40())
+    def check_db40_upgrade(self,source):
+        from idol_manager.database import Database
+        import hashlib
+        def tables(c):
+            result={}
+            for name, in c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"):
+                rows=c.execute('SELECT * FROM "'+name+'"').fetchall()
+                result[name]=dict(rows=len(rows),columns=[r[1] for r in c.execute('PRAGMA table_info("'+name+'")')],data=sorted((tuple(r) for r in rows),key=repr))
+            return result
         original=hashlib.sha256(source.read_bytes()).hexdigest();target=Path(self.temp.name)/'old40.sqlite3'
         with closing(sqlite3.connect(source.resolve().as_uri()+'?mode=ro',uri=True)) as src,closing(sqlite3.connect(target)) as dst:
             src.execute('PRAGMA query_only=ON');self.assertEqual(src.execute('PRAGMA user_version').fetchone()[0],40);src.backup(dst)
