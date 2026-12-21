@@ -4584,7 +4584,7 @@
     },
     {
       "path": "tools/release_regression_check.py",
-      "sha256": "ce8a1f965d7528523dd9457df4e6b4450b25c9d7198dbe1e321ffa07603e3830"
+      "sha256": "573d9ef1c60785b5875f00d336a9b049cc8e9b6e089ebc28e152c18114aba825"
     },
     {
       "path": "tools/simulate_game.py",

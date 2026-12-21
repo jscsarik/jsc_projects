@@ -82,6 +82,8 @@ def run(module,timeout):
     path=OUT/(module+'.json')
     if path.exists():data.update(json.loads(path.read_text(encoding='utf8')))
     print(module,status,flush=True)
+    if status!='PASS':
+        print((OUT/(module+'.log')).read_text(encoding='utf8',errors='replace')[-16000:],flush=True)
     return data
 
 
