@@ -11,9 +11,9 @@ def terms_of(c,t):
     return json.loads(c.execute('SELECT terms_json FROM market_trade_versions WHERE trade_id=? AND version=?',(t['id'],t['version'])).fetchone()[0])
 
 def generate_ai_pairs(c):
-    """One 15% search roll per free AI and Monday; only mutual roster gains."""
+    """One search per free AI and Monday; only mutual roster gains."""
     from .market_service import public_people,PRO,_trade_validate,_evaluate_trade,active_contract
-    from .trade_policy import busy,weekly_proposed,season_slots,decision,useful,exchange
+    from .trade_policy import busy,weekly_proposed,season_slots,decision,useful,exchange,balanced_offer
     d=current_game_date(c)
     if not d or not d.is_regular or d.weekday()!=0:return
     player=c.execute('SELECT agency_id FROM player_settings WHERE game_id=1').fetchone()
@@ -25,7 +25,7 @@ def generate_ai_pairs(c):
     for a in agencies:
         if busy(c,a) or weekly_proposed(c,a,d.absolute_day) or season_slots(c,a)>=2:continue
         if sum(p['career_status']=='first_team' for p in teams[a])!=5:continue
-        if not decision(c,f'search:{d.absolute_day}:{a}',.15):continue
+        if not decision(c,f'search:{d.absolute_day}:{a}',1.0):continue
         # Recording the search even when no combination exists prevents rerolls.
         if c.execute('SELECT 1 FROM trade_decisions WHERE decision_key=?',('searched:'+str(d.absolute_day)+':'+a,)).fetchone():continue
         c.execute('INSERT INTO trade_decisions VALUES (1,?,0,0,0)',('searched:'+str(d.absolute_day)+':'+a,))
@@ -38,13 +38,16 @@ def generate_ai_pairs(c):
                 for pb in teams[b]:
                     if pb['injured'] or not useful(teams[a],pa,pb) or not useful(teams[b],pb,pa):continue
                     give,receive,ga=exchange(teams[a],pa,pb)
-                    if receive<give:continue
                     gb=exchange(teams[b],pb,pa)[2]
                     options.append((ga+gb,b,pa['id'],pb['id']))
         if not options:continue
-        _,b,pa,pb=max(options)
+        by_id={p['id']:p for p in people};selected=None
+        for _,b,pa,pb in sorted(options,reverse=True)[:12]:
+            terms=balanced_offer(c,a,b,by_id[pa],by_id[pb],people)
+            if terms is not None:selected=(b,pa,pb,terms);break
+        if selected is None:continue
+        b,pa,pb,terms=selected
         identity=f'ai-pair:{d.absolute_day}:{a}:{b}'
-        terms=dict(pro_a=pa,pro_b=pb,cash=0,trainees_a=[],trainees_b=[])
         from .ai_finance import trade_affordable
         if not trade_affordable(c,a,a,terms) or not trade_affordable(c,b,a,terms):continue
         try:_trade_validate(c,a,b,terms)
@@ -62,7 +65,7 @@ def generate_ai_pairs(c):
 
 def generate(c):
     from .market_service import public_people,PRO,_trade_validate,active_contract
-    from .trade_policy import busy,weekly_proposed,season_slots,useful,exchange
+    from .trade_policy import busy,weekly_proposed,season_slots,useful,exchange,balanced_offer
     d=current_game_date(c)
     if not d or not d.is_regular or d.weekday()!=0:return
     player=c.execute('SELECT agency_id FROM player_settings WHERE game_id=1').fetchone()
@@ -84,8 +87,12 @@ def generate(c):
         if team[weak]>=75:continue
         options=[(exchange(own,p,q)[2],p['id'],q['id'],p,q) for p in spare for q in targets if useful(own,p,q)]
         if not options:continue
-        _,_,_,outgoing,incoming=max(options,key=lambda x:x[:3])
-        terms=dict(pro_a=outgoing['id'],pro_b=incoming['id'],cash=0,trainees_a=[],trainees_b=[])
+        selected=None
+        for _,_,_,outgoing,incoming in sorted(options,key=lambda x:x[:3],reverse=True)[:12]:
+            terms=balanced_offer(c,agency,player,outgoing,incoming,people)
+            if terms is not None:selected=(outgoing,incoming,terms);break
+        if selected is None:continue
+        outgoing,incoming,terms=selected
         from .ai_finance import trade_affordable
         if not trade_affordable(c,agency,agency,terms):continue
         try:_trade_validate(c,agency,player,terms)

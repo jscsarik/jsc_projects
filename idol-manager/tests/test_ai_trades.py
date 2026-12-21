@@ -32,6 +32,22 @@ class AITradeTests(unittest.TestCase):
         self.day(8)
         with closing(self.db.connect()) as c,c:generate(c)
         self.assertEqual(before,self.rows('SELECT * FROM market_trades ORDER BY id'))
+
+    def test_generated_invitation_pays_for_the_players_superior_ability(self):
+        r=self.seed();terms=r['terms']
+        from idol_manager.market_service import public_people
+        from idol_manager.trade_policy import trade_value,assess
+        with closing(self.db.connect()) as c:
+            people=public_people(c)
+        players={p['id']:p for p in people};a,b=r['agency_a'],r['agency_b']
+        va=trade_value(players[terms['pro_a']])+sum(trade_value(players[p])*.5 for p in terms['trainees_a'])
+        vb=trade_value(players[terms['pro_b']])+sum(trade_value(players[p])*.5 for p in terms['trainees_b'])
+        self.assertGreater(terms['cash'],0)
+        self.assertAlmostEqual(va+terms['cash'],vb,delta=10000)
+        for agency,own,other,payment in ((a,terms['pro_a'],terms['pro_b'],terms['cash']),(b,terms['pro_b'],terms['pro_a'],-terms['cash'])):
+            members=[p for p in people if p['agency_id']==agency and p['career_status'] in ('first_team','second_team','pro_pending')]
+            value=assess(members,players[own],players[other],payment=payment)
+            self.assertGreaterEqual(value['ratio'],.9)
     def test_accept_waits_until_deadline_closing_and_idempotent(self):
         r=self.seed();terms=r['terms'];self.day(9)
         owners=self.rows('SELECT person_id,agency_id FROM roster_memberships ORDER BY person_id')

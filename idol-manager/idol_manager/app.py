@@ -24,7 +24,7 @@ def run() -> int:
     application = QApplication(sys.argv)
     application.setWindowIcon(QIcon(str(ROOT/'assets/title/logo.png')))
     application.setApplicationName("IDOL Manager")
-    application.setApplicationVersion('0.40.1')
+    application.setApplicationVersion('0.40.2')
     application.setOrganizationName("IDOL Manager")
     try:
         virtual_test='--virtual-test' in sys.argv

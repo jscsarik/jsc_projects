@@ -3,7 +3,7 @@ from contextlib import closing
 import json,random,sqlite3,unittest
 from unittest.mock import patch
 from idol_manager.trade_policy import (acceptance_probability,coverage,quality,exchange,useful,
-    evaluate,decision,season_slots)
+    evaluate,decision,season_slots,trade_value,balanced_offer,assess)
 from idol_manager.market_rules import market_salary
 from idol_manager.market_service import public_people,process_market,MarketError
 from idol_manager.ai_trades import generate,generate_ai_pairs,close_due
@@ -14,6 +14,31 @@ def person(identity,skills,role='second_team'):
     return dict(id=identity,skills=skills,age=20,annual=10**9,career_status=role)
 
 class FormulaTests(unittest.TestCase):
+    def offer_fixture(self,trainees=0):
+        people=[]
+        for agency,skills in (('a',[50]*8),('b',[80]*8)):
+            people.extend(dict(person(agency+str(i),skills,'first_team' if i<5 else 'second_team'),agency_id=agency) for i in range(16))
+        people.extend(dict(person('t'+str(i),[60]*8,'trainee'),agency_id='a') for i in range(trainees))
+        return people,people[5],people[21]
+    def test_public_ability_value_separates_low_average_and_strong_players(self):
+        values=[trade_value(person(str(n),[n]*8)) for n in (20,50,80)]
+        self.assertLess(values[0],values[1]);self.assertLess(values[1],values[2])
+        self.assertEqual(values[2]-values[1],40000000)
+    def test_balanced_offer_adds_real_cash_in_both_directions(self):
+        people,outgoing,incoming=self.offer_fixture()
+        with patch('idol_manager.market_service._trade_validate'),patch('idol_manager.ai_finance.trade_affordable',return_value=True):
+            offer=balanced_offer(None,'a','b',outgoing,incoming,people)
+            inverse=balanced_offer(None,'b','a',incoming,outgoing,people)
+        self.assertEqual(offer['cash'],40000000);self.assertEqual(inverse['cash'],-40000000)
+        self.assertEqual(offer['trainees_a'],[])
+    def test_trainee_package_reduces_cash_and_unaffordable_offer_is_not_sent(self):
+        people,outgoing,incoming=self.offer_fixture(3)
+        def affordable(c,agency,a,terms):return abs(terms['cash'])<=5000000
+        with patch('idol_manager.market_service._trade_validate'),patch('idol_manager.ai_finance.trade_affordable',side_effect=affordable):
+            offer=balanced_offer(None,'a','b',outgoing,incoming,people)
+            unavailable=balanced_offer(None,'a','b',outgoing,incoming,[p for p in people if p['career_status']!='trainee'])
+        self.assertEqual(len(offer['trainees_a']),2);self.assertEqual(offer['cash'],2000000)
+        self.assertIsNone(unavailable)
     def test_acceptance_curve_and_bounds(self):
         for ratio,expected in ((.8,.14),(.9,.42),(1,.7),(1.1,.805),(1.2,.91),(0,0),(2,1)):
             self.assertAlmostEqual(acceptance_probability(ratio),expected)
@@ -42,7 +67,7 @@ class TradePolicyTests(unittest.TestCase):
         with patch('idol_manager.market_service._evaluate_trade',return_value=dict(action='accept')):
             return self.market.trade_reply(identity,'sm','accept',expected_version=1)
 
-    def test_two_season_slots_reservations_release_and_next_season(self):
+    def test_two_slots_per_half_reservations_release_and_next_season(self):
         self.day(7)
         ids=[self.proposal(n) for n in range(3)]
         self.accept(ids[0]);self.accept(ids[1])
@@ -57,13 +82,28 @@ class TradePolicyTests(unittest.TestCase):
         with closing(self.db.connect()) as c,c:process_market(c,14,run_ai=False)
         self.assertEqual(before,self.dump())
         with self.assertRaisesRegex(MarketError,'최대 2회'):self.proposal(5)
+        # Maintenance still belongs to the first half; the next Monday resets.
+        from idol_manager.game_clock import current_game_date,regular_day_for
+        with closing(self.db.connect()) as c:
+            d=current_game_date(c);second_half=d.absolute_day-d.day_in_season+d.maintenance_start+7
+        self.day(second_half-1)
+        with closing(self.db.connect()) as c:self.assertEqual(season_slots(c,'ador'),2)
+        self.day(second_half)
+        with closing(self.db.connect()) as c:self.assertEqual(season_slots(c,'ador'),0)
+        later=[self.proposal(n) for n in (3,4)]
+        for identity in later:self.accept(identity)
+        with self.assertRaisesRegex(MarketError,'최대 2회'):self.proposal(5)
+        self.day(second_half+7)
+        with closing(self.db.connect()) as c,c:process_market(c,second_half+7,run_ai=False)
+        self.assertEqual(self.rows("SELECT COUNT(*) FROM market_trades WHERE status='completed'"),[(4,)])
         # Reload uses only stored trade rows; the next season gets a fresh budget.
         from idol_manager.database import Database
-        self.day(217)
+        with closing(self.db.connect()) as c:next_season=regular_day_for(c,2,1)
+        self.day(next_season)
         with closing(Database(self.path).connect()) as c:self.assertEqual(season_slots(c,'ador'),0)
         self.proposal(5)
 
-    def test_half_cash_and_trainee_value_no_real_salary_and_persistent_roll(self):
+    def test_full_cash_and_half_trainee_value_no_real_salary_and_persistent_roll(self):
         with closing(self.db.connect()) as c,c:
             c.execute('UPDATE abilities SET value=50,potential=100');c.execute('UPDATE idols SET age=20')
         identity=self.proposal(0)
@@ -75,8 +115,8 @@ class TradePolicyTests(unittest.TestCase):
             cash=evaluate(c,t,'ador',dict(terms,cash=-8000000),people)
             trainee=evaluate(c,t,'ador',dict(terms,trainees_b=['test-trainee']),people)
             self.assertAlmostEqual(base['probability'],.7)
-            self.assertEqual(cash['receive']-base['receive'],4000000)
-            self.assertEqual(trainee['receive']-base['receive'],market_salary([50]*8,20)*.5)
+            self.assertEqual(cash['receive']-base['receive'],8000000)
+            self.assertEqual(trainee['receive']-base['receive'],trade_value(person('test-trainee',[50]*8))*.5)
             before=c.execute('SELECT COUNT(*) FROM trade_decisions').fetchone()[0]
         with closing(self.db.connect()) as c,c:
             self.assertEqual(base,evaluate(c,t,'ador',terms,people))
@@ -91,17 +131,21 @@ class TradePolicyTests(unittest.TestCase):
         self.assertIn(('jyp','sm','accepted_pending'),pairs)
         self.assertTrue(all(n<=1 for n, in self.rows('SELECT COUNT(*) FROM market_trades GROUP BY agency_a,created_day')))
         rolls=self.rows("SELECT decision_key,probability FROM trade_decisions WHERE decision_key LIKE 'search:%'")
-        self.assertTrue(rolls);self.assertTrue(all(p==.15 for _,p in rolls))
+        self.assertTrue(rolls);self.assertTrue(all(p==1.0 for _,p in rolls))
         accepts=self.rows("SELECT decision_key FROM trade_decisions WHERE decision_key LIKE 'accept:ai-pair:%'")
         self.assertEqual(len(accepts),1);self.assertIn(':sm:',accepts[0][0])
         before=self.dump()
         with closing(self.db.connect()) as c,c:generate_ai_pairs(c);generate(c)
         self.assertEqual(before,self.dump())
 
-    def test_failed_search_does_not_reroll_or_force_deal(self):
-        self.prepare();self.seed(0) # Neither JYP nor SM passes its one search roll.
-        with closing(self.db.connect()) as c,c:generate_ai_pairs(c)
-        self.assertEqual(self.rows("SELECT id FROM market_trades WHERE id LIKE 'ai-pair:%'"),[])
+    def test_rejected_deal_does_not_reroll_or_force_transfer(self):
+        self.prepare();self.seed(0)
+        owners=self.rows('SELECT * FROM roster_memberships ORDER BY person_id')
+        with patch('idol_manager.trade_policy.acceptance_probability',return_value=0):
+            with closing(self.db.connect()) as c,c:generate_ai_pairs(c)
+        deals=self.rows("SELECT status FROM market_trades WHERE id LIKE 'ai-pair:%'")
+        self.assertTrue(deals);self.assertTrue(all(status=='rejected' for status, in deals))
+        self.assertEqual(owners,self.rows('SELECT * FROM roster_memberships ORDER BY person_id'))
         before=self.dump()
         with closing(self.db.connect()) as c,c:generate_ai_pairs(c)
         self.assertEqual(before,self.dump())

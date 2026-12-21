@@ -183,6 +183,29 @@ class MidseasonTests(unittest.TestCase):
         with closing(self.db.connect()) as c:
             prefs=core_priorities(c,'belift');self.assertTrue(prefs);self.assertLessEqual(len(prefs),8)
             self.assertEqual(core_priorities(c,'ador'),{})
+    def test_no_applicants_keeps_owner_contract_and_finances(self):
+        self.open();self.day(310)
+        with closing(self.db.connect()) as c,c:process(c)
+        self.day(311);before=self.dump()
+        with closing(self.db.connect()) as c,c:
+            process(c)
+            self.assertEqual(c.execute('SELECT agency_id FROM roster_memberships WHERE person_id=?',(self.person,)).fetchone()[0],'belift')
+            self.assertEqual(c.execute('SELECT COUNT(*) FROM midseason_auctions').fetchone()[0],0)
+        self.assertEqual(before,self.dump())
+    def test_ai_applies_only_to_public_weakness_improvement(self):
+        self.open();self.vacancy('cube');self.day(309)
+        with closing(self.db.connect()) as c,c:
+            c.execute('UPDATE abilities SET value=80,potential=100')
+            c.execute("UPDATE abilities SET value=10 WHERE skill='vocal'")
+            c.execute("UPDATE abilities SET value=60 WHERE person_id IN(SELECT person_id FROM roster_memberships WHERE agency_id='cube')")
+            c.execute("UPDATE abilities SET value=20 WHERE skill='vocal' AND person_id IN(SELECT person_id FROM roster_memberships WHERE agency_id='cube')")
+            c.execute('UPDATE abilities SET value=30 WHERE person_id=?',(self.person,))
+            c.execute("UPDATE abilities SET value=70 WHERE skill='vocal' AND person_id=?",(self.person,))
+            process(c)
+            self.assertEqual([r[0] for r in c.execute("SELECT person_id FROM midseason_applications WHERE agency_id='cube'")],[self.person])
+        before=self.dump()
+        with closing(self.db.connect()) as c,c:process(c)
+        self.assertEqual(before,self.dump())
     def test_unified_registration_with_full_second_team(self):
         self.open()
         with closing(self.db.connect()) as c,c:

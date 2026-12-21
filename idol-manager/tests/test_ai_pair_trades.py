@@ -100,6 +100,16 @@ class AIPairTests(unittest.TestCase):
         with closing(self.db.connect()) as c,c:c.execute('UPDATE abilities SET value=80')
         self.generate();self.assertEqual(self.rows("SELECT id FROM market_trades WHERE id LIKE 'ai-pair:%'"),[])
 
+    def test_every_free_ai_searches_once_without_random_search_gate(self):
+        self.prepare()
+        with closing(self.db.connect()) as c,c:
+            c.execute('UPDATE abilities SET value=80')
+            generate_ai_pairs(c)
+            searches=c.execute("SELECT decision_key,probability,accepted FROM trade_decisions WHERE decision_key LIKE 'search:%'").fetchall()
+            self.assertEqual(len(searches),9)
+            self.assertTrue(all(r['probability']==1 and r['accepted'] for r in searches))
+        before=self.dump();self.generate();self.assertEqual(before,self.dump())
+
     def test_final_first_team_count_is_rechecked(self):
         self.prepare();self.generate();identity=self.pair();self.day(14)
         with closing(self.db.connect()) as c,c:

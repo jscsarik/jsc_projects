@@ -1,7 +1,8 @@
-"""Cutoff-based compulsory transfers. Auction bids are annual salaries, not fees.
+"""Cutoff-based transfer listings. Auction bids are annual salaries, not fees.
 
 All mutation is explicit, transactional and separate from the ordinary FA market.
 Existing saves first participate at a future authentic first-half cutoff.
+Listed players stay with their club unless another agency applies to recruit them.
 """
 import json
 from contextlib import closing
@@ -162,6 +163,16 @@ def _next(c,a):
         (nxt,'open' if nxt else 'decided',a['season'],a['person_id']))
 
 
+def _ai_wants(person,own):
+    """Use public professional coverage to fill one of the weakest two skills."""
+    from .trade_policy import coverage
+    pros=[p for p in own if p['career_status'] in ('first_team','second_team','pro_pending')]
+    if not pros:return True
+    values=coverage(pros)
+    weakest=[i for i in sorted(range(8),key=lambda i:values[i]) if values[i]<=min(values)+5][:2]
+    return any(person['skills'][i]>=values[i]+5 for i in weakest)
+
+
 def process(c):
     """Daily idempotent initialization; AI uses the same affordability checks."""
     from .market_service import public_people,MarketError
@@ -188,14 +199,17 @@ def process(c):
             from .recruitment_philosophy import identity
             from .ai_finance import affordable
             records={p['person_id']:p for p in c.execute("SELECT * FROM midseason_players WHERE season=? AND agency_id!=? AND reason=''",(d.season,agency))}
-            order=rank_recruits([all_people[p] for p in records],list(public_people(c,agency=agency)),identity(c,agency))
+            own=list(public_people(c,agency=agency))
+            order=rank_recruits([all_people[p] for p in records],own,identity(c,agency))
             candidates=[records[p['id']] for p in order]
             for p in candidates:
+                if not _ai_wants(all_people[p['person_id']],own):continue
                 try:
                     eligible(c,d.season,p['person_id']);budget(c,agency,p,p['annual'])
                     from .finance_service import round_10000
                     if not affordable(c,agency,p['annual'],round_10000(p['annual'],3),exclude_midseason=p['person_id']):continue
                     c.execute('INSERT OR IGNORE INTO midseason_applications VALUES(?,?,?,1)',(d.season,p['person_id'],agency))
+                    own.append(dict(all_people[p['person_id']],career_status='second_team'))
                     # Applications reserve a potential slot too; avoid speculative overcommitment.
                     if c.execute('SELECT COUNT(*) FROM midseason_applications WHERE season=? AND agency_id=?',(d.season,agency)).fetchone()[0]>=max(0,16-sum(x['career_status'] in ('first_team','second_team','pro_pending') for x in public_people(c,agency=agency))):break
                 except ValueError:continue
@@ -232,6 +246,7 @@ def _ai_turns(c,person):
         a=c.execute('SELECT * FROM midseason_auctions WHERE season=? AND person_id=?',(d.season,person)).fetchone()
         if a['status']!='open' or a['turn']==player:return
         amount=minimum(a['annual']);can=amount<=limit
+        if can:can=_ai_wants(public,public_people(c,agency=a['turn']))
         if can:
             try:budget(c,a['turn'],p,amount)
             except ValueError:can=False
