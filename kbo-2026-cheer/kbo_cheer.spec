@@ -1,17 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [('assets', 'assets')]
 binaries = []
 hiddenimports = []
 tmp_ret = collect_all('customtkinter')
 datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('pygame')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
-    ['C:\\정승찬\\jsc_projects\\kbo-2026-cheer\\main.py'],
+    ['main.py'],
     pathex=[],
     binaries=binaries,
     datas=datas,
@@ -19,7 +17,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=['cv2', 'scipy', 'matplotlib', 'torch'],
+    excludes=[],
     noarchive=False,
     optimize=0,
 )
@@ -31,7 +29,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='kbo_cheer',
+    name='KBO_Cheer',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

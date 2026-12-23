@@ -21,8 +21,8 @@
     "C",
     "LF"
   ],
-  "active_pitcher": "권영호",
-  "audio_dir": "audio",
+  "active_pitcher": "오동환",
+  "audio_dir": "C:\\정승찬\\jsc_projects\\kbo-2026-cheer\\audio",
   "process_name": "supermegabaseball.exe",
-  "focus_check": false
+  "focus_check": true
 }

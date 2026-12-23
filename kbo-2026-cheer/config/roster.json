@@ -1,0 +1,134 @@
+{
+  "백찬하": {
+    "num": "25",
+    "is_pitcher": false,
+    "pos1": "LF",
+    "pos2": "CF"
+  },
+  "이정학": {
+    "num": "10",
+    "is_pitcher": false,
+    "pos1": "CF",
+    "pos2": "RF"
+  },
+  "김상훈": {
+    "num": "3",
+    "is_pitcher": false,
+    "pos1": "1B",
+    "pos2": "C"
+  },
+  "이유준": {
+    "num": "9",
+    "is_pitcher": false,
+    "pos1": "DH",
+    "pos2": "1B"
+  },
+  "김진욱": {
+    "num": "15",
+    "is_pitcher": false,
+    "pos1": "SS",
+    "pos2": "2B"
+  },
+  "김범진": {
+    "num": "30",
+    "is_pitcher": false,
+    "pos1": "RF",
+    "pos2": "SS"
+  },
+  "정승찬": {
+    "num": "66",
+    "is_pitcher": false,
+    "pos1": "C",
+    "pos2": ""
+  },
+  "김민석": {
+    "num": "8",
+    "is_pitcher": false,
+    "pos1": "3B",
+    "pos2": "LF"
+  },
+  "이건하": {
+    "num": "19",
+    "is_pitcher": false,
+    "pos1": "2B",
+    "pos2": "3B"
+  },
+  "서석진": {
+    "num": "0",
+    "is_pitcher": false,
+    "pos1": "2B",
+    "pos2": "3B"
+  },
+  "이해원": {
+    "num": "31",
+    "is_pitcher": false,
+    "pos1": "CF",
+    "pos2": "RF"
+  },
+  "홍동기": {
+    "num": "27",
+    "is_pitcher": false,
+    "pos1": "RF",
+    "pos2": "LF"
+  },
+  "오건영": {
+    "num": "61",
+    "is_pitcher": false,
+    "pos1": "C",
+    "pos2": ""
+  },
+  "권영호": {
+    "num": "18",
+    "is_pitcher": true,
+    "pos1": "SP",
+    "pos2": ""
+  },
+  "이지원": {
+    "num": "47",
+    "is_pitcher": true,
+    "pos1": "SP",
+    "pos2": ""
+  },
+  "김규태": {
+    "num": "29",
+    "is_pitcher": true,
+    "pos1": "SP",
+    "pos2": ""
+  },
+  "김병서": {
+    "num": "34",
+    "is_pitcher": true,
+    "pos1": "SP",
+    "pos2": ""
+  },
+  "이권희": {
+    "num": "24",
+    "is_pitcher": true,
+    "pos1": "RP",
+    "pos2": ""
+  },
+  "김준겸": {
+    "num": "67",
+    "is_pitcher": true,
+    "pos1": "RP",
+    "pos2": ""
+  },
+  "오동환": {
+    "num": "33",
+    "is_pitcher": true,
+    "pos1": "RP",
+    "pos2": ""
+  },
+  "이정용": {
+    "num": "38",
+    "is_pitcher": true,
+    "pos1": "RP",
+    "pos2": ""
+  },
+  "제임스": {
+    "num": "96",
+    "is_pitcher": true,
+    "pos1": "CP",
+    "pos2": ""
+  }
+}
