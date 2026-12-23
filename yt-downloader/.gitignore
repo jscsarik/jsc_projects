@@ -1,0 +1,18 @@
+# Python & Virtual Env
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+build/
+dist/
+
+# Large portable bundles (exceed GitHub 100MB limit)
+YTDownloader_Portable/
+YTDownloader_Portable.zip
+*.zip
+
+# Secrets & Logs
+.env
+*.pfx
+*.key
+*.log

@@ -33,6 +33,7 @@
 | 👑 **IDOL Manager** | K-POP 아이돌 연습생을 키우고 리그전을 치르는 기획사 경영 게임 | [`IDOL_Manager.exe`](./idol-manager/) | [`제거하기.exe`](./idol-manager/) | [📖 매뉴얼](./idol-manager/README.md) |
 | 📡 **24h-auto-broadcaster** | OBS를 연동해 24시간 영상을 끊김 없이 무인 자동 송출하는 관제 엔진 | [`AutoBroadcaster24h.exe`](./24h-auto-broadcaster/) | [`제거하기.exe`](./24h-auto-broadcaster/) | [📖 매뉴얼](./24h-auto-broadcaster/README.md) |
 | 🖥️ **virtual-monitor-tools** | 가상 디스플레이가 꺼지거나 꼬였을 때 원클릭으로 되살리는 복구 도구 | [`VirtualMonitorTools.exe`](./virtual-monitor-tools/) | [`제거하기.exe`](./virtual-monitor-tools/) | [📖 매뉴얼](./virtual-monitor-tools/README.md) |
+| 🎬 **YTDownloader** | 유튜브 영상(MP4 720p) 및 고음질 음원(MP3 256kbps) 원클릭 다운로더 | [`YTDownloader_Setup.exe`](./yt-downloader/) | [`제거하기.exe`](./yt-downloader/) | [📖 매뉴얼](./yt-downloader/README.md) |
 
 > 🧹 **완전 제거 / 초기화 안내:** 각 폴더의 **`제거하기.exe`**를 실행하면 해당 프로그램의 백그라운드 프로세스, Windows 시작프로그램 레지스트리, SQLite 세이브 DB, 캐시·로그를 한눈에 확인하고 클릭 한 번으로 깔끔하게 초기화하거나 실행파일까지 완전 삭제할 수 있습니다.
 

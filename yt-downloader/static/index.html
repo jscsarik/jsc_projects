@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Downloader</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --surface: #131822;
+      --surface-2: #1b2230;
+      --border: #263042;
+      --text: #e6edf7;
+      --muted: #8b9bb4;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --accent-soft: rgba(239, 68, 68, 0.14);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --err: #f87171;
+      --err-bg: rgba(248, 113, 113, 0.12);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top right, #171e2e 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 16px;
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.35);
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .engine-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 7px 12px;
+      font-size: 12px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: #3b4a66;
+      background: #222b3d;
+    }
+
+    .banner {
+      display: none;
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .banner.warn {
+      display: block;
+      background: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+    }
+
+    .banner code {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, monospace;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .hint {
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 13px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .format-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .format-option {
+      position: relative;
+    }
+
+    .format-option input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .format-card {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .format-option input:checked + .format-card {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .format-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .format-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 12px;
+    }
+
+    .path-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      padding: 13px 18px;
+      font-size: 15px;
+      width: 100%;
+      box-shadow: 0 6px 20px rgba(239, 68, 68, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .progress-card {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
+    }
+
+    .progress-card.active {
+      display: flex;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .video-title {
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .percent-text {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: ui-monospace, monospace;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      transition: width 0.2s ease;
+    }
+
+    .bar-fill.done {
+      background: linear-gradient(90deg, #16a34a, #22c55e);
+    }
+
+    .bar-fill.processing {
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-msg.error { color: var(--err); font-weight: 600; }
+    .status-msg.ok { color: var(--ok); font-weight: 600; }
+
+    .actions-done {
+      display: none;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .actions-done.visible {
+      display: flex;
+    }
+
+    .btn-open {
+      background: rgba(34, 197, 94, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 8px 14px;
+      font-size: 13px;
+    }
+
+    .btn-open:hover {
+      background: rgba(34, 197, 94, 0.25);
+    }
+
+    details.log-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+    }
+
+    details.log-box summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      user-select: none;
+    }
+
+    details.log-box.has-error {
+      border-color: rgba(248, 113, 113, 0.45);
+    }
+
+    details.log-box.has-error summary {
+      color: var(--err);
+    }
+
+    pre#logOutput {
+      margin: 10px 0 0;
+      padding: 10px;
+      background: var(--bg);
+      border-radius: 8px;
+      max-height: 220px;
+      overflow: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .toast {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: right;
+      min-height: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .format-grid, .row-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">YT</div>
+        <div>
+          <h1>YouTube Downloader</h1>
+        </div>
+      </div>
+      <div class="engine-bar">
+        <span class="badge" id="versionBadge">yt-dlp: 확인 중...</span>
+        <button class="btn-secondary" id="updateBtn" type="button">엔진 업데이트</button>
+        <button class="btn-secondary" id="shutdownBtn" type="button" style="color:#fca5a5;border-color:rgba(248,113,113,0.35);">앱 종료</button>
+      </div>
+    </header>
+
+    <div class="toast" id="engineToast"></div>
+
+    <div class="banner" id="ffmpegBanner">
+      <strong>FFmpeg가 감지되지 않았습니다.</strong> MP3 변환 및 1440p/720p MP4 병합을 위해 FFmpeg가 필요합니다.<br />
+      PowerShell에서 <code>winget install Gyan.FFmpeg</code> 실행 후 터미널(또는 앱)을 다시 시작해주세요.
+    </div>
+
+    <main class="card">
+      <div class="field">
+        <label for="urlInput">
+          유튜브 URL
+          <span class="hint">일반 영상 · Shorts 지원 (재생목록 링크도 1개만 다운로드)</span>
+        </label>
+        <input type="text" id="urlInput" placeholder="https://www.youtube.com/watch?v=... 또는 https://youtube.com/shorts/..." />
+      </div>
+
+      <div class="field">
+        <label>다운로드 포맷</label>
+        <div class="format-grid">
+          <label class="format-option">
+            <input type="radio" name="format" value="mp3" />
+            <div class="format-card">
+              <span class="format-title">MP3 (256kbps)</span>
+              <span class="format-desc">최고 음질 · 태그/썸네일 포함</span>
+            </div>
+          </label>
+          <label class="format-option">
+            <input type="radio" name="format" value="mp4_720" checked />
+            <div class="format-card">
+              <span class="format-title">MP4 (720p)</span>
+              <span class="format-desc">H.264 + AAC 호환 · 이하 자동 폴백</span>
+            </div>
+          </label>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="cookieSelect">브라우저 쿠키 사용</label>
+          <select id="cookieSelect">
+            <option value="none">사용 안 함</option>
+            <option value="chrome">Chrome</option>
+            <option value="edge">Edge</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="saveDirInput">저장 폴더</label>
+          <div class="path-group">
+            <input type="text" id="saveDirInput" placeholder="./downloads" />
+            <button class="btn-secondary" id="browseBtn" type="button" style="flex-shrink:0;">찾아보기</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="downloadBtn" type="button">다운로드 시작</button>
+    </main>
+
+    <section class="progress-card" id="progressCard">
+      <div class="progress-header">
+        <div class="video-title" id="videoTitle">준비 중...</div>
+        <div class="percent-text" id="percentText">0%</div>
+      </div>
+      <div class="bar-track">
+        <div class="bar-fill" id="barFill"></div>
+      </div>
+      <div class="progress-meta">
+        <span class="status-msg" id="statusMsg">대기 중...</span>
+        <span id="speedEta"></span>
+      </div>
+      <div class="actions-done" id="doneActions">
+        <button class="btn-open" id="openFolderBtn" type="button">폴더 열기</button>
+      </div>
+    </section>
+
+    <details class="log-box" id="logBox">
+      <summary>상세 로그 / 에러 확인</summary>
+      <pre id="logOutput">로그가 아직 없습니다.</pre>
+    </details>
+  </div>
+
+  <script>
+    const urlInput = document.getElementById("urlInput");
+    const cookieSelect = document.getElementById("cookieSelect");
+    const saveDirInput = document.getElementById("saveDirInput");
+    const browseBtn = document.getElementById("browseBtn");
+    const downloadBtn = document.getElementById("downloadBtn");
+    const updateBtn = document.getElementById("updateBtn");
+    const shutdownBtn = document.getElementById("shutdownBtn");
+    const versionBadge = document.getElementById("versionBadge");
+    const engineToast = document.getElementById("engineToast");
+    const ffmpegBanner = document.getElementById("ffmpegBanner");
+
+    const progressCard = document.getElementById("progressCard");
+    const videoTitle = document.getElementById("videoTitle");
+    const percentText = document.getElementById("percentText");
+    const barFill = document.getElementById("barFill");
+    const statusMsg = document.getElementById("statusMsg");
+    const speedEta = document.getElementById("speedEta");
+    const doneActions = document.getElementById("doneActions");
+    const openFolderBtn = document.getElementById("openFolderBtn");
+
+    const logBox = document.getElementById("logBox");
+    const logOutput = document.getElementById("logOutput");
+
+    let lastDownloadedTarget = null;
+    let activeEventSource = null;
+
+    async function loadStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        versionBadge.textContent = `yt-dlp: ${data.yt_dlp_version}`;
+        if (!saveDirInput.value) {
+          saveDirInput.value = data.default_save_dir;
+        }
+        if (data.browser_cookie) {
+          cookieSelect.value = data.browser_cookie;
+        }
+        if (!data.ffmpeg_installed || !data.yt_dlp_installed) {
+          ffmpegBanner.classList.add("warn");
+          if (!data.yt_dlp_installed) {
+            ffmpegBanner.innerHTML =
+              "<strong>필수 바이너리(yt-dlp.exe / ffmpeg.exe)가 없습니다.</strong> <code>install.bat</code>을 실행하거나 <code>%LOCALAPPDATA%\\YTDownloader\\bin</code>에 배치해주세요.";
+          }
+        } else {
+          ffmpegBanner.classList.remove("warn");
+        }
+      } catch (err) {
+        versionBadge.textContent = "yt-dlp: 연결 실패";
+      }
+    }
+
+    shutdownBtn.addEventListener("click", async () => {
+      if (!confirm("백그라운드 서버와 앱을 종료할까요?")) return;
+      shutdownBtn.disabled = true;
+      try {
+        await fetch("/api/shutdown", { method: "POST" });
+      } catch (e) {}
+      document.body.innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#cbd5e1;font-family:sans-serif;text-align:center;"><div><h2>YTDownloader 서버가 종료되었습니다.</h2><p style="color:#8b9bb4;">이 브라우저 탭을 닫으셔도 됩니다.</p></div></div>';
+    });
+
+    updateBtn.addEventListener("click", async () => {
+      updateBtn.disabled = true;
+      updateBtn.textContent = "업데이트 중...";
+      engineToast.textContent = "";
+      try {
+        const res = await fetch("/api/update-engine", { method: "POST" });
+        const data = await res.json();
+        if (data.success) {
+          versionBadge.textContent = `yt-dlp: ${data.new_version}`;
+          engineToast.textContent =
+            data.old_version === data.new_version
+              ? `이미 최신 버전입니다 (${data.new_version}).`
+              : `업데이트 완료: ${data.old_version} → ${data.new_version}`;
+        } else {
+          engineToast.textContent = "엔진 업데이트에 실패했습니다.";
+        }
+      } catch (err) {
+        engineToast.textContent = "업데이트 요청 중 오류가 발생했습니다.";
+      } finally {
+        updateBtn.disabled = false;
+        updateBtn.textContent = "엔진 업데이트";
+      }
+    });
+
+    browseBtn.addEventListener("click", async () => {
+      browseBtn.disabled = true;
+      try {
+        const res = await fetch("/api/browse-folder");
+        const data = await res.json();
+        if (data.path) {
+          saveDirInput.value = data.path;
+        }
+      } finally {
+        browseBtn.disabled = false;
+      }
+    });
+
+    openFolderBtn.addEventListener("click", async () => {
+      if (!lastDownloadedTarget) return;
+      await fetch("/api/open-folder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ path: lastDownloadedTarget }),
+      });
+    });
+
+    function setBusy(busy) {
+      downloadBtn.disabled = busy;
+      downloadBtn.textContent = busy ? "다운로드 진행 중..." : "다운로드 시작";
+    }
+
+    function resetProgressUI() {
+      progressCard.classList.add("active");
+      doneActions.classList.remove("visible");
+      lastDownloadedTarget = null;
+      barFill.className = "bar-fill";
+      barFill.style.width = "0%";
+      percentText.textContent = "0%";
+      videoTitle.textContent = "요청 준비 중...";
+      statusMsg.className = "status-msg";
+      statusMsg.textContent = "서버에 연결 중...";
+      speedEta.textContent = "";
+      logBox.classList.remove("has-error");
+      logBox.open = false;
+      logOutput.textContent = "진행 로그를 수신 대기 중...";
+    }
+
+    downloadBtn.addEventListener("click", async () => {
+      const url = urlInput.value.trim();
+      if (!url) {
+        alert("유튜브 URL을 입력해주세요.");
+        urlInput.focus();
+        return;
+      }
+
+      const format = document.querySelector('input[name="format"]:checked').value;
+      const browser_cookie = cookieSelect.value;
+      const save_dir = saveDirInput.value.trim();
+
+      if (activeEventSource) {
+        activeEventSource.close();
+        activeEventSource = null;
+      }
+
+      setBusy(true);
+      resetProgressUI();
+
+      try {
+        const res = await fetch("/api/download", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url, format, browser_cookie, save_dir }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "다운로드 요청 실패");
+        }
+
+        const es = new EventSource(`/api/progress/${data.job_id}`);
+        activeEventSource = es;
+
+        es.onmessage = (event) => {
+          const payload = JSON.parse(event.data);
+          if (payload.title) {
+            videoTitle.textContent = payload.title;
+          }
+
+          const pct = typeof payload.percent === "number" ? payload.percent : 0;
+          barFill.style.width = `${pct}%`;
+          percentText.textContent = `${pct}%`;
+          statusMsg.textContent = payload.message || "";
+
+          if (payload.status === "downloading") {
+            barFill.className = "bar-fill";
+            const parts = [];
+            if (payload.speed) parts.push(`속도: ${payload.speed}`);
+            if (payload.eta) parts.push(`남은 시간: ${payload.eta}`);
+            speedEta.textContent = parts.join(" · ");
+          } else if (payload.status === "processing") {
+            barFill.className = "bar-fill processing";
+            speedEta.textContent = "FFmpeg 처리 중";
+          } else if (payload.status === "completed") {
+            barFill.className = "bar-fill done";
+            barFill.style.width = "100%";
+            percentText.textContent = "100%";
+            statusMsg.className = "status-msg ok";
+            speedEta.textContent = payload.filename || "";
+            lastDownloadedTarget = payload.file_path || payload.save_dir;
+            doneActions.classList.add("visible");
+            if (payload.logs && payload.logs.length) {
+              logOutput.textContent = payload.logs.join("\n");
+            }
+            es.close();
+            setBusy(false);
+          } else if (payload.status === "error") {
+            barFill.className = "bar-fill";
+            statusMsg.className = "status-msg error";
+            speedEta.textContent = "";
+            logBox.classList.add("has-error");
+            logBox.open = true;
+            const logs = payload.logs && payload.logs.length ? payload.logs.join("\n") : payload.error_detail;
+            logOutput.textContent = logs || "알 수 없는 오류";
+            es.close();
+            setBusy(false);
+          }
+        };
+
+        es.onerror = () => {
+          statusMsg.className = "status-msg error";
+          statusMsg.textContent = "실시간 진행률 연결이 끊어졌습니다.";
+          es.close();
+          setBusy(false);
+        };
+      } catch (err) {
+        statusMsg.className = "status-msg error";
+        statusMsg.textContent = err.message;
+        logBox.classList.add("has-error");
+        logBox.open = true;
+        logOutput.textContent = err.message;
+        setBusy(false);
+      }
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>
