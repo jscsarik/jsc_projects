@@ -38,12 +38,8 @@ def get_exe_dir():
         return exe_dir
     return os.path.abspath(os.path.dirname(__file__))
 
-C_DIR = r"C:\정승찬\노래 월드컵"
-if os.path.isdir(C_DIR):
-    TARGET_DIR = C_DIR
-else:
-    # C:\정승찬\노래 월드컵 폴더가 없는 환경(타 노트북 등)에서는 실행 파일이 있는 폴더 자동 감시
-    TARGET_DIR = get_exe_dir()
+# 실행 파일(.exe 또는 .py)이 위치한 폴더 및 하위 폴더의 .txt 파일을 자동 감시/검색합니다.
+TARGET_DIR = get_exe_dir()
 os.makedirs(TARGET_DIR, exist_ok=True)
 
 # 스레드 간 안전한 통신을 위한 FIFO 큐
@@ -336,8 +332,9 @@ def build_gui():
     """Tkinter 검색기 창을 설계합니다. (모던 플랫 & 미드나잇 앤틱 테마)"""
     global root, search_var, results_text, status_label
     
+    folder_name = os.path.basename(TARGET_DIR) or TARGET_DIR
     root = tk.Tk()
-    root.title("노래 월드컵 로컬 검색기 (Premium Edition)")
+    root.title(f"로컬 텍스트 검색기 - {folder_name}")
     
     # 윈도우 프레임 제거 및 플랫 룩앤필 적용 (border 3D 완전 배제)
     root.overrideredirect(True)
@@ -371,7 +368,7 @@ def build_gui():
     header.pack(fill='x', side='top')
     header.pack_propagate(False)
     
-    title_lbl = tk.Label(header, text="노래 월드컵 텍스트 검색기", bg=COLOR_DEEP, fg=COLOR_BRASS, font=(FONT_FAMILY, 9, 'bold'), bd=0, relief='flat')
+    title_lbl = tk.Label(header, text=f"로컬 텍스트 검색기  |  {folder_name}", bg=COLOR_DEEP, fg=COLOR_BRASS, font=(FONT_FAMILY, 9, 'bold'), bd=0, relief='flat')
     title_lbl.pack(side='left', padx=18)
     
     # ✕ 종료 버튼
@@ -746,7 +743,7 @@ def terminate_app():
 # ====================================================
 if __name__ == "__main__":
     print("====================================================")
-    print("   노래 월드컵 로컬 텍스트 검색 프로그램 작동 시작")
+    print("   로컬 텍스트 검색 프로그램 작동 시작")
     print(f"   감시 경로: {TARGET_DIR}")
     print("   종료: ESC 키 또는 창 우측 상단 X 버튼")
     print("====================================================")
